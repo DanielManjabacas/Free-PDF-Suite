@@ -1,7 +1,10 @@
 //! The document view that the apps of the suite share.
 
+pub mod icons;
 mod layout;
+mod outline;
 mod password;
+pub mod style;
 mod worker;
 
 use std::collections::HashMap;
@@ -13,11 +16,13 @@ use egui::{
     Align, Color32, ColorImage, Context, Key, KeyboardShortcut, Modifiers, Pos2, Rect, RichText,
     ScrollArea, TextureHandle, TextureOptions, Ui, UiBuilder, Vec2, pos2, vec2,
 };
-use engine::{PageImage, PageSize, PageText};
+use engine::{PageImage, PageSize, PageText, Place};
 
 pub use password::{PasswordAnswer, PasswordPrompt};
 
+use icons::{Icon, icon_button};
 use layout::{Anchor, Layout, MARGIN};
+use outline::Outline;
 use worker::{Command, Event, TextPosition, glyphs_between};
 
 const ZOOM_RANGE: std::ops::RangeInclusive<f32> = 0.1..=8.0;
@@ -33,6 +38,8 @@ const ZOOM_IN_ALTERNATIVE: KeyboardShortcut =
     KeyboardShortcut::new(Modifiers::COMMAND, Key::Equals);
 const ZOOM_OUT: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Minus);
 const SELECT_ALL: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::A);
+const GO_TO_PAGE: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::G);
+const OUTLINE: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::B);
 const ZOOM_RESET: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Num0);
 
 /// Shows a PDF: its pages, and the controls to move through it, zoom and search.
@@ -60,6 +67,12 @@ struct DocumentView {
     shown_scale: f32,
     center: Option<Anchor>,
     current_page: usize,
+    /// What the user types to go to a page, while they do.
+    page_input: Option<String>,
+    /// The place at the top of the window.
+    position: Place,
+    outline: Outline,
+    show_outline: bool,
     go_to: Option<Target>,
     search: Search,
 }
@@ -86,10 +99,17 @@ struct DrawnPage {
 }
 
 #[derive(Clone, Copy)]
-struct Target {
-    page: usize,
-    /// A place in the page to center, or its top if missing.
-    rect: Option<engine::Rect>,
+enum Target {
+    /// Put this place at the top of the window.
+    Top(Place),
+    /// Put this part of a page in the middle of the window.
+    Middle { page: usize, rect: engine::Rect },
+}
+
+impl Target {
+    fn page(page: usize) -> Self {
+        Self::Top(Place { page, top: 0.0 })
+    }
 }
 
 #[derive(Default)]
@@ -145,7 +165,7 @@ impl Viewer {
         let Some(document) = &mut self.document else {
             return;
         };
-        document.page_controls(ui);
+        document.outline_control(ui);
         ui.separator();
         document.zoom_controls(ui);
         ui.separator();
@@ -168,6 +188,7 @@ impl Viewer {
             });
         }
         if let Some(document) = &mut self.document {
+            document.panels(ui);
             let (draw, copy) = document.show_pages(ui);
             draw.into_iter().chain(copy).for_each(|command| self.send(command));
         } else if self.opening {
@@ -190,6 +211,12 @@ impl Viewer {
                 Event::Opened { path, sizes } => {
                     self.opening = false;
                     self.document = Some(DocumentView::new(path, sizes));
+                }
+                Event::Outline(items) => {
+                    if let Some(document) = &mut self.document {
+                        document.outline = Outline::new(items);
+                        document.show_outline = !document.outline.is_empty();
+                    }
                 }
                 Event::PasswordNeeded { path, wrong } => {
                     self.opening = false;
@@ -254,28 +281,119 @@ impl DocumentView {
             shown_scale: 0.0,
             center: None,
             current_page: 0,
-            go_to: Some(Target { page: 0, rect: None }),
+            page_input: None,
+            position: Place { page: 0, top: 0.0 },
+            outline: Outline::default(),
+            show_outline: false,
+            go_to: Some(Target::page(0)),
             search: Search::default(),
         }
     }
 
+    fn outline_control(&mut self, ui: &mut Ui) {
+        let enabled = !self.outline.is_empty();
+        let button = ui
+            .add_enabled(enabled, egui::Button::selectable(self.show_outline, "Índice"))
+            .on_hover_text("Mostrar u ocultar los capítulos (Ctrl B)")
+            .on_disabled_hover_text("Este PDF no tiene índice");
+        let keys = ui.input_mut(|input| input.consume_shortcut(&OUTLINE));
+        if button.clicked() || (keys && enabled) {
+            self.show_outline ^= true;
+        }
+    }
+
+    /// Shows the chapters at the side and the page counter below, and leaves the rest free.
+    fn panels(&mut self, ui: &mut Ui) {
+        egui::Panel::bottom("pages").show(ui, |ui| self.page_controls(ui));
+        if self.show_outline {
+            let panel = egui::Panel::left("outline").default_size(240.0).size_range(140.0..=500.0);
+            let clicked = panel.show(ui, |ui| {
+                ui.add_space(4.0);
+                ui.strong("Índice");
+                ui.separator();
+                self.outline.show(ui, self.position)
+            });
+            if let Some(place) = clicked.inner {
+                self.go_to = Some(Target::Top(place));
+            }
+        }
+    }
+
     fn page_controls(&mut self, ui: &mut Ui) {
+        // The width is only known once the controls have been laid out, so use the last one.
+        let id = ui.scope_id().with("width");
+        let width = ui.data(|data| data.get_temp::<f32>(id)).unwrap_or(330.0);
+        let last = self.sizes.len() - 1;
+        let mut page = None;
+        ui.add_space(2.0);
+        ui.horizontal(|ui| {
+            ui.add_space(((ui.available_width() - width) / 2.0).max(0.0));
+            let controls = ui.scope(|ui| {
+                let mut button = |ui: &mut Ui, enabled, icon, label, target| {
+                    if icon_button(ui, enabled, icon, label).clicked() {
+                        page = Some(target);
+                    }
+                };
+                let current = self.current_page;
+                button(ui, current > 0, Icon::First, "Primera página", 0);
+                button(
+                    ui,
+                    current > 0,
+                    Icon::Previous,
+                    "Página anterior",
+                    current.saturating_sub(1),
+                );
+                let typed = self.page_box(ui);
+                button(ui, current < last, Icon::Next, "Página siguiente", current + 1);
+                button(ui, current < last, Icon::Last, "Última página", last);
+                page = page.or(typed);
+            });
+            let width = controls.response.rect.width();
+            ui.data_mut(|data| data.insert_temp(id, width));
+        });
+        ui.add_space(2.0);
+        if let Some(page) = page {
+            self.go_to = Some(Target::page(page));
+        }
+    }
+
+    /// Shows the number of the page in a box, and returns the page that the user types there.
+    fn page_box(&mut self, ui: &mut Ui) -> Option<usize> {
         let count = self.sizes.len();
-        let mut page = self.current_page + 1;
-        let previous = ui.add_enabled(page > 1, egui::Button::new("<"));
-        if previous.on_hover_text("Página anterior").clicked() {
-            page -= 1;
-        }
-        ui.add(egui::DragValue::new(&mut page).range(1..=count).update_while_editing(false))
-            .on_hover_text("Ir a la página");
+        let label = ui.label("Página");
+        let mut text =
+            self.page_input.clone().unwrap_or_else(|| (self.current_page + 1).to_string());
+        let input = egui::TextEdit::singleline(&mut text)
+            .desired_width(44.0)
+            .align(egui::Align2::CENTER_CENTER)
+            .show(ui);
+        let mut state = input.state;
+        let input = input.response.response.labelled_by(label.id);
         ui.label(format!("de {count}"));
-        let next = ui.add_enabled(page < count, egui::Button::new(">"));
-        if next.on_hover_text("Página siguiente").clicked() {
-            page += 1;
+
+        if ui.input_mut(|input| input.consume_shortcut(&GO_TO_PAGE)) {
+            input.request_focus();
         }
-        if page != self.current_page + 1 {
-            self.go_to = Some(Target { page: page - 1, rect: None });
+        if input.gained_focus() {
+            // Select the number, so that typing replaces it.
+            let all = egui::text::CCursorRange::two(
+                egui::text::CCursor::new(0),
+                egui::text::CCursor::new(text.chars().count()),
+            );
+            state.cursor.set_char_range(Some(all));
+            state.store(ui.ctx(), input.id);
         }
+        let mut page = None;
+        if input.lost_focus() {
+            if ui.input(|input| input.key_pressed(Key::Enter)) {
+                page = text.trim().parse::<usize>().ok().map(|page| page.clamp(1, count) - 1);
+            }
+            self.page_input = None;
+        } else if input.has_focus() {
+            self.page_input = Some(text);
+        }
+        input.on_hover_text("Escribe un número y pulsa Intro para ir a esa página (Ctrl G)");
+        page
     }
 
     fn zoom_controls(&mut self, ui: &mut Ui) {
@@ -348,7 +466,10 @@ impl DocumentView {
 
     fn select_match(&mut self, index: usize) {
         let found = &self.search.matches[index];
-        self.go_to = Some(Target { page: found.page, rect: found.rects.first().copied() });
+        self.go_to = Some(match found.rects.first() {
+            Some(&rect) => Target::Middle { page: found.page, rect },
+            None => Target::page(found.page),
+        });
         self.search.current = Some(index);
     }
 
@@ -383,7 +504,8 @@ impl DocumentView {
         if let Some(offset) = self.new_offset(&layout, scale, view) {
             scroll_area = scroll_area.scroll_offset(offset.max(Vec2::ZERO));
         }
-        ui.painter().rect_filled(ui.max_rect(), 0.0, ui.visuals().extreme_bg_color);
+        let background = style::page_background(ui.visuals());
+        ui.painter().rect_filled(ui.available_rect_before_wrap(), 0.0, background);
         let output = scroll_area.show_viewport(ui, |ui, viewport| {
             scroll_with_keys(ui, view);
             let (area, response) =
@@ -401,6 +523,9 @@ impl DocumentView {
         let offset = output.state.clamped_offset();
         self.shown_scale = scale;
         self.center = Some(layout.anchor((offset + view / 2.0).to_pos2()));
+        let top = layout.anchor(pos2(0.0, offset.y + 2.0 * MARGIN));
+        let height = self.sizes[top.page].height;
+        self.position = Place { page: top.page, top: (top.height() * height).max(0.0) };
         // The page that takes up the upper part of the window is the current one.
         self.current_page = layout.page_at(offset.y + view.y / 3.0);
         (self.pages_to_draw(ui.ctx(), visible, scale), copy)
@@ -495,12 +620,13 @@ impl DocumentView {
     /// Where to scroll to, if the view must move by itself.
     fn new_offset(&mut self, layout: &Layout, scale: f32, view: Vec2) -> Option<Vec2> {
         if let Some(target) = self.go_to.take() {
-            let page = layout.page(target.page);
-            let centered_x = (layout.size().x - view.x) / 2.0;
-            return Some(match target.rect {
-                None => vec2(centered_x, page.top() - MARGIN),
-                Some(rect) => {
-                    let center = to_screen(rect, page.min, scale).center();
+            return Some(match target {
+                Target::Top(place) => {
+                    let top = layout.page(place.page).top() + place.top * scale;
+                    vec2((layout.size().x - view.x) / 2.0, top - MARGIN)
+                }
+                Target::Middle { page, rect } => {
+                    let center = to_screen(rect, layout.page(page).min, scale).center();
                     let x = if layout.size().x > view.x { center.x - view.x / 2.0 } else { 0.0 };
                     vec2(x, center.y - view.y / 2.0)
                 }
@@ -512,7 +638,7 @@ impl DocumentView {
 
     fn show_page(&self, ui: &mut Ui, page: usize, rect: Rect, scale: f32) {
         let painter = ui.painter();
-        painter.rect_filled(rect, 0.0, Color32::WHITE);
+        style::paint_page(painter, rect);
         match self.images.get(&page) {
             Some(DrawnPage { texture: Some(texture), .. }) => {
                 let uv = Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0));
@@ -528,6 +654,7 @@ impl DocumentView {
             }
             None => {}
         }
+        style::paint_page_frame(ui.painter(), rect);
 
         if let Some((start, end)) = self.selection.and_then(Selection::ordered)
             && let Some(text) = self.texts.get(&page)

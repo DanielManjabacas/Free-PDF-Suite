@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
-use engine::{Document, OpenError, PageImage, PageSize, PageText, Rect};
+use engine::{Document, OpenError, OutlineItem, PageImage, PageSize, PageText, Rect};
 
 pub enum Command {
     Open {
@@ -46,6 +46,8 @@ pub enum Event {
         path: PathBuf,
         sizes: Vec<PageSize>,
     },
+    /// The outline of the document that was opened. Sent once.
+    Outline(Vec<OutlineItem>),
     PasswordNeeded {
         path: PathBuf,
         wrong: bool,
@@ -153,6 +155,7 @@ fn load(path: PathBuf, password: &str) -> Result<(OpenDocument, Event), Event> {
                 texts: sizes.iter().map(|_| None).collect(),
                 to_draw: VecDeque::new(),
                 to_read: VecDeque::new(),
+                outline_sent: false,
                 scale: 1.0,
                 max_side: 0,
                 search: None,
@@ -178,6 +181,7 @@ struct OpenDocument {
     to_draw: VecDeque<usize>,
     /// Drawn pages whose text comes next.
     to_read: VecDeque<usize>,
+    outline_sent: bool,
     scale: f32,
     max_side: usize,
     search: Option<Search>,
@@ -191,7 +195,10 @@ struct Search {
 
 impl OpenDocument {
     fn is_idle(&self) -> bool {
-        self.to_draw.is_empty() && self.to_read.is_empty() && self.search.is_none()
+        self.outline_sent
+            && self.to_draw.is_empty()
+            && self.to_read.is_empty()
+            && self.search.is_none()
     }
 
     /// Draws one page or, if none is waiting, reads or searches one.
@@ -204,6 +211,10 @@ impl OpenDocument {
             if self.texts[page].is_none() {
                 self.to_read.push_back(page);
             }
+        } else if !self.outline_sent {
+            self.outline_sent = true;
+            let outline = catch_unwind(AssertUnwindSafe(|| self.document.outline()));
+            emit(Event::Outline(outline.unwrap_or_default()));
         } else if let Some(page) = self.to_read.pop_front() {
             self.text(page, emit);
         } else if let Some(search) = &self.search {

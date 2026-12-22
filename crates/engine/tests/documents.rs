@@ -1,6 +1,7 @@
 use engine::{Document, OpenError};
 
 const THREE_PAGES: &[u8] = include_bytes!("samples/three-pages.pdf");
+const CHAPTERS: &[u8] = include_bytes!("samples/chapters.pdf");
 const ENCRYPTED: &[u8] = include_bytes!("samples/password-secreto.pdf");
 
 fn open(data: &[u8]) -> Box<dyn Document> {
@@ -62,4 +63,22 @@ fn asks_for_the_password() {
 fn rejects_other_files() {
     assert_eq!(engine::open(Vec::new(), "").err(), Some(OpenError::Invalid));
     assert_eq!(engine::open(b"not a PDF".to_vec(), "").err(), Some(OpenError::Invalid));
+}
+
+#[test]
+fn reads_the_chapters_and_where_they_start() {
+    let document = open(CHAPTERS);
+    let outline = document.outline();
+    let found: Vec<_> = outline.iter().map(|item| (item.depth, item.title.as_str())).collect();
+    assert_eq!(
+        found,
+        [(0, "Capítulo uno"), (1, "Sección A"), (1, "Sección B"), (0, "Capítulo dos")]
+    );
+    for item in &outline {
+        let place = item.place.unwrap();
+        let title = document.text(place.page).find(&item.title)[0][0];
+        // Section B only says its page, so its place is the top of it.
+        assert!((title.top - place.top).abs() < 45.0, "{item:?} should lead to {title:?}");
+    }
+    assert!(open(THREE_PAGES).outline().is_empty());
 }

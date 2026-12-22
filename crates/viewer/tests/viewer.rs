@@ -36,6 +36,11 @@ fn wait_for(harness: &mut Harness<'_, Option<Viewer>>, label: &str) {
     harness.run_steps(3);
 }
 
+/// The number in the box for the page.
+fn page_number(harness: &Harness<'_, Option<Viewer>>) -> String {
+    harness.get_by_role_and_label(egui::Role::TextInput, "Página").value().unwrap()
+}
+
 fn search(harness: &mut Harness<'_, Option<Viewer>>, text: &str) {
     harness.key_press_modifiers(Modifiers::COMMAND, Key::F);
     harness.run_steps(2);
@@ -47,10 +52,41 @@ fn search(harness: &mut Harness<'_, Option<Viewer>>, text: &str) {
 fn moves_between_pages() {
     let mut harness = harness(sample("three-pages.pdf"));
     wait_for(&mut harness, "de 3");
-    assert!(harness.query_by_value("1").is_some());
-    harness.get_by_label(">").click();
+    assert_eq!(page_number(&harness), "1");
+    harness.get_by_label("Página siguiente").click();
     harness.run_steps(3);
-    assert!(harness.query_by_value("2").is_some());
+    assert_eq!(page_number(&harness), "2");
+}
+
+#[test]
+fn goes_to_the_page_that_is_typed() {
+    let mut harness = harness(sample("three-pages.pdf"));
+    wait_for(&mut harness, "de 3");
+    for (typed, page) in [("3", "3"), ("1", "1"), ("99", "3"), ("x", "3")] {
+        harness.key_press_modifiers(Modifiers::COMMAND, Key::G);
+        harness.run_steps(3);
+        harness.event(egui::Event::Text(typed.to_owned()));
+        harness.run_steps(2);
+        harness.key_press(Key::Enter);
+        harness.run_steps(4);
+        assert_eq!(page_number(&harness), page, "typing {typed} should lead to {page}");
+    }
+}
+
+#[test]
+fn goes_to_chapters() {
+    let mut harness = harness(sample("chapters.pdf"));
+    wait_for(&mut harness, "Capítulo dos");
+    // The sections of the chapter that is on display can be seen, and lead to their pages.
+    harness.get_by_label("Sección B").click();
+    harness.run_steps(4);
+    assert_eq!(page_number(&harness), "2");
+    harness.get_by_label("Capítulo dos").click();
+    harness.run_steps(4);
+    assert_eq!(page_number(&harness), "3");
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::B);
+    harness.run_steps(4);
+    assert!(harness.query_by_label("Capítulo dos").is_none());
 }
 
 #[test]
@@ -74,7 +110,7 @@ fn searches_and_goes_to_the_matches() {
     wait_for(&mut harness, "1 de 3");
     harness.key_press(Key::Enter);
     wait_for(&mut harness, "2 de 3");
-    assert!(harness.query_by_value("3").is_some(), "the match on page 3 should be on display");
+    assert_eq!(page_number(&harness), "3", "the match on page 3 should be on display");
     harness.key_press_modifiers(Modifiers::SHIFT, Key::F3);
     wait_for(&mut harness, "1 de 3");
 }
@@ -125,7 +161,7 @@ fn copies_what_the_mouse_selects() {
     let data = std::fs::read(sample("three-pages.pdf")).unwrap();
     let document = engine::open(data, "").unwrap();
     let (size, word) = (document.page_sizes()[0], document.text(0).find("rojo")[0][0]);
-    let controls = harness.get_by_label("de 3").rect();
+    let controls = harness.get_by_label("Índice").rect();
     let scale = 4.0 / 3.0;
     let window = harness.ctx.content_rect();
     let left = (window.width() - size.width * scale) / 2.0;

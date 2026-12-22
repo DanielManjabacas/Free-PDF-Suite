@@ -4,7 +4,7 @@ use egui::{Pos2, Rect, Vec2, pos2, vec2};
 use engine::PageSize;
 
 /// The space around and between pages.
-pub const MARGIN: f32 = 12.0;
+pub const MARGIN: f32 = 16.0;
 
 /// Where each page goes in one long, centered column.
 pub struct Layout {
@@ -70,6 +70,13 @@ pub struct Anchor {
     offset: Vec2,
 }
 
+impl Anchor {
+    /// How far down the page it is, from 0 to 1. It can be out of that range between two pages.
+    pub fn height(&self) -> f32 {
+        self.offset.y
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -83,18 +90,18 @@ mod tests {
     #[test]
     fn centers_pages_in_a_column() {
         let layout = Layout::new(&sizes(), 1.0, 500.0);
-        assert_eq!(layout.page(0), Rect::from_min_size(pos2(200.0, 12.0), vec2(100.0, 200.0)));
-        assert_eq!(layout.page(1), Rect::from_min_size(pos2(100.0, 224.0), vec2(300.0, 100.0)));
-        assert_eq!(layout.size(), vec2(500.0, 548.0));
+        assert_eq!(layout.page(0), Rect::from_min_size(pos2(200.0, 16.0), vec2(100.0, 200.0)));
+        assert_eq!(layout.page(1), Rect::from_min_size(pos2(100.0, 232.0), vec2(300.0, 100.0)));
+        assert_eq!(layout.size(), vec2(500.0, 564.0));
     }
 
     #[test]
     fn finds_visible_pages() {
         let layout = Layout::new(&sizes(), 1.0, 0.0);
         assert_eq!(layout.visible(0.0, 100.0), 0..1);
-        assert_eq!(layout.visible(100.0, 330.0), 0..2);
-        assert_eq!(layout.visible(330.0, 900.0), 2..3);
-        assert_eq!(layout.visible(214.0, 220.0), 1..1);
+        assert_eq!(layout.visible(100.0, 340.0), 0..2);
+        assert_eq!(layout.visible(340.0, 900.0), 2..3);
+        assert_eq!(layout.visible(218.0, 228.0), 1..1);
     }
 
     #[test]

@@ -13,6 +13,8 @@ Windows comes first. The apps are in Spanish for now.
 
 - Open files with the button, by dropping them on the window, or with "Open with" in Explorer.
 - Open password-protected PDFs.
+- See the chapters of the document and jump to any of them.
+- See the page number at all times, and type another one to go there.
 - Search for text, ignoring case and accents.
 - Select text with the mouse and copy it. A double click selects a word.
 
@@ -20,6 +22,8 @@ Windows comes first. The apps are in Spanish for now.
 | --- | --- |
 | Ctrl O | Open a PDF |
 | Ctrl F | Search |
+| Ctrl G | Type a page number to go to |
+| Ctrl B | Show or hide the chapters |
 | Ctrl C | Copy the selected text |
 | Ctrl A | Select all the text |
 | Enter or F3 | Next match (with Shift, the previous one) |
@@ -88,6 +92,8 @@ Primero para Windows. Por ahora, las aplicaciones están en español.
 
 - Abre archivos con el botón, arrastrándolos a la ventana o desde el Explorador con «Abrir con».
 - Abre PDF protegidos con contraseña.
+- Muestra el índice del documento y salta a cualquier capítulo.
+- Muestra siempre el número de página; escribe otro para ir a ella.
 - Busca texto sin distinguir mayúsculas ni acentos.
 - Selecciona texto con el ratón y cópialo. Un doble clic selecciona una palabra.
 
@@ -95,6 +101,8 @@ Primero para Windows. Por ahora, las aplicaciones están en español.
 | --- | --- |
 | Ctrl O | Abrir un PDF |
 | Ctrl F | Buscar |
+| Ctrl G | Escribir la página a la que ir |
+| Ctrl B | Mostrar u ocultar el índice |
 | Ctrl C | Copiar el texto seleccionado |
 | Ctrl A | Seleccionar todo el texto |
 | Intro o F3 | Resultado siguiente (con Mayús, el anterior) |
