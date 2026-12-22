@@ -61,6 +61,19 @@ copy = Kopiraj
 page_failed = Ovu stranicu nije moguće prikazati
 make_default = Koristi kao zadani čitač PDF-a
 
+# Help and updates, in both apps
+menu_help = Pomoć
+check_updates = Potraži ažuriranja
+auto_update = Ažuriraj automatski
+app_version = Verzija {version}
+new_version = Nova verzija: {version}
+newest_version = Imate najnoviju verziju.
+downloading_update = Preuzimanje verzije {version}...
+update_ready = Verzija {version} je spremna. Instalirat će se kad zatvorite čitač i uređivač.
+update_available = Dostupna je verzija {version}.
+update_page = Otvori stranicu za preuzimanje
+update_failed = Ažuriranje nije uspjelo: {error}
+
 # Editor: files and projects
 open_pdf_hint = Započni novi dokument iz PDF-a
 attach_pdf = Priloži PDF

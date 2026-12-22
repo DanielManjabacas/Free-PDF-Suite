@@ -23,6 +23,8 @@ use eframe::egui::{
     Sense, Stroke, Ui, Vec2, ViewportCommand, vec2,
 };
 use language::{fill, texts};
+use updates::Updates;
+use viewer::help_menu::HelpMenu;
 use viewer::icons::{Icon, ToolButton, main_button};
 use viewer::language_menu::LanguageMenu;
 use viewer::menu::Chosen;
@@ -65,6 +67,7 @@ pub struct Editor {
     /// What the user chose in a menu.
     chosen: Chosen<Action>,
     language: LanguageMenu,
+    help: HelpMenu,
     /// A page of a source on its way to the final document.
     carried: Option<PageId>,
     view: View,
@@ -112,7 +115,7 @@ enum Message {
 }
 
 impl Editor {
-    pub fn new(ctx: &Context) -> Self {
+    pub fn new(ctx: &Context, updates: Updates) -> Self {
         style::install(ctx);
         // Ctrl with + and - changes the size of the pages, not of the controls.
         ctx.options_mut(|options| options.zoom_with_keyboard = false);
@@ -135,6 +138,7 @@ impl Editor {
             leaving: None,
             chosen: Chosen::default(),
             language: LanguageMenu::default(),
+            help: HelpMenu::new(updates),
             carried: None,
             view: View::Grid,
             column: Column::default(),
@@ -221,6 +225,7 @@ impl Editor {
         self.shortcuts(ui);
         self.menus(ui);
         self.language.update(ui.ctx());
+        self.help.update(ui.ctx());
         egui::Panel::top("toolbar").show(ui, |ui| {
             ui.add_space(4.0);
             self.toolbar(ui);
@@ -264,6 +269,7 @@ impl Editor {
         !self.prompts.is_empty()
             || self.leaving.is_some()
             || self.language.asking()
+            || self.help.asking()
             || self.marking.asking()
             || self.watermark.is_some()
     }

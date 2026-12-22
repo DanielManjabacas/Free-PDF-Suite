@@ -88,6 +88,12 @@ Each version is in [Releases](https://github.com/DanielManjabacas/Free-PDF-Suite
 
 They are not signed yet, so Windows can show a warning the first time.
 
+### Updates
+
+From version 0.8.0 on, the installed apps keep themselves up to date. Once a day they ask GitHub for the list of versions, download the installer of a newer one in the background and check that it is the published file. It is installed when you close the reader and the editor, so it never interrupts your work. GitHub gets nothing about you or your files, other than the request itself.
+
+**Help > Update automatically** turns it off, and **Help > Check for updates** looks for a new version at any time. The apps alone don't update themselves: that option tells you if there is a new version to download.
+
 To open PDFs with the reader by default, choose **File > Use as the default PDF reader**, or leave that option on at the end of the installer. The settings of Windows then open, because only you can confirm it there.
 
 ## Build
@@ -105,6 +111,7 @@ cargo test --workspace
 - `crates/engine`: opens, draws and searches PDFs. Only this crate knows the [hayro](https://github.com/LaurenzV/hayro) library, so that it can be replaced with our own code.
 - `crates/assembler`: builds new PDFs out of pages of others. Only this crate knows the [lopdf](https://github.com/J-F-Liu/lopdf) library.
 - `crates/language`: the texts of the apps in every language.
+- `crates/updates`: finds, downloads and installs new versions.
 - `crates/viewer`: the document view of the reader, and the menus, controls and password prompt that both apps share.
 - `apps/reader` and `apps/editor`: the apps.
 - `assets`: the logo and the icons of the apps.
@@ -206,6 +213,12 @@ Cada versión está en [Releases](https://github.com/DanielManjabacas/Free-PDF-S
 
 Todavía no están firmadas, así que Windows puede mostrar un aviso la primera vez.
 
+### Actualizaciones
+
+Desde la versión 0.8.0, las aplicaciones instaladas se mantienen al día solas. Una vez al día piden a GitHub la lista de versiones, descargan en segundo plano el instalador de la que sea más nueva y comprueban que es el archivo publicado. Se instala cuando cierras el lector y el editor, así que nunca interrumpe tu trabajo. GitHub no recibe nada sobre ti ni sobre tus archivos, aparte de la propia petición.
+
+**Ayuda > Actualizar automáticamente** lo desactiva, y **Ayuda > Buscar actualizaciones** mira si hay una versión nueva cuando quieras. Las aplicaciones sueltas no se actualizan solas: esa opción te avisa si hay una versión nueva para descargar.
+
 Para abrir los PDF con el lector de forma predeterminada, elige **Archivo > Usar como lector de PDF predeterminado**, o deja marcada esa opción al final del instalador. Se abre entonces la configuración de Windows, porque solo tú puedes confirmarlo ahí.
 
 ## Compilar
@@ -223,6 +236,7 @@ cargo test --workspace
 - `crates/engine`: abre, dibuja y busca en los PDF. Solo él conoce la librería [hayro](https://github.com/LaurenzV/hayro), para poder sustituirla por código propio.
 - `crates/assembler`: crea PDF nuevos con páginas de otros. Solo él conoce la librería [lopdf](https://github.com/J-F-Liu/lopdf).
 - `crates/language`: los textos de las aplicaciones en cada idioma.
+- `crates/updates`: busca, descarga e instala las versiones nuevas.
 - `crates/viewer`: la vista de documento del lector, y los menús, los controles y la petición de contraseña que comparten las dos aplicaciones.
 - `apps/reader` y `apps/editor`: las aplicaciones.
 - `assets`: el logo y los iconos de las aplicaciones.

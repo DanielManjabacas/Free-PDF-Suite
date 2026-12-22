@@ -61,6 +61,19 @@ copy = Αντιγραφή
 page_failed = Δεν ήταν δυνατή η εμφάνιση αυτής της σελίδας
 make_default = Χρήση ως προεπιλεγμένο πρόγραμμα ανάγνωσης PDF
 
+# Help and updates, in both apps
+menu_help = Βοήθεια
+check_updates = Έλεγχος για ενημερώσεις
+auto_update = Αυτόματη ενημέρωση
+app_version = Έκδοση {version}
+new_version = Νέα έκδοση: {version}
+newest_version = Έχετε την πιο πρόσφατη έκδοση.
+downloading_update = Λήψη της έκδοσης {version}...
+update_ready = Η έκδοση {version} είναι έτοιμη. Θα εγκατασταθεί όταν κλείσετε τον αναγνώστη και τον επεξεργαστή.
+update_available = Η έκδοση {version} είναι διαθέσιμη.
+update_page = Άνοιγμα της σελίδας λήψεων
+update_failed = Η ενημέρωση απέτυχε: {error}
+
 # Editor: files and projects
 open_pdf_hint = Έναρξη νέου εγγράφου από ένα PDF
 attach_pdf = Επισύναψη PDF

@@ -55,7 +55,9 @@ texts! {
     protected_pdf password_question password_wrong cannot_read unsupported_encryption
     invalid_pdf first_page previous_page next_page last_page go_to_page_hint outline
     outline_hint no_outline untitled expand collapse zoom_in zoom_out actual_size fit_width
-    search previous next searching no_results copy page_failed make_default open_pdf_hint
+    search previous next searching no_results copy page_failed make_default menu_help check_updates auto_update app_version new_version
+    newest_version downloading_update update_ready update_available update_page update_failed
+    open_pdf_hint
     attach_pdf attach_pdf_hint new_project new_project_hint open_project open_project_hint save_project save_project_hint
     save_project_as project_type new_document unsaved unsaved_question save_and_continue
     discard sources sources_hint source_pages add_all add_hint add_page page_of_file

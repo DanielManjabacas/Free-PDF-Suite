@@ -61,6 +61,19 @@ copy = Kopírovat
 page_failed = Tuto stranu se nepodařilo zobrazit
 make_default = Používat jako výchozí čtečku PDF
 
+# Help and updates, in both apps
+menu_help = Nápověda
+check_updates = Vyhledat aktualizace
+auto_update = Aktualizovat automaticky
+app_version = Verze {version}
+new_version = Nová verze: {version}
+newest_version = Máte nejnovější verzi.
+downloading_update = Stahuje se verze {version}...
+update_ready = Verze {version} je připravena. Nainstaluje se, až zavřete čtečku a editor.
+update_available = Je k dispozici verze {version}.
+update_page = Otevřít stránku ke stažení
+update_failed = Aktualizace se nezdařila: {error}
+
 # Editor: files and projects
 open_pdf_hint = Začít nový dokument z PDF
 attach_pdf = Připojit PDF

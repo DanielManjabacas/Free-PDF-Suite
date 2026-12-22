@@ -61,6 +61,19 @@ copy = Kopioi
 page_failed = Tätä sivua ei voitu näyttää
 make_default = Käytä oletusarvoisena PDF-lukijana
 
+# Help and updates, in both apps
+menu_help = Ohje
+check_updates = Tarkista päivitykset
+auto_update = Päivitä automaattisesti
+app_version = Versio {version}
+new_version = Uusi versio: {version}
+newest_version = Sinulla on uusin versio.
+downloading_update = Ladataan versiota {version}...
+update_ready = Versio {version} on valmis. Se asennetaan, kun suljet lukijan ja editorin.
+update_available = Versio {version} on saatavilla.
+update_page = Avaa lataussivu
+update_failed = Päivitys epäonnistui: {error}
+
 # Editor: files and projects
 open_pdf_hint = Aloita uusi asiakirja PDF:n pohjalta
 attach_pdf = Liitä PDF

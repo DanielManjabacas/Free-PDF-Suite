@@ -61,6 +61,19 @@ copy = Másolás
 page_failed = Ezt az oldalt nem sikerült megjeleníteni
 make_default = Használat alapértelmezett PDF-olvasóként
 
+# Help and updates, in both apps
+menu_help = Súgó
+check_updates = Frissítések keresése
+auto_update = Automatikus frissítés
+app_version = {version} verzió
+new_version = Új verzió: {version}
+newest_version = Önnek a legújabb verziója van.
+downloading_update = A(z) {version} verzió letöltése...
+update_ready = A(z) {version} verzió készen áll. Az olvasó és a szerkesztő bezárásakor települ.
+update_available = Elérhető a(z) {version} verzió.
+update_page = Letöltési oldal megnyitása
+update_failed = Nem sikerült frissíteni: {error}
+
 # Editor: files and projects
 open_pdf_hint = Új dokumentum kezdése egy PDF-ből
 attach_pdf = PDF csatolása

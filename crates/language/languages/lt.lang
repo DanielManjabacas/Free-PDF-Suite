@@ -61,6 +61,19 @@ copy = Kopijuoti
 page_failed = Nepavyko parodyti šio puslapio
 make_default = Naudoti kaip numatytąją PDF skaityklę
 
+# Help and updates, in both apps
+menu_help = Pagalba
+check_updates = Ieškoti naujinimų
+auto_update = Naujinti automatiškai
+app_version = Versija {version}
+new_version = Nauja versija: {version}
+newest_version = Turite naujausią versiją.
+downloading_update = Atsisiunčiama versija {version}...
+update_ready = Versija {version} paruošta. Ji bus įdiegta, kai uždarysite skaityklę ir rengyklę.
+update_available = Yra nauja versija {version}.
+update_page = Atverti atsisiuntimų puslapį
+update_failed = Nepavyko atnaujinti: {error}
+
 # Editor: files and projects
 open_pdf_hint = Pradėti naują dokumentą iš PDF
 attach_pdf = Pridėti PDF

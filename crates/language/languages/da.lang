@@ -61,6 +61,19 @@ copy = Kopiér
 page_failed = Denne side kunne ikke vises
 make_default = Brug som standardlæser til PDF
 
+# Help and updates, in both apps
+menu_help = Hjælp
+check_updates = Søg efter opdateringer
+auto_update = Opdater automatisk
+app_version = Version {version}
+new_version = Ny version: {version}
+newest_version = Du har den nyeste version.
+downloading_update = Henter version {version}...
+update_ready = Version {version} er klar. Den installeres, når du lukker læseren og editoren.
+update_available = Version {version} er tilgængelig.
+update_page = Åbn siden med downloads
+update_failed = Kunne ikke opdatere: {error}
+
 # Editor: files and projects
 open_pdf_hint = Begynd et nyt dokument ud fra en PDF
 attach_pdf = Vedhæft PDF

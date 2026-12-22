@@ -61,6 +61,19 @@ copy = Kopiuj
 page_failed = Nie udało się wyświetlić tej strony
 make_default = Używaj jako domyślnego czytnika PDF
 
+# Help and updates, in both apps
+menu_help = Pomoc
+check_updates = Sprawdź aktualizacje
+auto_update = Aktualizuj automatycznie
+app_version = Wersja {version}
+new_version = Nowa wersja: {version}
+newest_version = Masz najnowszą wersję.
+downloading_update = Pobieranie wersji {version}...
+update_ready = Wersja {version} jest gotowa. Zostanie zainstalowana po zamknięciu czytnika i edytora.
+update_available = Dostępna jest wersja {version}.
+update_page = Otwórz stronę pobierania
+update_failed = Nie udało się zaktualizować: {error}
+
 # Editor: files and projects
 open_pdf_hint = Zacznij nowy dokument od pliku PDF
 attach_pdf = Dołącz PDF

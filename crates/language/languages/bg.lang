@@ -61,6 +61,19 @@ copy = Копиране
 page_failed = Тази страница не може да се покаже
 make_default = Използване като четец на PDF по подразбиране
 
+# Help and updates, in both apps
+menu_help = Помощ
+check_updates = Проверка за актуализации
+auto_update = Автоматично актуализиране
+app_version = Версия {version}
+new_version = Нова версия: {version}
+newest_version = Имате най-новата версия.
+downloading_update = Изтегляне на версия {version}...
+update_ready = Версия {version} е готова. Ще се инсталира, когато затворите четеца и редактора.
+update_available = Налична е версия {version}.
+update_page = Отваряне на страницата за изтегляне
+update_failed = Неуспешно актуализиране: {error}
+
 # Editor: files and projects
 open_pdf_hint = Започване на нов документ от PDF
 attach_pdf = Прикачване на PDF

@@ -27,6 +27,17 @@ foreach ($app in "Reader", "Editor") {
 $kind = (Get-ItemProperty "$classes\.fpdfproj")."(default)"
 Assert ($kind -eq "FreePDFSuite.Project") "projects open with the editor"
 
+# An update that finds an app open gives up by itself, and leaves what there was.
+$inUse = [IO.File]::Open("$folder\free-pdf-reader.exe", "Open", "Read", "Read")
+$update = Start-Process $setup ($options + "/NOCLOSEAPPLICATIONS") -Wait -PassThru
+$inUse.Close()
+Assert ($update.ExitCode -ne 0) "an update stops if an app is open"
+foreach ($app in "reader", "editor") {
+    Assert (Test-Path "$folder\free-pdf-$app.exe") "the $app is still there"
+}
+$update = Start-Process $setup ($options + "/NOCLOSEAPPLICATIONS") -Wait -PassThru
+Assert ($update.ExitCode -eq 0) "the next try updates the apps"
+
 # The uninstaller goes on from a copy of itself, so its end is not the end.
 Start-Process "$folder\unins000.exe" $options[0..2] -Wait
 for ($try = 0; (Test-Path $folder) -and $try -lt 30; $try++) { Start-Sleep 1 }

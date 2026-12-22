@@ -178,6 +178,7 @@ impl Editor {
                 self.options(ui, &[Action::Split]);
             });
             self.language.show(ui);
+            self.help.show(ui);
         });
     }
 

@@ -61,6 +61,19 @@ copy = Cóipeáil
 page_failed = Níorbh fhéidir an leathanach seo a thaispeáint
 make_default = Úsáid mar léitheoir réamhshocraithe PDF
 
+# Help and updates, in both apps
+menu_help = Cabhair
+check_updates = Lorg nuashonruithe
+auto_update = Nuashonraigh go huathoibríoch
+app_version = Leagan {version}
+new_version = Leagan nua: {version}
+newest_version = Tá an leagan is déanaí agat.
+downloading_update = Leagan {version} á íoslódáil...
+update_ready = Tá leagan {version} réidh. Suiteálfar é nuair a dhúnfaidh tú an léitheoir agus an t-eagarthóir.
+update_available = Tá leagan {version} ar fáil.
+update_page = Oscail leathanach na n-íoslódálacha
+update_failed = Níorbh fhéidir nuashonrú: {error}
+
 # Editor: files and projects
 open_pdf_hint = Tosaigh doiciméad nua ó PDF
 attach_pdf = Ceangail PDF

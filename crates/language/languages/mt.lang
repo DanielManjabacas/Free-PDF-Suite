@@ -61,6 +61,19 @@ copy = Ikkopja
 page_failed = Din il-paġna ma setgħetx tintwera
 make_default = Użah bħala l-qarrej tal-PDF awtomatiku
 
+# Help and updates, in both apps
+menu_help = Għajnuna
+check_updates = Fittex aġġornamenti
+auto_update = Aġġorna awtomatikament
+app_version = Verżjoni {version}
+new_version = Verżjoni ġdida: {version}
+newest_version = Għandek l-aħħar verżjoni.
+downloading_update = Qed titniżżel il-verżjoni {version}...
+update_ready = Il-verżjoni {version} lesta. Tiġi installata meta tagħlaq il-qarrej u l-editur.
+update_available = Il-verżjoni {version} hija disponibbli.
+update_page = Iftaħ il-paġna tat-tniżżil
+update_failed = Ma setax jiġi aġġornat: {error}
+
 # Editor: files and projects
 open_pdf_hint = Ibda dokument ġdid minn PDF
 attach_pdf = Ehmeż PDF

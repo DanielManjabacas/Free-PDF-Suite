@@ -61,6 +61,19 @@ copy = Kopēt
 page_failed = Šo lapu neizdevās parādīt
 make_default = Izmantot kā noklusējuma PDF lasītāju
 
+# Help and updates, in both apps
+menu_help = Palīdzība
+check_updates = Meklēt atjauninājumus
+auto_update = Atjaunināt automātiski
+app_version = Versija {version}
+new_version = Jauna versija: {version}
+newest_version = Jums ir jaunākā versija.
+downloading_update = Lejupielādē versiju {version}...
+update_ready = Versija {version} ir gatava. Tā tiks instalēta, kad aizvērsiet lasītāju un redaktoru.
+update_available = Ir pieejama versija {version}.
+update_page = Atvērt lejupielāžu lapu
+update_failed = Neizdevās atjaunināt: {error}
+
 # Editor: files and projects
 open_pdf_hint = Sākt jaunu dokumentu no PDF
 attach_pdf = Pievienot PDF

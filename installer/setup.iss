@@ -11,7 +11,8 @@
 #define Site "https://github.com/DanielManjabacas/Free-PDF-Suite"
 
 [Setup]
-; Never change it: new versions replace the old ones because of it.
+; Never change it: new versions replace the old ones because of it, and the apps look for it to know
+; that they can update themselves. See crates\updates.
 AppId={{6E0A3C52-93B7-4C0E-9D0B-5B7D0C2F4A18}
 AppName=Free PDF Suite
 AppVersion={#Version}
@@ -123,6 +124,10 @@ Root: HKA; Subkey: "{#Capabilities}\Editor\Capabilities\FileAssociations"; Value
 Root: HKA; Subkey: "{#Capabilities}\Editor\Capabilities\FileAssociations"; ValueType: string; ValueName: ".fpdfproj"; ValueData: "{#Project}"
 Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "FreePDFReader"; ValueData: "{#Capabilities}\Reader\Capabilities"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "FreePDFEditor"; ValueData: "{#Capabilities}\Editor\Capabilities"; Flags: uninsdeletevalue
+
+; Where the apps keep the updates that they download.
+[UninstallDelete]
+Type: filesandordirs; Name: "{localappdata}\Free PDF Suite\updates"; Check: not IsAdminInstallMode
 
 [Run]
 ; Windows only lets the user choose the default app. These open its settings in the right place.
