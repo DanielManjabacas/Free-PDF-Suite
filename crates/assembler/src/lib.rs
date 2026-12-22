@@ -1,0 +1,298 @@
+//! Builds new PDFs out of pages of others: this is how files are merged and split.
+//!
+//! Pages are copied as they are, without drawing them again. Only lopdf's object model is used, and
+//! only in this crate.
+
+use std::collections::{HashMap, HashSet};
+
+use lopdf::{Dictionary, Document, LoadOptions, Object, ObjectId, SaveOptions};
+
+/// A PDF from which pages can be taken.
+pub struct Source {
+    document: Document,
+    /// The pages, in order.
+    pages: Vec<ObjectId>,
+}
+
+/// A page of the new PDF.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PageChoice {
+    /// The index of the source, among those given to `assemble`.
+    pub source: usize,
+    /// The index of the page in its source.
+    pub page: usize,
+    /// How many quarter turns to add, clockwise.
+    pub quarter_turns: u8,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Error {
+    /// A source could not be read.
+    Unreadable,
+    /// A chosen page does not exist.
+    MissingPage,
+    /// The new file could not be written.
+    Unwritable,
+}
+
+impl Source {
+    /// Reads a PDF. The password may be empty.
+    pub fn read(data: &[u8], password: &str) -> Result<Self, Error> {
+        let mut options = LoadOptions::default();
+        if !password.is_empty() {
+            options.password = Some(password.to_owned());
+        }
+        let document =
+            Document::load_mem_with_options(data, options).map_err(|_| Error::Unreadable)?;
+        if document.is_encrypted() {
+            return Err(Error::Unreadable);
+        }
+        let pages = document.page_iter().collect();
+        Ok(Self { document, pages })
+    }
+
+    pub fn page_count(&self) -> usize {
+        self.pages.len()
+    }
+}
+
+/// Makes a PDF with the chosen pages, in that order. A page may be chosen more than once.
+///
+/// Links between chosen pages and form fields are kept. Bookmarks are not, and digital signatures
+/// lose their validity because the document changes.
+pub fn assemble(sources: &[&Source], pages: &[PageChoice]) -> Result<Vec<u8>, Error> {
+    let mut output = Document::with_version("1.7");
+    let tree = output.new_object_id();
+
+    // Reserve the page ids first, because pages can link to later ones.
+    let mut copiers: Vec<Copier> = sources.iter().map(|source| Copier::new(source)).collect();
+    let mut new_pages = Vec::with_capacity(pages.len());
+    for choice in pages {
+        let source = sources.get(choice.source).ok_or(Error::MissingPage)?;
+        let old = *source.pages.get(choice.page).ok_or(Error::MissingPage)?;
+        let new = output.new_object_id();
+        copiers[choice.source].ids.entry(old).or_insert(new);
+        new_pages.push((choice, old, new));
+    }
+
+    for &(choice, old, new) in &new_pages {
+        let page =
+            copiers[choice.source].copy_page(old, choice.quarter_turns, tree, &mut output)?;
+        output.objects.insert(new, page.into());
+    }
+
+    let mut catalog = Dictionary::new();
+    catalog.set("Type", "Catalog");
+    catalog.set("Pages", tree);
+    if let Some(form) = copy_forms(&mut copiers, &mut output) {
+        catalog.set("AcroForm", form);
+    }
+    let mut page_tree = Dictionary::new();
+    page_tree.set("Type", "Pages");
+    page_tree.set("Count", new_pages.len() as i64);
+    let kids = new_pages.iter().map(|&(_, _, new)| Object::Reference(new)).collect::<Vec<_>>();
+    page_tree.set("Kids", kids);
+    output.objects.insert(tree, page_tree.into());
+    let catalog = output.add_object(catalog);
+    output.trailer.set("Root", catalog);
+
+    let mut data = Vec::new();
+    let options = SaveOptions::builder().use_object_streams(true).use_xref_streams(true).build();
+    output.save_with_options(&mut data, options).map_err(|_| Error::Unwritable)?;
+    Ok(data)
+}
+
+/// Copies objects of one source, each of them once.
+struct Copier<'a> {
+    source: &'a Document,
+    /// Every page of the source. Those that are not chosen must not be dragged in by a link.
+    pages: HashSet<ObjectId>,
+    /// The new id of each object that has been copied or is waiting for it.
+    ids: HashMap<ObjectId, ObjectId>,
+    /// The topmost form fields found on the copied pages.
+    fields: Vec<ObjectId>,
+}
+
+impl<'a> Copier<'a> {
+    fn new(source: &'a Source) -> Self {
+        Self {
+            source: &source.document,
+            pages: source.pages.iter().copied().collect(),
+            ids: HashMap::new(),
+            fields: Vec::new(),
+        }
+    }
+
+    fn copy_page(
+        &mut self,
+        id: ObjectId,
+        quarter_turns: u8,
+        parent: ObjectId,
+        output: &mut Document,
+    ) -> Result<Dictionary, Error> {
+        let mut page = self.source.get_dictionary(id).map_err(|_| Error::Unreadable)?.clone();
+        // These can come from a parent, which the new page does not have.
+        for key in [b"Resources".as_slice(), b"MediaBox", b"CropBox", b"Rotate"] {
+            if !page.has(key)
+                && let Some(value) = self.inherited(&page, key)
+            {
+                page.set(key, value);
+            }
+        }
+        for key in [b"Parent".as_slice(), b"StructParents", b"B"] {
+            page.remove(key);
+        }
+        self.find_fields(&page);
+
+        let rotation = page
+            .get_deref(b"Rotate", self.source)
+            .and_then(Object::as_float)
+            .map_or(0, |angle| angle as i64);
+        let mut page = Object::Dictionary(page);
+        self.copy_references(&mut page, output);
+        let Object::Dictionary(mut page) = page else { unreachable!("it was a dictionary") };
+        page.set("Rotate", (rotation + 90 * i64::from(quarter_turns)).rem_euclid(360));
+        page.set("Parent", parent);
+        Ok(page)
+    }
+
+    fn inherited(&self, page: &Dictionary, key: &[u8]) -> Option<Object> {
+        let mut seen = HashSet::new();
+        let mut node = page;
+        loop {
+            let parent = node.get(b"Parent").and_then(Object::as_reference).ok()?;
+            if !seen.insert(parent) {
+                return None;
+            }
+            node = self.source.get_dictionary(parent).ok()?;
+            if let Ok(value) = node.get(key) {
+                return Some(value.clone());
+            }
+        }
+    }
+
+    /// Points every reference in `object` to a copy, and copies what is not there yet.
+    fn copy_references(&mut self, object: &mut Object, output: &mut Document) {
+        // The objects can form long chains, so this keeps a list instead of calling itself.
+        let mut waiting = Vec::new();
+        self.renumber(object, output, &mut waiting);
+        while let Some((old, new)) = waiting.pop() {
+            let mut copy = self.source.objects.get(&old).cloned().unwrap_or(Object::Null);
+            self.renumber(&mut copy, output, &mut waiting);
+            output.objects.insert(new, copy);
+        }
+    }
+
+    fn renumber(
+        &mut self,
+        object: &mut Object,
+        output: &mut Document,
+        waiting: &mut Vec<(ObjectId, ObjectId)>,
+    ) {
+        match object {
+            Object::Reference(old) => {
+                if let Some(new) = self.ids.get(old) {
+                    *old = *new;
+                } else if self.pages.contains(old) || self.is_page_tree(*old) {
+                    *object = Object::Null;
+                } else {
+                    let new = output.new_object_id();
+                    self.ids.insert(*old, new);
+                    waiting.push((*old, new));
+                    *old = new;
+                }
+            }
+            Object::Array(items) => {
+                for item in items {
+                    self.renumber(item, output, waiting);
+                }
+            }
+            Object::Dictionary(dictionary) => {
+                for (_, value) in dictionary.iter_mut() {
+                    self.renumber(value, output, waiting);
+                }
+            }
+            Object::Stream(stream) => {
+                for (_, value) in stream.dict.iter_mut() {
+                    self.renumber(value, output, waiting);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// Whether an object leads to the whole source document.
+    fn is_page_tree(&self, id: ObjectId) -> bool {
+        self.source.get_dictionary(id).is_ok_and(|dictionary| {
+            [b"Pages".as_slice(), b"Catalog", b"StructTreeRoot", b"StructElem"]
+                .iter()
+                .any(|kind| dictionary.has_type(kind))
+        })
+    }
+
+    fn find_fields(&mut self, page: &Dictionary) {
+        let Ok(annotations) = page.get_deref(b"Annots", self.source).and_then(Object::as_array)
+        else {
+            return;
+        };
+        for annotation in annotations {
+            let Ok(mut id) = annotation.as_reference() else { continue };
+            let is_widget = self.source.get_dictionary(id).is_ok_and(|annotation| {
+                annotation.get(b"Subtype").and_then(Object::as_name).is_ok_and(|it| it == b"Widget")
+            });
+            if !is_widget {
+                continue;
+            }
+            let mut seen = HashSet::from([id]);
+            while let Ok(parent) = self
+                .source
+                .get_dictionary(id)
+                .and_then(|field| field.get(b"Parent"))
+                .and_then(Object::as_reference)
+                && seen.insert(parent)
+            {
+                id = parent;
+            }
+            if !self.fields.contains(&id) {
+                self.fields.push(id);
+            }
+        }
+    }
+}
+
+/// Lists the fields on the copied pages in a form, so that they can still be filled in.
+fn copy_forms(copiers: &mut [Copier<'_>], output: &mut Document) -> Option<Dictionary> {
+    let mut form = Dictionary::new();
+    let mut fields = Vec::new();
+    for copier in copiers.iter_mut().filter(|copier| !copier.fields.is_empty()) {
+        for field in copier.fields.clone() {
+            let mut field = Object::Reference(field);
+            copier.copy_references(&mut field, output);
+            fields.push(field);
+        }
+        let source = copier.source;
+        let Some(original) = source
+            .catalog()
+            .and_then(|catalog| catalog.get_deref(b"AcroForm", source))
+            .and_then(Object::as_dict)
+            .ok()
+        else {
+            continue;
+        };
+        // The defaults for the text of fields. If several sources have them, the first one wins.
+        for key in [b"DR".as_slice(), b"DA", b"Q", b"NeedAppearances"] {
+            if !form.has(key)
+                && let Ok(value) = original.get(key)
+            {
+                let mut value = value.clone();
+                copier.copy_references(&mut value, output);
+                form.set(key, value);
+            }
+        }
+    }
+    if fields.is_empty() {
+        return None;
+    }
+    form.set("Fields", fields);
+    Some(form)
+}

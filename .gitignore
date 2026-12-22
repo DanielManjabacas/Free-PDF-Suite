@@ -1,1 +1,3 @@
 /target
+# Compiled apps copied to the root for testing
+/*.exe

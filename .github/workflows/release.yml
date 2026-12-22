@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: rustup toolchain install stable --profile minimal
       - run: cargo test --workspace --locked
-      - run: cargo build --release --locked --package reader
-      - run: gh release create $env:GITHUB_REF_NAME target/release/free-pdf-reader.exe --title $env:GITHUB_REF_NAME --generate-notes
+      - run: cargo build --release --locked --package reader --package editor
+      - run: gh release create $env:GITHUB_REF_NAME target/release/free-pdf-reader.exe target/release/free-pdf-editor.exe --title $env:GITHUB_REF_NAME --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

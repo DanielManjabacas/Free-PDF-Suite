@@ -1,20 +1,24 @@
 //! The document view that the apps of the suite share.
 
 mod layout;
+mod password;
 mod worker;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender};
 
 use egui::{
     Align, Color32, ColorImage, Context, Key, KeyboardShortcut, Modifiers, Pos2, Rect, RichText,
     ScrollArea, TextureHandle, TextureOptions, Ui, UiBuilder, Vec2, pos2, vec2,
 };
-use engine::{PageImage, PageSize};
+use engine::{PageImage, PageSize, PageText};
+
+pub use password::{PasswordAnswer, PasswordPrompt};
 
 use layout::{Anchor, Layout, MARGIN};
-use worker::{Command, Event};
+use worker::{Command, Event, TextPosition, glyphs_between};
 
 const ZOOM_RANGE: std::ops::RangeInclusive<f32> = 0.1..=8.0;
 const ZOOM_STEP: f32 = 1.25;
@@ -28,6 +32,7 @@ const ZOOM_IN: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key:
 const ZOOM_IN_ALTERNATIVE: KeyboardShortcut =
     KeyboardShortcut::new(Modifiers::COMMAND, Key::Equals);
 const ZOOM_OUT: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Minus);
+const SELECT_ALL: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::A);
 const ZOOM_RESET: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Num0);
 
 /// Shows a PDF: its pages, and the controls to move through it, zoom and search.
@@ -41,18 +46,14 @@ pub struct Viewer {
     last_search_id: u64,
 }
 
-struct PasswordPrompt {
-    path: PathBuf,
-    input: String,
-    wrong: bool,
-}
-
 struct DocumentView {
     path: PathBuf,
     sizes: Vec<PageSize>,
     zoom: f32,
     fit_width: bool,
     images: HashMap<usize, DrawnPage>,
+    texts: HashMap<usize, Arc<PageText>>,
+    selection: Option<Selection>,
     /// The last list of pages sent to the worker, and their scale.
     requested: (Vec<usize>, f32),
     /// The layout scale and the visible area of the last frame.
@@ -61,6 +62,21 @@ struct DocumentView {
     current_page: usize,
     go_to: Option<Target>,
     search: Search,
+}
+
+/// Selected text. The end can be before the start.
+#[derive(Clone, Copy)]
+struct Selection {
+    start: TextPosition,
+    end: TextPosition,
+}
+
+impl Selection {
+    /// Both places in the order of the document, or nothing if they are the same.
+    fn ordered(self) -> Option<(TextPosition, TextPosition)> {
+        let (start, end) = (self.start.min(self.end), self.start.max(self.end));
+        (start != end).then_some((start, end))
+    }
 }
 
 struct DrawnPage {
@@ -152,9 +168,8 @@ impl Viewer {
             });
         }
         if let Some(document) = &mut self.document {
-            if let Some(command) = document.show_pages(ui) {
-                self.send(command);
-            }
+            let (draw, copy) = document.show_pages(ui);
+            draw.into_iter().chain(copy).for_each(|command| self.send(command));
         } else if self.opening {
             ui.centered_and_justified(|ui| ui.spinner());
         } else {
@@ -178,7 +193,7 @@ impl Viewer {
                 }
                 Event::PasswordNeeded { path, wrong } => {
                     self.opening = false;
-                    self.password = Some(PasswordPrompt { path, input: String::new(), wrong });
+                    self.password = Some(PasswordPrompt::new(path, wrong));
                 }
                 Event::OpenFailed(error) => {
                     self.opening = false;
@@ -190,6 +205,12 @@ impl Viewer {
                         document.images.insert(page, DrawnPage { scale, texture });
                     }
                 }
+                Event::Text { page, text } => {
+                    if let Some(document) = &mut self.document {
+                        document.texts.insert(page, text);
+                    }
+                }
+                Event::Copied(text) => ctx.copy_text(text),
                 Event::Searched { id, page, matches } => {
                     if let Some(document) = &mut self.document
                         && document.search.id == id
@@ -202,34 +223,13 @@ impl Viewer {
     }
 
     fn password_prompt(&mut self, ctx: &Context) {
-        let Some(prompt) = &mut self.password else {
-            return;
-        };
-        let (mut accepted, mut cancelled) = (false, false);
-        let modal = egui::Modal::new(egui::Id::unique("password")).show(ctx, |ui| {
-            ui.heading("PDF protegido");
-            let label = ui.label("Escribe la contraseña para abrirlo:");
-            let input = ui
-                .add(egui::TextEdit::singleline(&mut prompt.input).password(true))
-                .labelled_by(label.id);
-            if input.lost_focus() && ui.input(|input| input.key_pressed(Key::Enter)) {
-                accepted = true;
-            } else if !input.has_focus() && prompt.input.is_empty() {
-                input.request_focus();
+        let answer = self.password.as_mut().and_then(|prompt| prompt.show(ctx));
+        match answer {
+            Some(PasswordAnswer::Password { path, password }) => {
+                self.open_with_password(path, password);
             }
-            if prompt.wrong {
-                ui.colored_label(ui.visuals().error_fg_color, "La contraseña no es correcta.");
-            }
-            ui.horizontal(|ui| {
-                accepted |= ui.button("Aceptar").clicked();
-                cancelled = ui.button("Cancelar").clicked();
-            });
-        });
-        if accepted {
-            let (path, password) = (prompt.path.clone(), std::mem::take(&mut prompt.input));
-            self.open_with_password(path, password);
-        } else if cancelled || modal.should_close() {
-            self.password = None;
+            Some(PasswordAnswer::Cancelled) => self.password = None,
+            None => {}
         }
     }
 }
@@ -248,6 +248,8 @@ impl DocumentView {
             zoom: 1.0,
             fit_width: true,
             images: HashMap::new(),
+            texts: HashMap::new(),
+            selection: None,
             requested: (Vec::new(), 0.0),
             shown_scale: 0.0,
             center: None,
@@ -364,8 +366,8 @@ impl DocumentView {
         }
     }
 
-    /// Returns a command if other pages have to be drawn.
-    fn show_pages(&mut self, ui: &mut Ui) -> Option<Command> {
+    /// Returns a command if other pages have to be drawn, and one if text has to be copied.
+    fn show_pages(&mut self, ui: &mut Ui) -> (Option<Command>, Option<Command>) {
         let view = ui.available_size();
         if self.fit_width {
             let widest = self.sizes.iter().map(|size| size.width).fold(0.0, f32::max);
@@ -384,21 +386,110 @@ impl DocumentView {
         ui.painter().rect_filled(ui.max_rect(), 0.0, ui.visuals().extreme_bg_color);
         let output = scroll_area.show_viewport(ui, |ui, viewport| {
             scroll_with_keys(ui, view);
-            let (area, _) = ui.allocate_exact_size(layout.size(), egui::Sense::hover());
+            let (area, response) =
+                ui.allocate_exact_size(layout.size(), egui::Sense::click_and_drag());
+            let copy = self.select_text(ui, &response, &layout, area.min.to_vec2(), scale);
             let visible = layout.visible(viewport.top(), viewport.bottom());
             for page in visible.clone() {
                 let rect = layout.page(page).translate(area.min.to_vec2());
                 self.show_page(ui, page, rect, scale);
             }
-            visible
+            (visible, copy)
         });
 
+        let (visible, copy) = output.inner;
         let offset = output.state.clamped_offset();
         self.shown_scale = scale;
         self.center = Some(layout.anchor((offset + view / 2.0).to_pos2()));
         // The page that takes up the upper part of the window is the current one.
         self.current_page = layout.page_at(offset.y + view.y / 3.0);
-        self.pages_to_draw(ui.ctx(), output.inner, scale)
+        (self.pages_to_draw(ui.ctx(), visible, scale), copy)
+    }
+
+    /// Follows the pointer and the keyboard. Returns a command if text has to be copied.
+    fn select_text(
+        &mut self,
+        ui: &Ui,
+        response: &egui::Response,
+        layout: &Layout,
+        origin: Vec2,
+        scale: f32,
+    ) -> Option<Command> {
+        // The page at a point, its text if it has been read, and the point in units of the page.
+        let locate = |texts: &HashMap<usize, Arc<PageText>>, point: Pos2| {
+            let point = point - origin;
+            let page = layout.page_at(point.y);
+            let place = (point - layout.page(page).min) / scale;
+            texts.get(&page).cloned().map(|text| (page, text, place))
+        };
+        let boundary = |texts: &HashMap<usize, Arc<PageText>>, point: Pos2| {
+            let (page, text, place) = locate(texts, point)?;
+            Some(TextPosition { page, glyph: text.boundary_at(place.x, place.y) })
+        };
+
+        let over = response.hover_pos().and_then(|point| {
+            let (page, text, place) = locate(&self.texts, point)?;
+            let glyph = text.glyph_at(place.x, place.y)?;
+            Some((page, text.word_at(glyph)))
+        });
+        if over.is_some() {
+            ui.ctx().set_cursor_icon(egui::CursorIcon::Text);
+        }
+
+        if response.double_clicked() {
+            self.selection = over.map(|(page, word)| Selection {
+                start: TextPosition { page, glyph: word.start },
+                end: TextPosition { page, glyph: word.end },
+            });
+        } else if response.clicked() {
+            self.selection = None;
+        } else if response.drag_started_by(egui::PointerButton::Primary) {
+            // The pointer has already moved a little when a drag is recognized.
+            let origin = ui.input(|input| input.pointer.press_origin());
+            self.selection = origin
+                .and_then(|point| boundary(&self.texts, point))
+                .map(|place| Selection { start: place, end: place });
+        }
+        // The pointer can still move in the frame in which the button is released.
+        let dragged = response.dragged_by(egui::PointerButton::Primary)
+            || response.drag_stopped_by(egui::PointerButton::Primary);
+        if dragged
+            && let Some(point) = response.interact_pointer_pos()
+            && let Some(selection) = &mut self.selection
+        {
+            if let Some(place) = boundary(&self.texts, point) {
+                selection.end = place;
+            }
+            // Scroll when the pointer gets to the edge of the window.
+            ui.scroll_to_rect(Rect::from_center_size(point, Vec2::splat(1.0)), None);
+        }
+
+        let typing = ui.ctx().memory(|memory| memory.focused().is_some());
+        if !typing && ui.input_mut(|input| input.consume_shortcut(&SELECT_ALL)) {
+            self.select_all();
+        }
+        let is_copy = |event: &egui::Event| matches!(event, egui::Event::Copy);
+        let mut copy = !typing && ui.input(|input| input.events.iter().any(is_copy));
+        response.context_menu(|ui| {
+            let selected = self.selection.and_then(Selection::ordered).is_some();
+            if ui.add_enabled(selected, egui::Button::new("Copiar")).clicked() {
+                copy = true;
+                ui.close();
+            }
+            if ui.button("Seleccionar todo").clicked() {
+                self.select_all();
+                ui.close();
+            }
+        });
+        let (start, end) = self.selection.and_then(Selection::ordered).filter(|_| copy)?;
+        Some(Command::Copy { start, end })
+    }
+
+    fn select_all(&mut self) {
+        self.selection = Some(Selection {
+            start: TextPosition { page: 0, glyph: 0 },
+            end: TextPosition { page: self.sizes.len() - 1, glyph: usize::MAX },
+        });
     }
 
     /// Where to scroll to, if the view must move by itself.
@@ -436,6 +527,15 @@ impl DocumentView {
                 });
             }
             None => {}
+        }
+
+        if let Some((start, end)) = self.selection.and_then(Selection::ordered)
+            && let Some(text) = self.texts.get(&page)
+        {
+            let color = Color32::from_rgba_unmultiplied(0, 110, 255, 80);
+            for line in text.rects(glyphs_between(start, end, page, text.glyph_count())) {
+                ui.painter().rect_filled(to_screen(line, rect.min, scale), 0.0, color);
+            }
         }
 
         let first = self.search.matches.partition_point(|found| found.page < page);

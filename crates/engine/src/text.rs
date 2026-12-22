@@ -1,3 +1,5 @@
+use std::ops::Range;
+
 use crate::Rect;
 
 /// A piece of text drawn at one place, usually one character.
@@ -7,7 +9,7 @@ pub struct Glyph {
     pub rect: Rect,
 }
 
-/// The text of a page, prepared for searching.
+/// The text of a page, prepared for searching and selecting.
 pub struct PageText {
     glyphs: Vec<Glyph>,
     /// The folded text, with the index of the glyph behind each character. Spaces that the page
@@ -49,7 +51,8 @@ impl PageText {
         while start + query.len() <= self.chars.len() {
             let candidate = &self.chars[start..start + query.len()];
             if candidate.iter().map(|(char, _)| char).eq(&query) {
-                matches.push(self.line_rects(candidate));
+                let glyphs = candidate.iter().filter_map(|(_, index)| *index);
+                matches.push(self.line_rects(glyphs));
                 start += query.len();
             } else {
                 start += 1;
@@ -58,9 +61,85 @@ impl PageText {
         matches
     }
 
-    fn line_rects(&self, chars: &[(char, Option<usize>)]) -> Vec<Rect> {
+    pub fn glyph_count(&self) -> usize {
+        self.glyphs.len()
+    }
+
+    /// The glyph at a point of the page.
+    pub fn glyph_at(&self, x: f32, y: f32) -> Option<usize> {
+        self.glyphs.iter().position(|Glyph { rect, .. }| {
+            (rect.left..rect.right).contains(&x) && (rect.top..rect.bottom).contains(&y)
+        })
+    }
+
+    /// The place between two glyphs that is nearest to a point, as the index of the second one.
+    /// Points beside a line belong to that line.
+    pub fn boundary_at(&self, x: f32, y: f32) -> usize {
+        let distance = |value: f32, start: f32, end: f32| (start - value).max(value - end).max(0.0);
+        let nearest = self.glyphs.iter().enumerate().min_by(|(_, a), (_, b)| {
+            let key = |Rect { left, top, right, bottom }: Rect| {
+                (distance(y, top, bottom), distance(x, left, right))
+            };
+            let (a, b) = (key(a.rect), key(b.rect));
+            a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1))
+        });
+        match nearest {
+            Some((index, glyph)) if x < (glyph.rect.left + glyph.rect.right) / 2.0 => index,
+            Some((index, _)) => index + 1,
+            None => 0,
+        }
+    }
+
+    /// The glyphs of the word that contains a glyph.
+    pub fn word_at(&self, index: usize) -> Range<usize> {
+        let in_word = |index: usize| self.glyphs[index].text.chars().any(char::is_alphanumeric);
+        if !in_word(index) {
+            return index..index + 1;
+        }
+        let joined = |second: usize| {
+            in_word(second - 1) && in_word(second) && self.separator_before(second).is_none()
+        };
+        let start = (1..=index).rev().take_while(|&second| joined(second)).last();
+        let end = (index + 1..self.glyphs.len()).take_while(|&second| joined(second)).last();
+        start.map_or(index, |second| second - 1)..end.unwrap_or(index) + 1
+    }
+
+    /// The text of some glyphs, with the spaces and line breaks that the page implies.
+    pub fn text(&self, range: Range<usize>) -> String {
+        let mut text = String::new();
+        for index in range.clone() {
+            if index > range.start
+                && let Some(separator) = self.separator_before(index)
+            {
+                if separator == '\n' {
+                    text.truncate(text.trim_end_matches(' ').len());
+                }
+                text.push(separator);
+            }
+            text.push_str(&self.glyphs[index].text);
+        }
+        text
+    }
+
+    /// One rectangle for each line of text that some glyphs cover.
+    pub fn rects(&self, range: Range<usize>) -> Vec<Rect> {
+        self.line_rects(range)
+    }
+
+    /// What a reader sees between a glyph and the previous one, if the page has no character for it.
+    fn separator_before(&self, index: usize) -> Option<char> {
+        let (previous, next) = (&self.glyphs[index - 1], &self.glyphs[index]);
+        if !same_line(previous.rect, next.rect) {
+            return Some('\n');
+        }
+        let has_space = previous.text.ends_with(char::is_whitespace)
+            || next.text.starts_with(char::is_whitespace);
+        (!has_space && is_gap(previous.rect, next.rect)).then_some(' ')
+    }
+
+    fn line_rects(&self, glyphs: impl Iterator<Item = usize>) -> Vec<Rect> {
         let mut lines: Vec<Rect> = Vec::new();
-        for index in chars.iter().filter_map(|(_, index)| *index) {
+        for index in glyphs {
             let rect = self.glyphs[index].rect;
             match lines.last_mut() {
                 Some(line) if same_line(*line, rect) => *line = line.union(rect),
@@ -150,6 +229,38 @@ mod tests {
                 Rect { left: 0.0, top: 14.0, right: 24.0, bottom: 26.0 },
             ]]
         );
+    }
+
+    #[test]
+    fn copies_text_with_its_spaces_and_lines() {
+        let page = page("uno_dos \ntres");
+        assert_eq!(page.text(0..page.glyph_count()), "uno dos\ntres");
+        assert_eq!(page.text(1..4), "no d");
+        assert_eq!(page.text(3..3), "");
+    }
+
+    #[test]
+    fn finds_the_boundary_nearest_to_a_point() {
+        let page = page("abc\ndef");
+        assert_eq!(page.boundary_at(7.0, 5.0), 1);
+        assert_eq!(page.boundary_at(11.0, 5.0), 2);
+        // Beside, above and below the text.
+        assert_eq!(page.boundary_at(500.0, 5.0), 3);
+        assert_eq!(page.boundary_at(-9.0, 20.0), 3);
+        assert_eq!(page.boundary_at(0.0, -50.0), 0);
+        assert_eq!(page.boundary_at(500.0, 500.0), 6);
+        assert_eq!(PageText::new(Vec::new()).boundary_at(1.0, 1.0), 0);
+    }
+
+    #[test]
+    fn finds_words() {
+        let page = page("el año, sí_no");
+        let word = |index| page.text(page.word_at(index));
+        assert_eq!(word(0), "el");
+        assert_eq!(word(4), "año");
+        assert_eq!(word(6), ",");
+        assert_eq!(word(9), "sí");
+        assert_eq!(word(11), "no");
     }
 
     #[test]
