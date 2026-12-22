@@ -1,23 +1,22 @@
-use std::path::PathBuf;
-
 use egui::{Context, Key};
 
 /// Asks for the password of a protected PDF.
 pub struct PasswordPrompt {
-    path: PathBuf,
+    name: String,
     input: String,
     wrong: bool,
 }
 
 pub enum PasswordAnswer {
-    Password { path: PathBuf, password: String },
+    Password(String),
     Cancelled,
 }
 
 impl PasswordPrompt {
-    /// `wrong` says that a password was already tried.
-    pub fn new(path: PathBuf, wrong: bool) -> Self {
-        Self { path, input: String::new(), wrong }
+    /// `name` is what the user knows the file by, and `wrong` says that a password was already
+    /// tried.
+    pub fn new(name: String, wrong: bool) -> Self {
+        Self { name, input: String::new(), wrong }
     }
 
     /// Shows the prompt, and returns the answer once there is one.
@@ -25,9 +24,7 @@ impl PasswordPrompt {
         let (mut accepted, mut cancelled) = (false, false);
         let modal = egui::Modal::new(egui::Id::unique("password")).show(ctx, |ui| {
             ui.heading("PDF protegido");
-            if let Some(name) = self.path.file_name() {
-                ui.label(name.to_string_lossy());
-            }
+            ui.label(&self.name);
             let label = ui.label("Escribe la contraseña para abrirlo:");
             let input = ui
                 .add(egui::TextEdit::singleline(&mut self.input).password(true))
@@ -46,8 +43,7 @@ impl PasswordPrompt {
             });
         });
         if accepted {
-            let password = std::mem::take(&mut self.input);
-            Some(PasswordAnswer::Password { path: self.path.clone(), password })
+            Some(PasswordAnswer::Password(std::mem::take(&mut self.input)))
         } else if cancelled || modal.should_close() {
             Some(PasswordAnswer::Cancelled)
         } else {

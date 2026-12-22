@@ -1,58 +1,102 @@
 //! Reads, draws and writes files on a thread of its own, so that the window never waits.
 
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::fs;
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
 use assembler::{PageChoice, Source, assemble};
 use engine::{Document, OpenError, PageImage, PageSize};
 
+use crate::files::PageId;
+use crate::project::{Project, ProjectError, ProjectSource};
+
 /// The longer side of a thumbnail in points of the screen.
 pub const THUMBNAIL_SIDE: f32 = 180.0;
 
+/// Why files are read.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Load {
+    /// Start again with one PDF.
+    Open,
+    /// Go on with a saved project.
+    Project,
+    /// Add a PDF to the sources.
+    Attach,
+}
+
+/// What the user can change: the sources, and the pages of the final document.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct Work {
+    pub sources: Vec<usize>,
+    pub pages: Vec<PageChoice>,
+}
+
 pub enum Command {
-    Add {
+    Load {
+        load: Load,
         path: PathBuf,
-        password: String,
+        /// Those that the user has given so far. A project can need several.
+        passwords: Vec<String>,
     },
-    /// Draw these pages, given as source and page. Replaces the previous list.
-    Draw {
-        pages: Vec<(usize, usize)>,
-        pixels_per_point: f32,
-    },
-    /// Write one file.
-    Save {
+    /// Forget these sources.
+    Detach(Vec<usize>),
+    /// Draw these pages. Replaces the previous list.
+    Draw { pages: Vec<PageId>, pixels_per_point: f32 },
+    /// Write a project.
+    SaveProject { path: PathBuf, work: Work },
+    /// Write one PDF.
+    Export {
         path: PathBuf,
         pages: Vec<PageChoice>,
+        /// The work, if these are all of its pages.
+        work: Option<Work>,
     },
-    /// Write one file per page.
-    Split {
-        folder: PathBuf,
-        pages: Vec<PageChoice>,
-    },
+    /// Write one PDF per page.
+    Split { folder: PathBuf, pages: Vec<PageChoice> },
 }
 
 pub enum Event {
-    /// A file was read. Sources are numbered from 0 in the order of these events.
-    Added {
+    Loaded {
+        load: Load,
         path: PathBuf,
-        sizes: Vec<PageSize>,
+        sources: Vec<LoadedSource>,
+        /// The final document that they come with.
+        pages: Vec<PageChoice>,
     },
     PasswordNeeded {
+        load: Load,
         path: PathBuf,
+        passwords: Vec<String>,
+        /// The protected PDF.
+        name: String,
         wrong: bool,
     },
     /// `image` is missing if the page could not be drawn.
     Drawn {
-        page: (usize, usize),
+        page: PageId,
         image: Option<PageImage>,
     },
-    Saved(String),
+    ProjectSaved {
+        path: PathBuf,
+        work: Work,
+    },
+    Exported {
+        text: String,
+        work: Option<Work>,
+    },
     Failed(String),
+}
+
+pub struct LoadedSource {
+    /// Numbers are never used again, so pages of forgotten sources can't be mistaken.
+    pub number: usize,
+    pub name: String,
+    pub sizes: Vec<PageSize>,
 }
 
 /// Starts the thread. It calls `notify` after each event and ends when the sender is dropped.
@@ -75,9 +119,13 @@ pub fn start(notify: impl Fn() + Send + 'static) -> (Sender<Command>, Receiver<E
     (command_sender, event_receiver)
 }
 
-/// A file on display.
+/// A source document.
 struct OpenFile {
-    path: PathBuf,
+    name: String,
+    /// Missing for those that come inside a project.
+    path: Option<PathBuf>,
+    /// The PDF as it was, for projects.
+    data: Arc<Vec<u8>>,
     /// Draws the pages.
     document: Box<dyn Document>,
     sizes: Vec<PageSize>,
@@ -85,8 +133,11 @@ struct OpenFile {
     source: Source,
 }
 
+type Files = BTreeMap<usize, OpenFile>;
+
 fn run(commands: &Receiver<Command>, emit: impl Fn(Event)) {
-    let mut files: Vec<OpenFile> = Vec::new();
+    let mut files = Files::new();
+    let mut next_number = 0;
     let mut to_draw = VecDeque::new();
     let mut pixels_per_point = 1.0;
     loop {
@@ -97,24 +148,41 @@ fn run(commands: &Receiver<Command>, emit: impl Fn(Event)) {
             commands.try_recv()
         };
         match command {
-            Ok(Command::Add { path, password }) => match read(path, &password) {
-                Ok(file) => {
-                    let (path, sizes) = (file.path.clone(), file.sizes.clone());
-                    files.push(file);
-                    emit(Event::Added { path, sizes });
+            Ok(Command::Load { load, path, passwords }) => match read(load, &path, &passwords) {
+                Ok((opened, mut pages)) => {
+                    pages.iter_mut().for_each(|choice| choice.source += next_number);
+                    let mut sources = Vec::new();
+                    for file in opened {
+                        let (name, sizes) = (file.name.clone(), file.sizes.clone());
+                        sources.push(LoadedSource { number: next_number, name, sizes });
+                        files.insert(next_number, file);
+                        next_number += 1;
+                    }
+                    emit(Event::Loaded { load, path, sources, pages });
                 }
-                Err(event) => emit(event),
+                Err(ReadError::Password { name, wrong }) => {
+                    emit(Event::PasswordNeeded { load, path, passwords, name, wrong });
+                }
+                Err(ReadError::Failed(text)) => emit(Event::Failed(text)),
             },
+            Ok(Command::Detach(sources)) => {
+                files.retain(|number, _| !sources.contains(number));
+            }
             Ok(Command::Draw { pages, pixels_per_point: new }) => {
                 to_draw = pages.into();
                 pixels_per_point = new;
             }
-            Ok(Command::Save { path, pages }) => emit(save(&files, &path, &pages)),
+            Ok(Command::SaveProject { path, work }) => emit(save_project(&files, path, work)),
+            Ok(Command::Export { path, pages, work }) => {
+                emit(export(&files, &path, &pages, work));
+            }
             Ok(Command::Split { folder, pages }) => emit(split(&files, &folder, &pages)),
             Err(mpsc::TryRecvError::Empty) => {
-                if let Some((file, page)) = to_draw.pop_front() {
-                    let image = draw(&files[file], page, pixels_per_point);
-                    emit(Event::Drawn { page: (file, page), image });
+                if let Some((number, page)) = to_draw.pop_front()
+                    && let Some(file) = files.get(&number)
+                {
+                    let image = draw(file, page, pixels_per_point);
+                    emit(Event::Drawn { page: (number, page), image });
                 }
             }
             Err(mpsc::TryRecvError::Disconnected) => return,
@@ -122,41 +190,96 @@ fn run(commands: &Receiver<Command>, emit: impl Fn(Event)) {
     }
 }
 
-fn read(path: PathBuf, password: &str) -> Result<OpenFile, Event> {
-    let name = file_name(&path);
-    let data = fs::read(&path)
-        .map_err(|error| Event::Failed(format!("No se pudo leer «{name}»: {error}")))?;
-    // Both libraries read untrusted files. A bug in them must not take the app down.
-    let opened = catch_unwind(|| {
-        engine::open(data.clone(), password).map(|document| {
-            let sizes = document.page_sizes();
-            (document, sizes)
-        })
-    });
-    let (document, sizes) = match opened.unwrap_or(Err(OpenError::Invalid)) {
-        Ok(opened) => opened,
-        Err(OpenError::Password) => {
-            return Err(Event::PasswordNeeded { path, wrong: !password.is_empty() });
-        }
-        Err(OpenError::UnsupportedEncryption) => {
-            return Err(Event::Failed(format!(
-                "«{name}» usa un tipo de cifrado que todavía no se puede abrir."
-            )));
-        }
-        Err(OpenError::Invalid) => {
-            return Err(Event::Failed(format!("«{name}» no es un PDF válido o está dañado.")));
-        }
-    };
-    // The two libraries repair damaged files in their own ways. If they don't agree on the pages,
-    // the user could see one page and save another.
-    match catch_unwind(|| Source::read(&data, password)) {
-        Ok(Ok(source)) if source.page_count() == sizes.len() => {
-            Ok(OpenFile { path, document, sizes, source })
-        }
-        _ => Err(Event::Failed(format!(
-            "«{name}» se puede leer, pero está dañado y no se puede editar."
-        ))),
+enum ReadError {
+    Password { name: String, wrong: bool },
+    Failed(String),
+}
+
+/// Reads a PDF or a project, and gives its sources and the final document that they come with.
+fn read(
+    load: Load,
+    path: &Path,
+    passwords: &[String],
+) -> Result<(Vec<OpenFile>, Vec<PageChoice>), ReadError> {
+    let name = file_name(path);
+    let data = fs::read(path)
+        .map_err(|error| ReadError::Failed(format!("No se pudo leer «{name}»: {error}")))?;
+    let mut keys = Keys { passwords, last_was_right: false };
+    if load != Load::Project {
+        let mut file = read_pdf(name, Arc::new(data), &mut keys)?;
+        file.path = Some(path.to_owned());
+        let count = if load == Load::Open { file.sizes.len() } else { 0 };
+        let choice = |page| PageChoice { source: 0, page, quarter_turns: 0 };
+        return Ok((vec![file], (0..count).map(choice).collect()));
     }
+
+    let project = Project::read(&data).map_err(|error| {
+        ReadError::Failed(match error {
+            ProjectError::Damaged => format!("«{name}» no es un proyecto o está dañado."),
+            ProjectError::TooNew => {
+                format!("«{name}» se hizo con una versión más nueva de esta aplicación.")
+            }
+        })
+    })?;
+    let files = project
+        .sources
+        .into_iter()
+        .map(|source| read_pdf(source.name, source.data, &mut keys))
+        .collect::<Result<Vec<_>, _>>()?;
+    let exists = |choice: &PageChoice| {
+        files.get(choice.source).is_some_and(|file| choice.page < file.sizes.len())
+    };
+    if !project.pages.iter().all(exists) {
+        return Err(ReadError::Failed(format!("«{name}» no es un proyecto o está dañado.")));
+    }
+    Ok((files, project.pages))
+}
+
+/// The passwords to try on protected PDFs.
+struct Keys<'a> {
+    passwords: &'a [String],
+    /// Whether the last password opened something.
+    last_was_right: bool,
+}
+
+fn read_pdf(name: String, data: Arc<Vec<u8>>, keys: &mut Keys) -> Result<OpenFile, ReadError> {
+    let passwords = std::iter::once("").chain(keys.passwords.iter().map(String::as_str));
+    for (index, password) in passwords.enumerate() {
+        // Both libraries read untrusted files. A bug in them must not take the app down.
+        let opened = catch_unwind(|| {
+            engine::open(data.clone(), password).map(|document| {
+                let sizes = document.page_sizes();
+                (document, sizes)
+            })
+        });
+        let (document, sizes) = match opened.unwrap_or(Err(OpenError::Invalid)) {
+            Ok(opened) => opened,
+            Err(OpenError::Password) => continue,
+            Err(OpenError::UnsupportedEncryption) => {
+                return Err(ReadError::Failed(format!(
+                    "«{name}» usa un tipo de cifrado que todavía no se puede abrir."
+                )));
+            }
+            Err(OpenError::Invalid) => {
+                return Err(ReadError::Failed(format!(
+                    "«{name}» no es un PDF válido o está dañado."
+                )));
+            }
+        };
+        keys.last_was_right |= index > 0 && index == keys.passwords.len();
+        // The two libraries repair damaged files in their own ways. If they don't agree on the
+        // pages, the user could see one page and save another.
+        return match catch_unwind(|| Source::read(&data, password)) {
+            Ok(Ok(source)) if source.page_count() == sizes.len() => {
+                Ok(OpenFile { name, path: None, data, document, sizes, source })
+            }
+            _ => Err(ReadError::Failed(format!(
+                "«{name}» se puede leer, pero está dañado y no se puede editar."
+            ))),
+        };
+    }
+    let wrong = !keys.passwords.is_empty() && !keys.last_was_right;
+    Err(ReadError::Password { name, wrong })
 }
 
 fn draw(file: &OpenFile, page: usize, pixels_per_point: f32) -> Option<PageImage> {
@@ -166,42 +289,77 @@ fn draw(file: &OpenFile, page: usize, pixels_per_point: f32) -> Option<PageImage
     catch_unwind(AssertUnwindSafe(|| file.document.render(page, scale, side as usize))).ok()
 }
 
-fn save(files: &[OpenFile], path: &Path, pages: &[PageChoice]) -> Event {
-    if files.iter().any(|file| is_same_file(&file.path, path)) {
+fn save_project(files: &Files, path: PathBuf, work: Work) -> Event {
+    let failed = |error| {
+        Event::Failed(format!("No se pudo guardar el proyecto «{}»: {error}", file_name(&path)))
+    };
+    let sources = work.sources.iter().map(|number| ProjectSource {
+        name: files[number].name.clone(),
+        data: files[number].data.clone(),
+    });
+    let mut pages = work.pages.clone();
+    for choice in &mut pages {
+        let index = work.sources.iter().position(|number| *number == choice.source);
+        choice.source = index.expect("pages come from the sources");
+    }
+    let written = Project { sources: sources.collect(), pages }
+        .write()
+        .and_then(|data| replace_file(&path, &data));
+    match written {
+        Ok(()) => Event::ProjectSaved { path, work },
+        Err(error) => failed(error),
+    }
+}
+
+fn export(files: &Files, path: &Path, pages: &[PageChoice], work: Option<Work>) -> Event {
+    let mut originals = files.values().filter_map(|file| file.path.as_deref());
+    if originals.any(|original| is_same_file(original, path)) {
         return Event::Failed(
             "Elige otro nombre: ese archivo es uno de los originales, y no se modifican."
                 .to_owned(),
         );
     }
     match write(files, path, pages) {
-        Ok(()) => Event::Saved(format!("Guardado: {}", path.display())),
+        Ok(()) => Event::Exported { text: format!("PDF creado: {}", path.display()), work },
         Err(error) => Event::Failed(format!("No se pudo guardar «{}»: {error}", file_name(path))),
     }
 }
 
-fn split(files: &[OpenFile], folder: &Path, pages: &[PageChoice]) -> Event {
+fn split(files: &Files, folder: &Path, pages: &[PageChoice]) -> Event {
     for (index, page) in pages.iter().enumerate() {
-        let original = &files[page.source].path;
+        let original = Path::new(&files[&page.source].name);
+        // Names inside projects can have anything in them.
         let stem = original.file_stem().unwrap_or_default().to_string_lossy();
+        let stem = stem.replace(|letter| r#"/\:*?"<>|"#.contains(letter), "_");
         let path = free_path(folder, &format!("{stem} - página {}", page.page + 1));
         if let Err(error) = write(files, &path, &[*page]) {
             return Event::Failed(format!(
-                "Se guardaron {index} de {} archivos. Falló «{}»: {error}",
+                "Se crearon {index} de {} PDF. Falló «{}»: {error}",
                 pages.len(),
                 file_name(&path)
             ));
         }
     }
-    Event::Saved(format!("Guardados {} archivos en {}", pages.len(), folder.display()))
+    let text = format!("Creados {} PDF en {}", pages.len(), folder.display());
+    Event::Exported { text, work: None }
 }
 
-/// Writes next to the final place first, so that a failure never leaves half a file there.
-fn write(files: &[OpenFile], path: &Path, pages: &[PageChoice]) -> Result<(), String> {
-    let sources: Vec<&Source> = files.iter().map(|file| &file.source).collect();
-    let data = catch_unwind(AssertUnwindSafe(|| assemble(&sources, pages)))
+fn write(files: &Files, path: &Path, pages: &[PageChoice]) -> Result<(), String> {
+    let sources: Vec<&Source> = files.values().map(|file| &file.source).collect();
+    let mut pages = pages.to_vec();
+    for choice in &mut pages {
+        let index = files.keys().position(|number| *number == choice.source);
+        choice.source = index.expect("pages come from the sources");
+    }
+    let data = catch_unwind(AssertUnwindSafe(|| assemble(&sources, &pages)))
         .ok()
         .and_then(Result::ok)
         .ok_or("una de las páginas está dañada")?;
+    replace_file(path, &data)
+}
+
+/// Writes next to the final place first, so that a failure never leaves half a file there.
+fn replace_file(path: &Path, data: &[u8]) -> Result<(), String> {
     let mut temporary = path.as_os_str().to_owned();
     temporary.push(".tmp");
     let result = fs::write(&temporary, data).and_then(|()| fs::rename(&temporary, path));

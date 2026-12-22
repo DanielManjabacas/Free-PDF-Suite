@@ -1,10 +1,13 @@
 //! PDF access for the suite.
 //!
 //! The apps only see the types in this file. The library that parses and draws PDFs is used in
-//! `hayro_engine` alone, so it can be replaced without touching the apps.
+//! `hayro_engine` and `outline` alone, so it can be replaced without touching the apps.
 
 mod hayro_engine;
+mod outline;
 mod text;
+
+use std::sync::Arc;
 
 use hayro_engine::HayroDocument;
 pub use text::{Glyph, PageText};
@@ -47,6 +50,23 @@ pub struct PageImage {
     pub rgba: Vec<u8>,
 }
 
+/// An entry of the outline of a document, such as a chapter or a section.
+#[derive(Clone, Debug, PartialEq)]
+pub struct OutlineItem {
+    pub title: String,
+    /// 0 for a chapter, 1 for a section in it, and so on.
+    pub depth: usize,
+    /// Where it starts. Missing if it leads nowhere in this document.
+    pub place: Option<Place>,
+}
+
+/// A height on a page, in points from its top.
+#[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
+pub struct Place {
+    pub page: usize,
+    pub top: f32,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OpenError {
     /// The document is encrypted, and the password is missing or wrong.
@@ -65,9 +85,12 @@ pub trait Document {
     fn render(&self, page: usize, scale: f32, max_side: usize) -> PageImage;
 
     fn text(&self, page: usize) -> PageText;
+
+    /// The entries of the outline in reading order: each one comes before those inside it.
+    fn outline(&self) -> Vec<OutlineItem>;
 }
 
 /// Opens a document from the bytes of a PDF file.
-pub fn open(data: Vec<u8>, password: &str) -> Result<Box<dyn Document>, OpenError> {
-    Ok(Box::new(HayroDocument::open(data, password)?))
+pub fn open(data: impl Into<Arc<Vec<u8>>>, password: &str) -> Result<Box<dyn Document>, OpenError> {
+    Ok(Box::new(HayroDocument::open(data.into(), password)?))
 }

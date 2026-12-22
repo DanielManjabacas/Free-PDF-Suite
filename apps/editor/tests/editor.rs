@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use editor::Editor;
-use eframe::egui::{Key, Modifiers};
+use eframe::egui::{Key, Modifiers, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 
@@ -26,11 +26,11 @@ struct Test(Harness<'static, Option<Editor>>);
 impl Test {
     fn new(files: &[&str]) -> Self {
         let files: Vec<PathBuf> = files.iter().map(|name| sample(name)).collect();
-        Self(Harness::builder().with_size([1000.0, 700.0]).build_ui_state(
+        Self(Harness::builder().with_size([1200.0, 700.0]).build_ui_state(
             move |ui, editor: &mut Option<Editor>| {
                 let editor = editor.get_or_insert_with(|| {
                     let mut editor = Editor::new(ui.ctx());
-                    files.iter().for_each(|path| editor.add(path.clone()));
+                    editor.receive_files(files.clone());
                     editor
                 });
                 editor.show(ui);
@@ -42,11 +42,28 @@ impl Test {
     /// Files are read and written on another thread, so results can take a few frames to show.
     fn wait_for(&mut self, label: &str) {
         let start = Instant::now();
-        while self.0.query_by_label_contains(label).is_none() {
+        while self.0.query_all_by_label_contains(label).next().is_none() {
             assert!(start.elapsed() < Duration::from_secs(20), "\"{label}\" never appeared");
             std::thread::sleep(Duration::from_millis(5));
             self.0.step();
         }
+        self.0.run_steps(3);
+    }
+
+    fn wait_for_no(&mut self, label: &str) {
+        let start = Instant::now();
+        while self.0.query_all_by_label_contains(label).next().is_some() {
+            assert!(start.elapsed() < Duration::from_secs(20), "\"{label}\" never went away");
+            std::thread::sleep(Duration::from_millis(5));
+            self.0.step();
+        }
+    }
+
+    fn type_password(&mut self, password: &str) {
+        self.0.run_steps(2);
+        self.0.event(eframe::egui::Event::Text(password.to_owned()));
+        self.0.run_steps(2);
+        self.0.key_press(Key::Enter);
         self.0.run_steps(3);
     }
 
@@ -89,13 +106,18 @@ fn names(folder: &Path) -> Vec<String> {
 }
 
 #[test]
-fn merges_files_in_the_order_on_display() {
+fn attaches_files_and_merges_them() {
     let folder = folder("merge");
     let mut test = Test::new(&[FIRST, FIRST]);
-    test.wait_for("6 páginas, 0 seleccionadas");
+    test.wait_for("3 páginas, 0 en el documento final");
+    test.wait_for("3 páginas, 0 seleccionadas");
+    let sources = test.0.get_all_by_label("Añadir todas").count();
+    assert_eq!(sources, 2);
+    test.0.get_all_by_label("Añadir todas").last().unwrap().click();
+    test.wait_for("6 páginas, 3 seleccionadas");
     let path = folder.join("unido.pdf");
-    test.editor().save(path.clone());
-    test.wait_for("Guardado:");
+    test.editor().export(path.clone());
+    test.wait_for("PDF creado:");
     assert_eq!(titles(&path), ["uno", "dos", "tres", "uno", "dos", "tres"]);
     assert_eq!(names(&folder), ["unido.pdf"]);
 }
@@ -106,19 +128,19 @@ fn reorders_removes_and_saves_the_selection() {
     let mut test = Test::new(&[FIRST]);
     test.wait_for("3 páginas, 0 seleccionadas");
     test.click("three-pages.pdf, página 3");
-    test.click("<");
-    test.click("<");
+    test.click("Mover antes");
+    test.click("Mover antes");
     test.click("three-pages.pdf, página 2");
     test.click("Quitar");
     test.wait_for("2 páginas, 0 seleccionadas");
     let all = folder.join("todo.pdf");
-    test.editor().save(all.clone());
-    test.wait_for("Guardado:");
+    test.editor().export(all.clone());
+    test.wait_for("PDF creado:");
     assert_eq!(titles(&all), ["tres", "uno"]);
 
     test.click("three-pages.pdf, página 1");
     let one = folder.join("una.pdf");
-    test.editor().save_selected(one.clone());
+    test.editor().export_selected(one.clone());
     test.wait_for("una.pdf");
     assert_eq!(titles(&one), ["uno"]);
 }
@@ -137,8 +159,8 @@ fn drags_pages_to_another_place() {
     test.0.drop_at(end - (end - start) * 0.2);
     test.0.run_steps(3);
     let path = folder.join("orden.pdf");
-    test.editor().save(path.clone());
-    test.wait_for("Guardado:");
+    test.editor().export(path.clone());
+    test.wait_for("PDF creado:");
     assert_eq!(titles(&path), ["dos", "uno", "tres"]);
 }
 
@@ -152,7 +174,7 @@ fn splits_the_selection_without_replacing_files() {
     test.click_with(Modifiers::COMMAND, "three-pages.pdf, página 3");
     test.wait_for("3 páginas, 2 seleccionadas");
     test.editor().split(folder.clone());
-    test.wait_for("Guardados 2 archivos");
+    test.wait_for("Creados 2 PDF");
     assert_eq!(
         names(&folder),
         [
@@ -172,11 +194,11 @@ fn never_changes_an_original() {
     fs::copy(sample(FIRST), &copy).unwrap();
     let mut test = Test::new(&[]);
     test.wait_for("0 páginas");
-    test.editor().add(copy.clone());
+    test.editor().open(copy.clone());
     test.wait_for("3 páginas");
     test.click("Seleccionar todo");
     test.click("Girar");
-    test.editor().save(copy.clone());
+    test.editor().export(copy.clone());
     test.wait_for("Elige otro nombre");
     assert!(fs::read(&copy).unwrap() == fs::read(sample(FIRST)).unwrap());
 }
@@ -185,8 +207,123 @@ fn never_changes_an_original() {
 fn asks_for_passwords_and_goes_on_after_errors() {
     let mut test = Test::new(&["no-existe.pdf", "password-secreto.pdf", FIRST]);
     test.wait_for("PDF protegido");
-    test.0.event(eframe::egui::Event::Text("secreto".to_owned()));
+    test.wait_for("three-pages.pdf");
+    test.type_password("secreto");
+    test.wait_for("password-secreto.pdf");
+    test.wait_for("0 páginas, 0 seleccionadas");
+    test.wait_for("No se pudo leer «no-existe.pdf»");
+}
+
+#[test]
+fn adds_single_pages_with_the_button_and_by_dragging() {
+    let folder = folder("pages");
+    let mut test = Test::new(&[]);
+    test.editor().attach(sample(FIRST));
+    test.wait_for("3 páginas, 0 en el documento final");
+    test.wait_for("0 páginas, 0 seleccionadas");
+    test.click("Añadir three-pages.pdf, página 3");
+    test.wait_for("1 páginas, 1 seleccionadas");
+
+    // The button is at the bottom right of its page, so the page itself is above it.
+    let button = test.0.get_by_label("Añadir three-pages.pdf, página 1").rect().center();
+    let first = test.0.get_all_by_label("three-pages.pdf, página 3").last().unwrap().rect();
+    test.0.drag_at(button - vec2(30.0, 50.0));
     test.0.run_steps(2);
-    test.0.key_press(Key::Enter);
-    test.wait_for("6 páginas, 0 seleccionadas");
+    test.0.hover_at(first.left_center() + vec2(60.0, 0.0));
+    test.0.run_steps(2);
+    test.0.hover_at(first.left_center() + vec2(30.0, 0.0));
+    test.0.run_steps(2);
+    test.0.drop_at(first.left_center() + vec2(30.0, 0.0));
+    test.wait_for("2 páginas, 1 seleccionadas");
+
+    let path = folder.join("dos.pdf");
+    test.editor().export(path.clone());
+    test.wait_for("PDF creado:");
+    assert_eq!(titles(&path), ["uno", "tres"]);
+}
+
+#[test]
+fn detaches_only_documents_without_pages_in_use() {
+    let mut test = Test::new(&[FIRST]);
+    test.wait_for("3 páginas, 3 en el documento final");
+    test.click("Quitar del proyecto");
+    test.wait_for("3 páginas, 3 en el documento final");
+    test.click("Seleccionar todo");
+    test.click("Quitar");
+    test.click("Quitar del proyecto");
+    test.wait_for("0 páginas, 0 seleccionadas");
+    test.wait_for_no("en el documento final");
+}
+
+#[test]
+fn projects_keep_the_work_editable_without_the_originals() {
+    let folder = folder("project");
+    let (first, protected) = (folder.join("uno.pdf"), folder.join("dos.pdf"));
+    fs::copy(sample(FIRST), &first).unwrap();
+    fs::copy(sample("password-secreto.pdf"), &protected).unwrap();
+    let mut test = Test::new(&[]);
+    test.editor().open(first.clone());
+    test.wait_for("3 páginas, 0 seleccionadas");
+    test.editor().attach(protected.clone());
+    test.wait_for("PDF protegido");
+    test.type_password("secreto");
+    test.wait_for("0 en el documento final");
+    test.click("Añadir dos.pdf, página 2");
+    test.click("Mover antes");
+    test.click("uno.pdf, página 1");
+    test.click("Quitar");
+    test.wait_for("Hay cambios sin guardar");
+    let project = folder.join("trabajo.fpdfproj");
+    test.editor().save_project(project.clone());
+    test.wait_for("Proyecto guardado:");
+    fs::remove_file(first).unwrap();
+    fs::remove_file(protected).unwrap();
+
+    let mut test = Test::new(&[]);
+    test.editor().open(project.clone());
+    test.wait_for("PDF protegido");
+    test.type_password("nada");
+    test.wait_for("La contraseña no es correcta");
+    test.type_password("secreto");
+    test.wait_for("3 páginas, 0 seleccionadas");
+    let path = folder.join("final.pdf");
+    test.editor().export(path.clone());
+    test.wait_for("PDF creado:");
+    assert_eq!(titles(&path), ["dos", "dos", "tres"]);
+}
+
+#[test]
+fn asks_before_losing_changes() {
+    let folder = folder("leaving");
+    let mut test = Test::new(&[FIRST]);
+    test.wait_for("3 páginas, 0 seleccionadas");
+    test.click("three-pages.pdf, página 1");
+    test.click("Quitar");
+    test.editor().open(sample("chapters.pdf"));
+    test.wait_for("Hay cambios sin guardar");
+    test.click("Cancelar");
+    test.wait_for("2 páginas, 0 seleccionadas");
+
+    // Once the final document is a file, there is nothing to lose.
+    test.editor().export(folder.join("final.pdf"));
+    test.wait_for("PDF creado:");
+    test.editor().open(sample("chapters.pdf"));
+    test.wait_for("chapters.pdf");
+
+    test.click("Seleccionar todo");
+    test.click("Girar");
+    test.editor().open(sample(FIRST));
+    test.wait_for("Descartar los cambios");
+    test.click("Descartar los cambios");
+    test.wait_for("three-pages.pdf");
+}
+
+#[test]
+fn reports_files_that_are_not_projects() {
+    let folder = folder("not-a-project");
+    let path = folder.join("roto.fpdfproj");
+    fs::copy(sample(FIRST), &path).unwrap();
+    let mut test = Test::new(&[]);
+    test.editor().open(path);
+    test.wait_for("no es un proyecto o está dañado");
 }
