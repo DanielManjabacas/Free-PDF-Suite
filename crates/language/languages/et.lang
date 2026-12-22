@@ -14,6 +14,14 @@ menu_view = Vaade
 menu_tools = Tööriistad
 quit = Välju
 go_to_page = Mine leheküljele
+menu_language = Keel
+system_language = Windowsi keel
+add_pack = Lisa keelepakett
+create_pack = Loo keelepakett
+create_pack_hint = Salvesta rakenduste tekstid tõlkimiseks faili
+pack_created = „{name}“ on valmis. Ava see Notepadiga, tõlgi iga „=“ järel olev tekst, pane faili nimeks keele kood, näiteks ca.lang, ja lisa see menüüst Keel.
+invalid_pack = „{name}“ ei ole keelepakett. Selle nimi peab olema keele kood, näiteks ca.lang.
+language_pack = Keelepakett
 open_pdf = Ava PDF
 drop_here = Ava PDF või lohista see siia
 accept = OK

@@ -14,6 +14,14 @@ menu_view = Ver
 menu_tools = Ferramentas
 quit = Sair
 go_to_page = Ir para a página
+menu_language = Idioma
+system_language = Idioma do Windows
+add_pack = Adicionar pacote de idioma
+create_pack = Criar pacote de idioma
+create_pack_hint = Guardar os textos das aplicações num ficheiro, para os traduzir
+pack_created = «{name}» está pronto. Abra-o com o Bloco de notas, traduza o texto depois de cada «=», dê ao ficheiro o código do idioma como nome, por exemplo ca.lang, e adicione-o a partir do menu Idioma.
+invalid_pack = «{name}» não é um pacote de idioma. O nome tem de ser o código de um idioma, por exemplo ca.lang.
+language_pack = Pacote de idioma
 open_pdf = Abrir PDF
 drop_here = Abra um PDF ou arraste-o para aqui
 accept = OK

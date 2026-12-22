@@ -14,6 +14,14 @@ menu_view = Skats
 menu_tools = Rīki
 quit = Iziet
 go_to_page = Pāriet uz lapu
+menu_language = Valoda
+system_language = Windows valoda
+add_pack = Pievienot valodas pakotni
+create_pack = Izveidot valodas pakotni
+create_pack_hint = Saglabāt lietotņu tekstus failā, lai tos tulkotu
+pack_created = “{name}” ir gatavs. Atveriet to ar Notepad, iztulkojiet tekstu aiz katras “=”, nosauciet failu ar valodas kodu, piemēram, ca.lang, un pievienojiet to izvēlnē Valoda.
+invalid_pack = “{name}” nav valodas pakotne. Tās nosaukumam jābūt valodas kodam, piemēram, ca.lang.
+language_pack = Valodas pakotne
 open_pdf = Atvērt PDF
 drop_here = Atveriet PDF vai ievelciet to šeit
 accept = Labi

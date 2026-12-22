@@ -58,15 +58,17 @@ New files don't keep the bookmarks, the password or the validity of digital sign
 
 ## Languages
 
-The apps come in the 24 official languages of the European Union, and choose the first of the languages of Windows that they have. If they have none of them, they use English. The translations were made with AI, so corrections are welcome.
+The apps come in the 24 official languages of the European Union, and start in the first of the languages of Windows that they have, or in English. The Language menu changes it at any time, for both apps. The translations were made with AI, so corrections are welcome.
 
 A language pack adds a language or changes texts, without building anything:
 
-1. Copy [en.lang](crates/language/languages/en.lang), or the language that is closest to yours.
-2. Name the copy with the code of your language, such as `ca.lang` or `pt-BR.lang`, and translate the text after each `=`. Lines that you leave out stay as they were.
-3. Put it in a folder called `languages`, next to the apps, and open them again.
+1. Choose **Language > Create a language pack** to save the texts of the current language to a file. You can also start from [one of these](crates/language/languages).
+2. Open the file with Notepad and translate the text after each `=`. Lines that you leave out stay as they were.
+3. Name it with the code of your language, such as `ca.lang` or `pt-BR.lang`, and choose **Language > Add a language pack**.
 
-To try a language without changing Windows, set the environment variable `FREE_PDF_LANGUAGE` to its code before you start the app. The font of the apps has Latin, Greek and Cyrillic letters, so languages with other scripts can't be shown yet.
+The apps keep a copy of the pack in `%APPDATA%\Free PDF Suite\languages`. To remove it, delete it there. Packs also work in a folder called `languages` next to the apps.
+
+The font of the apps has Latin, Greek and Cyrillic letters, so languages with other scripts can't be shown yet.
 
 ## Download
 
@@ -158,15 +160,17 @@ Los archivos nuevos no conservan los marcadores, la contraseña ni la validez de
 
 ## Idiomas
 
-Las aplicaciones vienen en los 24 idiomas oficiales de la Unión Europea y eligen el primero de los idiomas de Windows que tengan. Si no tienen ninguno, usan el inglés. Las traducciones se hicieron con IA, así que las correcciones son bienvenidas.
+Las aplicaciones vienen en los 24 idiomas oficiales de la Unión Europea y empiezan en el primero de los idiomas de Windows que tengan, o en inglés. El menú Idioma lo cambia cuando quieras, para las dos aplicaciones. Las traducciones se hicieron con IA, así que las correcciones son bienvenidas.
 
 Un paquete de idioma añade un idioma o cambia textos, sin compilar nada:
 
-1. Copia [en.lang](crates/language/languages/en.lang) o el idioma más parecido al tuyo.
-2. Ponle a la copia el código de tu idioma, como `ca.lang` o `pt-BR.lang`, y traduce el texto que va después de cada `=`. Las líneas que quites se quedan como estaban.
-3. Ponla en una carpeta llamada `languages`, junto a las aplicaciones, y ábrelas de nuevo.
+1. Elige **Idioma > Crear paquete de idioma** para guardar en un archivo los textos del idioma actual. También puedes partir de [uno de estos](crates/language/languages).
+2. Abre el archivo con el Bloc de notas y traduce el texto que va después de cada `=`. Las líneas que quites se quedan como estaban.
+3. Ponle como nombre el código de tu idioma, como `ca.lang` o `pt-BR.lang`, y elige **Idioma > Añadir paquete de idioma**.
 
-Para probar un idioma sin cambiar Windows, pon su código en la variable de entorno `FREE_PDF_LANGUAGE` antes de abrir la aplicación. El tipo de letra tiene letras latinas, griegas y cirílicas, así que todavía no se pueden mostrar idiomas con otras escrituras.
+Las aplicaciones guardan una copia del paquete en `%APPDATA%\Free PDF Suite\languages`. Para quitarlo, bórralo de ahí. Los paquetes también funcionan en una carpeta llamada `languages` junto a las aplicaciones.
+
+El tipo de letra tiene letras latinas, griegas y cirílicas, así que todavía no se pueden mostrar idiomas con otras escrituras.
 
 ## Descargar
 

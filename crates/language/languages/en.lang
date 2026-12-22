@@ -14,6 +14,14 @@ menu_view = View
 menu_tools = Tools
 quit = Exit
 go_to_page = Go to page
+menu_language = Language
+system_language = Language of Windows
+add_pack = Add a language pack
+create_pack = Create a language pack
+create_pack_hint = Save the texts of the apps to a file, to translate them
+pack_created = “{name}” is ready. Open it with Notepad, translate the text after each “=”, give the file the code of the language as its name, such as ca.lang, and add it from the Language menu.
+invalid_pack = “{name}” is not a language pack. Its name must be the code of a language, such as ca.lang.
+language_pack = Language pack
 open_pdf = Open PDF
 drop_here = Open a PDF or drop it here
 accept = OK

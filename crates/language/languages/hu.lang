@@ -14,6 +14,14 @@ menu_view = Nézet
 menu_tools = Eszközök
 quit = Kilépés
 go_to_page = Ugrás oldalra
+menu_language = Nyelv
+system_language = A Windows nyelve
+add_pack = Nyelvi csomag hozzáadása
+create_pack = Nyelvi csomag létrehozása
+create_pack_hint = Az alkalmazások szövegeinek mentése fájlba, fordításhoz
+pack_created = A(z) „{name}” elkészült. Nyissa meg a Jegyzettömbbel, fordítsa le az egyes „=” jelek utáni szöveget, nevezze el a fájlt a nyelv kódjával, például ca.lang, és adja hozzá a Nyelv menüből.
+invalid_pack = A(z) „{name}” nem nyelvi csomag. A neve egy nyelv kódja legyen, például ca.lang.
+language_pack = Nyelvi csomag
 open_pdf = PDF megnyitása
 drop_here = Nyisson meg egy PDF-et, vagy húzza ide
 accept = OK

@@ -14,6 +14,14 @@ menu_view = Ara
 menu_tools = Għodod
 quit = Oħroġ
 go_to_page = Mur fil-paġna
+menu_language = Lingwa
+system_language = Il-lingwa tal-Windows
+add_pack = Żid pakkett tal-lingwa
+create_pack = Oħloq pakkett tal-lingwa
+create_pack_hint = Issejvja t-testi tal-applikazzjonijiet f’fajl biex tittraduċihom
+pack_created = “{name}” huwa lest. Iftħu b’Notepad, ittraduċi t-test wara kull “=”, agħti lill-fajl il-kodiċi tal-lingwa bħala isem, bħal ca.lang, u żidu mill-menu Lingwa.
+invalid_pack = “{name}” mhuwiex pakkett tal-lingwa. Ismu jrid ikun il-kodiċi ta’ lingwa, bħal ca.lang.
+language_pack = Pakkett tal-lingwa
 open_pdf = Iftaħ PDF
 drop_here = Iftaħ PDF jew kaxkru hawn
 accept = OK

@@ -14,6 +14,14 @@ menu_view = Vis
 menu_tools = Værktøjer
 quit = Afslut
 go_to_page = Gå til side
+menu_language = Sprog
+system_language = Sproget i Windows
+add_pack = Tilføj sprogpakke
+create_pack = Opret sprogpakke
+create_pack_hint = Gem appernes tekster i en fil, så de kan oversættes
+pack_created = “{name}” er klar. Åbn den med Notesblok, oversæt teksten efter hvert “=”, giv filen sprogets kode som navn, f.eks. ca.lang, og tilføj den fra menuen Sprog.
+invalid_pack = “{name}” er ikke en sprogpakke. Navnet skal være koden for et sprog, f.eks. ca.lang.
+language_pack = Sprogpakke
 open_pdf = Åbn PDF
 drop_here = Åbn en PDF, eller træk den hertil
 accept = OK

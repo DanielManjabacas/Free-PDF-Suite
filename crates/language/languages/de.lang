@@ -14,6 +14,14 @@ menu_view = Ansicht
 menu_tools = Extras
 quit = Beenden
 go_to_page = Gehe zu Seite
+menu_language = Sprache
+system_language = Sprache von Windows
+add_pack = Sprachpaket hinzufügen
+create_pack = Sprachpaket erstellen
+create_pack_hint = Die Texte der Apps zum Übersetzen in einer Datei speichern
+pack_created = „{name}“ ist bereit. Öffnen Sie die Datei mit dem Editor, übersetzen Sie den Text nach jedem „=“, benennen Sie sie nach dem Code der Sprache, zum Beispiel ca.lang, und fügen Sie sie im Menü „Sprache“ hinzu.
+invalid_pack = „{name}“ ist kein Sprachpaket. Der Name muss der Code einer Sprache sein, zum Beispiel ca.lang.
+language_pack = Sprachpaket
 open_pdf = PDF öffnen
 drop_here = PDF öffnen oder hierher ziehen
 accept = OK
