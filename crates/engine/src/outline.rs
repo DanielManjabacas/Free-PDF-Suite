@@ -139,7 +139,7 @@ impl<'a> Places<'a> {
 /// Decodes a text string, which is UTF-16, UTF-8 or in an encoding of its own, close to Latin-1.
 fn decode(bytes: &[u8]) -> String {
     let utf16 = |bytes: &[u8], read: fn([u8; 2]) -> u16| {
-        let units: Vec<u16> = bytes.chunks_exact(2).map(|pair| read([pair[0], pair[1]])).collect();
+        let units: Vec<u16> = bytes.as_chunks().0.iter().map(|&pair| read(pair)).collect();
         String::from_utf16_lossy(&units)
     };
     let text = match bytes {

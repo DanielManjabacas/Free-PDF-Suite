@@ -7,6 +7,8 @@ mod hayro_engine;
 mod outline;
 mod text;
 
+use std::sync::Arc;
+
 use hayro_engine::HayroDocument;
 pub use text::{Glyph, PageText};
 
@@ -89,6 +91,6 @@ pub trait Document {
 }
 
 /// Opens a document from the bytes of a PDF file.
-pub fn open(data: Vec<u8>, password: &str) -> Result<Box<dyn Document>, OpenError> {
-    Ok(Box::new(HayroDocument::open(data, password)?))
+pub fn open(data: impl Into<Arc<Vec<u8>>>, password: &str) -> Result<Box<dyn Document>, OpenError> {
+    Ok(Box::new(HayroDocument::open(data.into(), password)?))
 }

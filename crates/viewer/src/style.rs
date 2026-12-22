@@ -11,6 +11,11 @@ pub fn page_background(visuals: &Visuals) -> Color32 {
     }
 }
 
+/// The color of text that is directly on the background of the pages.
+pub fn page_caption(visuals: &Visuals) -> Color32 {
+    if visuals.dark_mode { Color32::WHITE } else { Color32::BLACK }
+}
+
 /// Draws a white page with a shadow. Its content goes on top of this.
 pub fn paint_page(painter: &Painter, page: Rect) {
     let shadow =

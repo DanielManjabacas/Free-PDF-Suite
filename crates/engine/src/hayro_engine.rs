@@ -1,4 +1,6 @@
 use hayro::hayro_interpret::font::{Glyph as FontGlyph, GlyphRun};
+use std::sync::Arc;
+
 use hayro::hayro_interpret::hayro_cmap::BfString;
 use hayro::hayro_interpret::{
     BlendMode, ClipPath, Context, Device, DrawMode, DrawProps, Image, ImageDrawProps,
@@ -18,7 +20,7 @@ pub struct HayroDocument {
 }
 
 impl HayroDocument {
-    pub fn open(data: Vec<u8>, password: &str) -> Result<Self, OpenError> {
+    pub fn open(data: Arc<Vec<u8>>, password: &str) -> Result<Self, OpenError> {
         match Pdf::new_with_password(data, password) {
             Ok(pdf) if pdf.pages().is_empty() => Err(OpenError::Invalid),
             Ok(pdf) => Ok(Self { pdf }),

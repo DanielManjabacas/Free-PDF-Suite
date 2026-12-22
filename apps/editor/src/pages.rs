@@ -1,5 +1,7 @@
 use assembler::PageChoice;
 
+use crate::files::PageId;
+
 /// The pages of the new document, in order, and which of them are selected.
 #[derive(Default)]
 pub struct Pages {
@@ -19,12 +21,31 @@ impl Pages {
         &self.items
     }
 
-    /// Adds every page of a source at the end.
-    pub fn add_source(&mut self, source: usize, page_count: usize) {
-        self.items.extend((0..page_count).map(|page| Item {
+    /// Makes a new list, with nothing selected.
+    pub fn new(choices: Vec<PageChoice>) -> Self {
+        let items = choices.into_iter().map(|choice| Item { choice, selected: false }).collect();
+        Self { items, anchor: 0 }
+    }
+
+    /// Puts pages before the one that is now at `index`, and selects only them.
+    pub fn insert(&mut self, index: usize, pages: &[PageId]) {
+        self.items.iter_mut().for_each(|item| item.selected = false);
+        let index = index.min(self.items.len());
+        let new = pages.iter().map(|&(source, page)| Item {
             choice: PageChoice { source, page, quarter_turns: 0 },
-            selected: false,
-        }));
+            selected: true,
+        });
+        self.items.splice(index..index, new);
+        self.anchor = index;
+    }
+
+    /// How many pages come from a source.
+    pub fn count_from(&self, source: usize) -> usize {
+        self.items.iter().filter(|item| item.choice.source == source).count()
+    }
+
+    pub fn contains(&self, (source, page): PageId) -> bool {
+        self.items.iter().any(|item| (item.choice.source, item.choice.page) == (source, page))
     }
 
     pub fn all(&self) -> Vec<PageChoice> {
@@ -100,7 +121,8 @@ mod tests {
 
     fn pages(selected: &[usize]) -> Pages {
         let mut pages = Pages::default();
-        pages.add_source(0, 5);
+        pages.insert(0, &[(0, 0), (0, 1), (0, 2), (0, 3), (0, 4)]);
+        pages.items.iter_mut().for_each(|item| item.selected = false);
         selected.iter().for_each(|&index| pages.toggle(index));
         pages
     }
@@ -118,6 +140,17 @@ mod tests {
         assert_eq!(order(&pages), [1, 2, 4, 0, 3]);
         pages.move_selected(0);
         assert_eq!(order(&pages), [0, 3, 1, 2, 4]);
+    }
+
+    #[test]
+    fn inserts_and_selects_the_new_pages() {
+        let mut pages = pages(&[0]);
+        pages.insert(2, &[(1, 7), (1, 8)]);
+        assert_eq!(order(&pages), [0, 1, 7, 8, 2, 3, 4]);
+        let selected: Vec<_> = pages.selected().iter().map(|choice| choice.page).collect();
+        assert_eq!(selected, [7, 8]);
+        assert_eq!((pages.count_from(0), pages.count_from(1)), (5, 2));
+        assert!(pages.contains((1, 8)) && !pages.contains((0, 8)));
     }
 
     #[test]

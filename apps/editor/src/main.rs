@@ -7,8 +7,8 @@ use eframe::egui;
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([1000.0, 800.0])
-            .with_min_inner_size([480.0, 320.0]),
+            .with_inner_size([1200.0, 800.0])
+            .with_min_inner_size([640.0, 400.0]),
         ..Default::default()
     };
     eframe::run_native(
@@ -16,9 +16,7 @@ fn main() -> eframe::Result {
         options,
         Box::new(|creation| {
             let mut editor = Editor::new(&creation.egui_ctx);
-            for path in std::env::args_os().skip(1) {
-                editor.add(path.into());
-            }
+            editor.receive_files(std::env::args_os().skip(1).map(Into::into).collect());
             Ok(Box::new(App(editor)))
         }),
     )

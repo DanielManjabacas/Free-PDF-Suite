@@ -49,7 +49,8 @@ pub struct Viewer {
     document: Option<DocumentView>,
     opening: bool,
     error: Option<String>,
-    password: Option<PasswordPrompt>,
+    /// The protected file and the question for its password.
+    password: Option<(PathBuf, PasswordPrompt)>,
     last_search_id: u64,
 }
 
@@ -220,7 +221,9 @@ impl Viewer {
                 }
                 Event::PasswordNeeded { path, wrong } => {
                     self.opening = false;
-                    self.password = Some(PasswordPrompt::new(path, wrong));
+                    let name = path.file_name().unwrap_or_default().to_string_lossy();
+                    let prompt = PasswordPrompt::new(name.into_owned(), wrong);
+                    self.password = Some((path, prompt));
                 }
                 Event::OpenFailed(error) => {
                     self.opening = false;
@@ -250,9 +253,10 @@ impl Viewer {
     }
 
     fn password_prompt(&mut self, ctx: &Context) {
-        let answer = self.password.as_mut().and_then(|prompt| prompt.show(ctx));
-        match answer {
-            Some(PasswordAnswer::Password { path, password }) => {
+        let Some((path, prompt)) = &mut self.password else { return };
+        match prompt.show(ctx) {
+            Some(PasswordAnswer::Password(password)) => {
+                let path = std::mem::take(path);
                 self.open_with_password(path, password);
             }
             Some(PasswordAnswer::Cancelled) => self.password = None,

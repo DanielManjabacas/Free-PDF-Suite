@@ -33,20 +33,24 @@ Windows comes first. The apps are in Spanish for now.
 
 ## Editor
 
-- Add several PDFs and see all their pages together.
+- **Open PDF** starts a new document from a PDF. **Attach PDF** adds another PDF to the ones you can take pages from, without closing anything.
+- The source documents are on the left and the final document is on the right. Add all the pages of a source, or drag single ones to their place.
 - Drag pages to reorder them. Turn them or leave them out.
-- Save all the pages as one PDF, save only the selected ones, or save each page as its own PDF.
+- Save your work as a project (`.fpdfproj`) and go on editing another day. A project has its own copy of the PDFs, so you can move it or send it alone. PDFs with a password stay protected inside it.
+- Export the final document as one PDF, export only the selected pages, or make a PDF of each page.
 - Originals are never changed. Pages are copied as they are, without losing quality.
 
 New files don't keep the bookmarks, the password or the validity of digital signatures of the originals.
 
 | Key | Action |
 | --- | --- |
-| Ctrl O | Add PDFs |
+| Ctrl O | Open a PDF |
+| Ctrl D | Attach PDFs |
+| Ctrl S | Save the project |
+| Ctrl E | Export the final document as a PDF |
 | Click, Ctrl click, Shift click | Select one page, several, or a range |
 | Ctrl A | Select all pages |
 | Delete | Leave out the selected pages |
-| Ctrl S | Save all the pages as one PDF |
 
 ## Download
 
@@ -112,20 +116,24 @@ Primero para Windows. Por ahora, las aplicaciones están en español.
 
 ## Editor
 
-- Añade varios PDF y ve todas sus páginas juntas.
+- **Abrir PDF** empieza un documento nuevo a partir de un PDF. **Adjuntar PDF** añade otro PDF del que sacar páginas, sin cerrar nada.
+- A la izquierda están los documentos de origen y a la derecha el documento final. Añade todas las páginas de un origen o arrastra solo algunas a su sitio.
 - Arrastra las páginas para ordenarlas. Gíralas o quítalas.
-- Guarda todas las páginas en un PDF, solo las seleccionadas, o cada página en su propio PDF.
+- Guarda el trabajo como proyecto (`.fpdfproj`) y sigue editando otro día. El proyecto lleva su propia copia de los PDF, así que puedes moverlo o enviarlo solo. Los PDF con contraseña siguen protegidos dentro.
+- Exporta el documento final a un PDF, solo las páginas seleccionadas, o un PDF por página.
 - Los originales nunca se modifican. Las páginas se copian tal cual, sin perder calidad.
 
 Los archivos nuevos no conservan los marcadores, la contraseña ni la validez de las firmas digitales de los originales.
 
 | Tecla | Acción |
 | --- | --- |
-| Ctrl O | Añadir PDF |
+| Ctrl O | Abrir un PDF |
+| Ctrl D | Adjuntar PDF |
+| Ctrl S | Guardar el proyecto |
+| Ctrl E | Exportar el documento final a PDF |
 | Clic, Ctrl clic, Mayús clic | Seleccionar una página, varias o un rango |
 | Ctrl A | Seleccionar todas las páginas |
 | Supr | Quitar las páginas seleccionadas |
-| Ctrl S | Guardar todas las páginas en un PDF |
 
 ## Descargar
 
