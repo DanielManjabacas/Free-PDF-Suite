@@ -3,7 +3,10 @@
 mod column;
 mod files;
 mod grid;
+mod history;
+mod marking;
 mod menus;
+mod page_view;
 mod pages;
 mod project;
 mod sources;
@@ -13,6 +16,7 @@ use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender};
 
+use assembler::PageChoice;
 use eframe::egui::{
     self, Align, Align2, Context, CursorIcon, FontId, Frame, Id, Layout, Pos2, Rect, RichText,
     Sense, Stroke, Ui, Vec2, ViewportCommand, vec2,
@@ -25,6 +29,9 @@ use viewer::{PasswordAnswer, PasswordPrompt, style};
 
 use column::Column;
 use files::{File, Files, PageId};
+use history::History;
+use marking::Marking;
+pub use marking::Tool;
 use menus::Action;
 use pages::Pages;
 use worker::{Command, Event, Load, THUMBNAIL_SIDE, Work};
@@ -38,6 +45,8 @@ pub struct Editor {
     files: Files,
     /// The final document.
     pages: Pages,
+    history: History,
+    marking: Marking,
     /// The project file, once there is one.
     project: Option<PathBuf>,
     /// The name of the PDF that was opened, if this did not start with a project.
@@ -103,6 +112,7 @@ impl Editor {
         style::install(ctx);
         // Ctrl with + and - changes the size of the pages, not of the controls.
         ctx.options_mut(|options| options.zoom_with_keyboard = false);
+        page_view::add_font(ctx);
         let ctx = ctx.clone();
         let (commands, events) = worker::start(move || ctx.request_repaint());
         Self {
@@ -110,6 +120,8 @@ impl Editor {
             events,
             files: Files::default(),
             pages: Pages::default(),
+            history: History::default(),
+            marking: Marking::default(),
             project: None,
             opened: None,
             saved: Work::default(),
@@ -224,6 +236,8 @@ impl Editor {
         });
         self.final_view(ui);
         self.carried_page(ui);
+        self.signature(ui.ctx());
+        self.record(ui.ctx());
 
         self.files.request(ui.ctx(), &self.commands);
         self.ask_password(ui.ctx());
@@ -240,13 +254,18 @@ impl Editor {
 
     /// Whether a question is open, so that keys are not for the pages behind it.
     fn asking(&self) -> bool {
-        !self.prompts.is_empty() || self.leaving.is_some() || self.language.asking()
+        !self.prompts.is_empty()
+            || self.leaving.is_some()
+            || self.language.asking()
+            || self.marking.asking()
     }
 
     fn clear(&mut self) {
         let old = std::mem::take(&mut self.files);
         self.send(Command::Detach(old.list.into_keys().collect()));
         self.pages = Pages::default();
+        self.history = History::default();
+        self.marking.reset();
         self.column.go_to(0);
         self.project = None;
         self.opened = None;
@@ -292,6 +311,7 @@ impl Editor {
                     }
                     if load != Load::Attach {
                         self.saved = self.work();
+                        self.history = History::new(self.pages.all());
                     }
                 }
                 Event::PasswordNeeded { load, path, passwords, name, wrong } => {
@@ -436,11 +456,18 @@ impl Editor {
             Action::Save => !self.files.list.is_empty(),
             Action::SaveAs => !self.files.list.is_empty() && self.project.is_some(),
             Action::Export | Action::Split | Action::SelectAll => !self.pages.items().is_empty(),
-            Action::ExportSelected
-            | Action::MoveBack
-            | Action::MoveForward
-            | Action::Turn
-            | Action::Remove => self.pages.any_selected(),
+            Action::ExportSelected | Action::MoveBack | Action::MoveForward | Action::Turn => {
+                self.pages.any_selected()
+            }
+            Action::Remove => self.pages.any_selected() || self.marking.selected(),
+            Action::Undo => self.history.can_undo(),
+            Action::Redo => self.history.can_redo(),
+            Action::AddText
+            | Action::AddNote
+            | Action::Draw
+            | Action::Sign
+            | Action::AddImage
+            | Action::SignatureImage => !self.pages.items().is_empty(),
         }
     }
 
@@ -482,11 +509,40 @@ impl Editor {
                 self.leaving = Some(Leaving { next: Next::Close, saving: false });
             }
             Action::Quit => ctx.send_viewport_cmd(ViewportCommand::Close),
-            Action::SelectAll => self.pages.select_all(),
+            Action::Remove if self.marking.selected() => self.remove_mark(),
+            Action::Undo => self.go_back(ctx, History::undo),
+            Action::Redo => self.go_back(ctx, History::redo),
+            Action::AddText => self.choose_tool(Tool::Text),
+            Action::AddNote => self.choose_tool(Tool::Note),
+            Action::Draw => self.choose_tool(Tool::Draw),
+            Action::Sign => self.ask_signature(),
+            Action::AddImage => self.choose_image(false),
+            Action::SignatureImage => self.choose_image(true),
+            Action::SelectAll => {
+                self.leave_mark();
+                self.pages.select_all();
+            }
             Action::MoveBack => self.pages.move_selected_back(),
             Action::MoveForward => self.pages.move_selected_forward(),
             Action::Turn => self.pages.turn_selected(),
             Action::Remove => self.pages.remove_selected(),
+        }
+    }
+
+    /// Takes note of the changes, once each of them is complete.
+    fn record(&mut self, ctx: &Context) {
+        let changing = ctx.input(|input| input.pointer.any_down()) || ctx.text_edit_focused();
+        if !changing && !self.marking.busy() {
+            self.history.record(self.pages.all());
+        }
+    }
+
+    fn go_back(&mut self, ctx: &Context, step: impl Fn(&mut History) -> Option<Vec<PageChoice>>) {
+        self.choose_tool(Tool::Select);
+        // The last change may not be there yet.
+        self.record(ctx);
+        if let Some(pages) = step(&mut self.history) {
+            self.pages = Pages::new(pages);
         }
     }
 
@@ -496,6 +552,7 @@ impl Editor {
             Some(sources::Action::Carry(page)) => self.carried = Some(page),
             Some(sources::Action::Detach(source)) => {
                 self.files.list.remove(&source);
+                self.history.forget(source);
                 self.send(Command::Detach(vec![source]));
                 ui.ctx().request_repaint();
             }
@@ -504,6 +561,7 @@ impl Editor {
     }
 
     fn insert(&mut self, index: usize, pages: &[PageId]) {
+        self.leave_mark();
         self.pages.insert(index, pages);
         self.reveal = Some(index);
         self.column.go_to(index);
@@ -523,19 +581,29 @@ impl Editor {
             editor.button(ui, Action::Attach, Icon::Attach, true);
             editor.button(ui, Action::Save, Icon::Save, false);
             ui.separator();
+            editor.button(ui, Action::Undo, Icon::Undo, false);
+            editor.button(ui, Action::Redo, Icon::Redo, false);
+            ui.separator();
+            editor.button(ui, Action::AddText, Icon::Text, true);
+            editor.button(ui, Action::AddNote, Icon::Note, true);
+            editor.button(ui, Action::Sign, Icon::Sign, true);
+            editor.button(ui, Action::Draw, Icon::Draw, false);
+            editor.button(ui, Action::AddImage, Icon::Image, false);
+            ui.separator();
             editor.button(ui, Action::SelectAll, Icon::SelectAll, false);
             editor.button(ui, Action::MoveBack, Icon::Back, false);
             editor.button(ui, Action::MoveForward, Icon::Forward, false);
-            editor.button(ui, Action::Turn, Icon::Turn, true);
-            editor.button(ui, Action::Remove, Icon::Remove, true);
+            editor.button(ui, Action::Turn, Icon::Turn, false);
+            editor.button(ui, Action::Remove, Icon::Remove, false);
             ui.separator();
-            editor.button(ui, Action::Split, Icon::Split, true);
+            editor.button(ui, Action::Split, Icon::Split, false);
         });
     }
 
     fn button(&mut self, ui: &mut Ui, action: Action, icon: Icon, named: bool) {
         let button = if named { ToolButton::new } else { ToolButton::icon };
-        let button = button(icon, action.name()).enabled(self.can(action)).show(ui);
+        let button = button(icon, action.name()).enabled(self.can(action));
+        let button = button.on(self.marking.uses(action)).show(ui);
         if action.explain(button).clicked() {
             self.act(ui.ctx(), action);
         }

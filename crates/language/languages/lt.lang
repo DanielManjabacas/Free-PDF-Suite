@@ -111,6 +111,37 @@ export_selected_hint = Sukurti atskirą PDF tik iš pažymėtų puslapių
 split = Atskirti puslapius
 split_hint = Sukurti po vieną PDF kiekvienam puslapiui: iš pažymėtų arba iš visų
 
+# Editor: on top of the pages
+undo = Anuliuoti
+redo = Grąžinti
+add_text = Pridėti tekstą
+add_note = Pridėti pastabą
+add_note_hint = Geltona pastaba puslapyje. Jos tekstas rodomas užvedus žymeklį.
+draw = Piešti ranka
+sign = Pasirašyti
+sign_hint = Pasirašykite ranka arba savo parašo paveikslėliu
+add_image = Įterpti paveikslėlį
+signature = Parašas
+signature_hint = Pasirašykite čia pele, rašikliu arba pirštu
+use_signature = Naudoti parašą
+use_image = Naudoti paveikslėlį
+clear = Išvalyti
+done = Baigta
+write_here = Rašykite čia
+text_size = Teksto dydis
+thickness = Linijos storis
+color = Spalva
+resize = Keisti dydį
+remove_paper = Pašalinti baltą foną
+remove_paper_hint = Popieriuje padėto parašo nuotraukoms ir skenuotiems vaizdams
+place_hint = Spustelėkite norimą puslapio vietą. Esc – atšaukti.
+draw_hint = Pieškite puslapyje. Baigę paspauskite „Baigta“ arba Enter.
+note = Pastaba
+image = Paveikslėlis
+drawing = Piešinys
+images = Paveikslėliai
+invalid_image = „{name}“ nėra PNG arba JPEG paveikslėlis.
+
 # Editor: results
 project_saved = Projektas įrašytas: {path}
 pdf_created = PDF sukurtas: {path}

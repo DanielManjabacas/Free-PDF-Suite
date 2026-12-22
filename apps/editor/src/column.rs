@@ -78,13 +78,17 @@ impl Editor {
             let (area, _) = ui.allocate_exact_size(layout.size(), Sense::hover());
             let origin = area.min.to_vec2();
             let visible = layout.visible(viewport.top(), viewport.bottom());
+            let mut selected = None;
             for index in visible.clone() {
-                self.full_page(ui, index, layout.page(index).translate(origin));
+                let rect = layout.page(index).translate(origin);
+                self.full_page(ui, index, rect);
+                selected = selected.or(self.selected_mark(index, rect));
             }
+            self.mark_options(ui, place, selected);
             let near = visible.start.saturating_sub(PAGES_AHEAD)
                 ..(visible.end + PAGES_AHEAD).min(sizes.len());
             for index in near {
-                let choice = self.pages.items()[index].choice;
+                let choice = &self.pages.items()[index].choice;
                 let size = layout.page(index).size();
                 self.files.want_full(ui.ctx(), (choice.source, choice.page), size);
             }
@@ -106,7 +110,7 @@ impl Editor {
     }
 
     fn full_page(&mut self, ui: &mut Ui, index: usize, rect: Rect) {
-        let item = self.pages.items()[index];
+        let item = self.pages.items()[index].clone();
         let page = (item.choice.source, item.choice.page);
         let response = ui.interact(rect, ui.scope_id().with(("page", index)), Sense::click());
         let description = self.files.describe(page);
@@ -118,7 +122,12 @@ impl Editor {
             let stroke = Stroke::new(4.0, style::accent(ui.visuals()).0);
             ui.painter().rect_stroke(rect.expand(2.0), 0.0, stroke, StrokeKind::Outside);
         }
-        if response.clicked() {
+        let for_page = self.marks(ui, index, rect, response.id);
+        if response.clicked() && for_page {
+            if self.marking.selected() {
+                self.leave_mark();
+                return;
+            }
             self.click(ui, index);
         }
     }

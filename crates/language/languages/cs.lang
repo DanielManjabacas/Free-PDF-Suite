@@ -111,6 +111,37 @@ export_selected_hint = Vytvořit samostatné PDF jen s vybranými stranami
 split = Rozdělit strany
 split_hint = Vytvořit jedno PDF na každou stranu: z vybraných nebo ze všech
 
+# Editor: on top of the pages
+undo = Zpět
+redo = Znovu
+add_text = Přidat text
+add_note = Přidat poznámku
+add_note_hint = Žlutá poznámka na stránce. Její text se zobrazí po najetí ukazatelem.
+draw = Kreslit rukou
+sign = Podepsat
+sign_hint = Podepsat rukou nebo obrázkem podpisu
+add_image = Vložit obrázek
+signature = Podpis
+signature_hint = Podepište se zde myší, perem nebo prstem
+use_signature = Použít podpis
+use_image = Použít obrázek
+clear = Vymazat
+done = Hotovo
+write_here = Pište sem
+text_size = Velikost textu
+thickness = Tloušťka čáry
+color = Barva
+resize = Změnit velikost
+remove_paper = Odstranit bílé pozadí
+remove_paper_hint = Pro fotografie a skeny podpisu na papíře
+place_hint = Klikněte na stránce tam, kam to chcete umístit. Esc pro zrušení.
+draw_hint = Kreslete na stránku. Dokončete tlačítkem „Hotovo“ nebo klávesou Enter.
+note = Poznámka
+image = Obrázek
+drawing = Kresba
+images = Obrázky
+invalid_image = „{name}“ není obrázek PNG ani JPEG.
+
 # Editor: results
 project_saved = Projekt uložen: {path}
 pdf_created = PDF vytvořeno: {path}

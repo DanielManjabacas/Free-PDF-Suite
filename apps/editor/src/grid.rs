@@ -47,7 +47,7 @@ impl Editor {
 
     fn cell(&mut self, ui: &mut Ui, index: usize, grid: &Grid, current: bool) {
         // A click on an earlier cell can't change how many pages there are, so the index is valid.
-        let item = self.pages.items()[index];
+        let item = self.pages.items()[index].clone();
         let rect = grid.cell(index);
         let id = ui.scope_id().with(("page", index));
         let response = ui.interact(rect.shrink(4.0), id, Sense::click_and_drag());
@@ -65,6 +65,8 @@ impl Editor {
         let center = rect.center_top() + vec2(0.0, 12.0 + side / 2.0);
         let square = Rect::from_center_size(center, Vec2::splat(side));
         let picture = self.files.paint(ui.painter(), page, item.choice.quarter_turns, square);
+        let view = self.page_view(index, picture);
+        self.marking.painter.paint(ui.painter(), view, &item.choice.marks);
         let number =
             Rect::from_center_size(rect.center_bottom() - vec2(0.0, 16.0), vec2(30.0, 20.0));
         let mut color = style::page_caption(ui.visuals());
@@ -79,10 +81,12 @@ impl Editor {
         ui.painter().text(number.center(), Align2::CENTER_CENTER, index + 1, font, color);
 
         if response.clicked() {
+            self.leave_mark();
             self.click(ui, index);
             self.column.go_to(index);
         }
         if response.drag_started() && !item.selected {
+            self.leave_mark();
             self.pages.select_only(index);
         }
         if let Some(pointer) = response.interact_pointer_pos()
@@ -90,6 +94,7 @@ impl Editor {
         {
             let target = grid.gap_at(pointer);
             if response.drag_stopped() {
+                self.leave_mark();
                 self.pages.move_selected(target);
             } else {
                 show_target(ui, grid, target, pointer);

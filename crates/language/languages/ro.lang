@@ -111,6 +111,37 @@ export_selected_hint = Creează un PDF separat doar cu paginile selectate
 split = Separă paginile
 split_hint = Creează câte un PDF pentru fiecare pagină: cele selectate sau toate
 
+# Editor: on top of the pages
+undo = Anulează ultima modificare
+redo = Refă
+add_text = Adaugă text
+add_note = Adaugă notă
+add_note_hint = O notă galbenă pe pagină. Textul ei apare când indicatorul este deasupra.
+draw = Desenează de mână
+sign = Semnează
+sign_hint = Semnează de mână sau cu o imagine a semnăturii tale
+add_image = Inserează imagine
+signature = Semnătură
+signature_hint = Semnează aici cu mouse-ul, un stilou sau degetul
+use_signature = Folosește semnătura
+use_image = Folosește o imagine
+clear = Golește
+done = Gata
+write_here = Scrie aici
+text_size = Dimensiunea textului
+thickness = Grosimea liniei
+color = Culoare
+resize = Schimbă dimensiunea
+remove_paper = Elimină fundalul alb
+remove_paper_hint = Pentru fotografii și scanări ale unei semnături pe hârtie
+place_hint = Fă clic pe pagină unde dorești. Esc pentru anulare.
+draw_hint = Desenează pe pagină. Apasă „Gata” sau Enter pentru a termina.
+note = Notă
+image = Imagine
+drawing = Desen
+images = Imagini
+invalid_image = „{name}” nu este o imagine PNG sau JPEG.
+
 # Editor: results
 project_saved = Proiect salvat: {path}
 pdf_created = PDF creat: {path}

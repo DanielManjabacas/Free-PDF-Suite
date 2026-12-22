@@ -111,6 +111,37 @@ export_selected_hint = Een aparte PDF maken met alleen de geselecteerde pagina's
 split = Pagina's splitsen
 split_hint = Eén PDF per pagina maken: van de geselecteerde pagina's of van alle
 
+# Editor: on top of the pages
+undo = Ongedaan maken
+redo = Opnieuw
+add_text = Tekst toevoegen
+add_note = Notitie toevoegen
+add_note_hint = Een gele notitie op de pagina. De tekst verschijnt als de aanwijzer erop staat.
+draw = Met de hand tekenen
+sign = Ondertekenen
+sign_hint = Onderteken met de hand of met een afbeelding van uw handtekening
+add_image = Afbeelding invoegen
+signature = Handtekening
+signature_hint = Onderteken hier met de muis, een pen of uw vinger
+use_signature = Handtekening gebruiken
+use_image = Afbeelding gebruiken
+clear = Wissen
+done = Gereed
+write_here = Schrijf hier
+text_size = Tekstgrootte
+thickness = Lijndikte
+color = Kleur
+resize = Grootte wijzigen
+remove_paper = Witte achtergrond verwijderen
+remove_paper_hint = Voor foto's en scans van een handtekening op papier
+place_hint = Klik op de pagina waar u het wilt hebben. Esc om te annuleren.
+draw_hint = Teken op de pagina. Druk op ‘Gereed’ of Enter om te stoppen.
+note = Notitie
+image = Afbeelding
+drawing = Tekening
+images = Afbeeldingen
+invalid_image = ‘{name}’ is geen PNG- of JPEG-afbeelding.
+
 # Editor: results
 project_saved = Project opgeslagen: {path}
 pdf_created = PDF gemaakt: {path}

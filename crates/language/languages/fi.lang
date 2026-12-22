@@ -111,6 +111,37 @@ export_selected_hint = Luo erillinen PDF vain valituista sivuista
 split = Erota sivut
 split_hint = Luo yksi PDF sivua kohti: valituista sivuista tai kaikista
 
+# Editor: on top of the pages
+undo = Kumoa
+redo = Tee uudelleen
+add_text = Lisää teksti
+add_note = Lisää muistiinpano
+add_note_hint = Keltainen muistiinpano sivulla. Sen teksti näkyy, kun osoitin on sen päällä.
+draw = Piirrä käsin
+sign = Allekirjoita
+sign_hint = Allekirjoita käsin tai allekirjoituksesi kuvalla
+add_image = Lisää kuva
+signature = Allekirjoitus
+signature_hint = Allekirjoita tähän hiirellä, kynällä tai sormella
+use_signature = Käytä allekirjoitusta
+use_image = Käytä kuvaa
+clear = Tyhjennä
+done = Valmis
+write_here = Kirjoita tähän
+text_size = Tekstin koko
+thickness = Viivan paksuus
+color = Väri
+resize = Muuta kokoa
+remove_paper = Poista valkoinen tausta
+remove_paper_hint = Paperilla olevan allekirjoituksen valokuville ja skannauksille
+place_hint = Napsauta sivulla haluamaasi kohtaa. Peruuta painamalla Esc.
+draw_hint = Piirrä sivulle. Lopeta painamalla ”Valmis” tai Enter.
+note = Muistiinpano
+image = Kuva
+drawing = Piirros
+images = Kuvat
+invalid_image = ”{name}” ei ole PNG- tai JPEG-kuva.
+
 # Editor: results
 project_saved = Projekti tallennettu: {path}
 pdf_created = PDF luotu: {path}

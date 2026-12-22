@@ -111,6 +111,37 @@ export_selected_hint = Stvori zaseban PDF samo s odabranim stranicama
 split = Razdvoji stranice
 split_hint = Stvori jedan PDF po stranici: od odabranih ili od svih
 
+# Editor: on top of the pages
+undo = Poništi
+redo = Ponovi
+add_text = Dodaj tekst
+add_note = Dodaj bilješku
+add_note_hint = Žuta bilješka na stranici. Njezin se tekst prikazuje kad je pokazivač iznad nje.
+draw = Crtaj rukom
+sign = Potpiši
+sign_hint = Potpišite rukom ili slikom svojeg potpisa
+add_image = Umetni sliku
+signature = Potpis
+signature_hint = Potpišite se ovdje mišem, olovkom ili prstom
+use_signature = Upotrijebi potpis
+use_image = Upotrijebi sliku
+clear = Očisti
+done = Gotovo
+write_here = Pišite ovdje
+text_size = Veličina teksta
+thickness = Debljina crte
+color = Boja
+resize = Promijeni veličinu
+remove_paper = Ukloni bijelu pozadinu
+remove_paper_hint = Za fotografije i skenove potpisa na papiru
+place_hint = Kliknite na stranici gdje to želite. Esc za odustajanje.
+draw_hint = Crtajte na stranici. Pritisnite „Gotovo” ili Enter za kraj.
+note = Bilješka
+image = Slika
+drawing = Crtež
+images = Slike
+invalid_image = „{name}” nije slika PNG ili JPEG.
+
 # Editor: results
 project_saved = Projekt spremljen: {path}
 pdf_created = PDF stvoren: {path}

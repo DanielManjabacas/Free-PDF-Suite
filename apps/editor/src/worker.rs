@@ -31,7 +31,7 @@ pub enum Load {
 }
 
 /// What the user can change: the sources, and the pages of the final document.
-#[derive(Clone, Default, PartialEq, Eq)]
+#[derive(Clone, Default, PartialEq)]
 pub struct Work {
     pub sources: Vec<usize>,
     pub pages: Vec<PageChoice>,
@@ -217,7 +217,7 @@ fn read(
         let mut file = read_pdf(name, Arc::new(data), &mut keys)?;
         file.path = Some(path.to_owned());
         let count = if load == Load::Open { file.sizes.len() } else { 0 };
-        let choice = |page| PageChoice { source: 0, page, quarter_turns: 0 };
+        let choice = |page| PageChoice { source: 0, page, quarter_turns: 0, marks: Arc::default() };
         return Ok((vec![file], (0..count).map(choice).collect()));
     }
 
@@ -334,7 +334,7 @@ fn split(files: &Files, folder: &Path, pages: &[PageChoice]) -> Event {
         let stem = stem.replace(|letter| r#"/\:*?"<>|"#.contains(letter), "_");
         let number = fill(&texts().file_page, &[("number", &(page.page + 1))]);
         let path = free_path(folder, &format!("{stem} - {number}"));
-        if let Err(error) = write(files, &path, &[*page]) {
+        if let Err(error) = write(files, &path, std::slice::from_ref(page)) {
             return Event::Failed(fill(
                 &texts().split_stopped,
                 &[

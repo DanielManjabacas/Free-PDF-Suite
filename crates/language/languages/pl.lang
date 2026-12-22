@@ -111,6 +111,37 @@ export_selected_hint = Utwórz osobny plik PDF tylko z zaznaczonymi stronami
 split = Rozdziel strony
 split_hint = Utwórz jeden plik PDF na stronę: z zaznaczonych lub ze wszystkich
 
+# Editor: on top of the pages
+undo = Cofnij
+redo = Ponów
+add_text = Dodaj tekst
+add_note = Dodaj notatkę
+add_note_hint = Żółta notatka na stronie. Jej tekst pojawia się po najechaniu wskaźnikiem.
+draw = Rysuj odręcznie
+sign = Podpisz
+sign_hint = Podpisz odręcznie lub obrazem swojego podpisu
+add_image = Wstaw obraz
+signature = Podpis
+signature_hint = Podpisz się tutaj myszą, piórem lub palcem
+use_signature = Użyj podpisu
+use_image = Użyj obrazu
+clear = Wyczyść
+done = Gotowe
+write_here = Pisz tutaj
+text_size = Rozmiar tekstu
+thickness = Grubość linii
+color = Kolor
+resize = Zmień rozmiar
+remove_paper = Usuń białe tło
+remove_paper_hint = Do zdjęć i skanów podpisu na papierze
+place_hint = Kliknij wybrane miejsce na stronie. Esc, aby anulować.
+draw_hint = Rysuj na stronie. Naciśnij „Gotowe” lub Enter, aby zakończyć.
+note = Notatka
+image = Obraz
+drawing = Rysunek
+images = Obrazy
+invalid_image = „{name}” nie jest obrazem PNG ani JPEG.
+
 # Editor: results
 project_saved = Projekt zapisany: {path}
 pdf_created = Utworzono PDF: {path}

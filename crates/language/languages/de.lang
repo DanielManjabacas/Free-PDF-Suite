@@ -111,6 +111,37 @@ export_selected_hint = Ein eigenes PDF nur mit den ausgewählten Seiten erstelle
 split = Seiten trennen
 split_hint = Ein PDF pro Seite erstellen: aus den ausgewählten oder aus allen
 
+# Editor: on top of the pages
+undo = Rückgängig
+redo = Wiederholen
+add_text = Text hinzufügen
+add_note = Notiz hinzufügen
+add_note_hint = Eine gelbe Notiz auf der Seite. Ihr Text erscheint, wenn der Mauszeiger darüber ist.
+draw = Freihand zeichnen
+sign = Unterschreiben
+sign_hint = Von Hand oder mit einem Bild Ihrer Unterschrift unterschreiben
+add_image = Bild einfügen
+signature = Unterschrift
+signature_hint = Unterschreiben Sie hier mit der Maus, einem Stift oder dem Finger
+use_signature = Unterschrift verwenden
+use_image = Bild verwenden
+clear = Löschen
+done = Fertig
+write_here = Hier schreiben
+text_size = Textgröße
+thickness = Linienstärke
+color = Farbe
+resize = Größe ändern
+remove_paper = Weißen Hintergrund entfernen
+remove_paper_hint = Für Fotos und Scans einer Unterschrift auf Papier
+place_hint = Klicken Sie auf die gewünschte Stelle der Seite. Esc zum Abbrechen.
+draw_hint = Zeichnen Sie auf der Seite. Mit „Fertig“ oder der Eingabetaste beenden.
+note = Notiz
+image = Bild
+drawing = Zeichnung
+images = Bilder
+invalid_image = „{name}“ ist kein PNG- oder JPEG-Bild.
+
 # Editor: results
 project_saved = Projekt gespeichert: {path}
 pdf_created = PDF erstellt: {path}

@@ -1,4 +1,6 @@
-use assembler::PageChoice;
+use std::sync::Arc;
+
+use assembler::{Mark, PageChoice};
 
 use crate::files::PageId;
 
@@ -10,7 +12,7 @@ pub struct Pages {
     anchor: usize,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct Item {
     pub choice: PageChoice,
     pub selected: bool,
@@ -32,7 +34,7 @@ impl Pages {
         self.items.iter_mut().for_each(|item| item.selected = false);
         let index = index.min(self.items.len());
         let new = pages.iter().map(|&(source, page)| Item {
-            choice: PageChoice { source, page, quarter_turns: 0 },
+            choice: PageChoice { source, page, quarter_turns: 0, marks: Arc::default() },
             selected: true,
         });
         self.items.splice(index..index, new);
@@ -49,15 +51,24 @@ impl Pages {
     }
 
     pub fn all(&self) -> Vec<PageChoice> {
-        self.items.iter().map(|item| item.choice).collect()
+        self.items.iter().map(|item| item.choice.clone()).collect()
     }
 
     pub fn selected(&self) -> Vec<PageChoice> {
-        self.items.iter().filter(|item| item.selected).map(|item| item.choice).collect()
+        self.items.iter().filter(|item| item.selected).map(|item| item.choice.clone()).collect()
     }
 
     pub fn any_selected(&self) -> bool {
         self.items.iter().any(|item| item.selected)
+    }
+
+    /// What is on top of a page, to change it.
+    pub fn marks_mut(&mut self, index: usize) -> &mut Vec<Mark> {
+        Arc::make_mut(&mut self.items[index].choice.marks)
+    }
+
+    pub fn select_none(&mut self) {
+        self.items.iter_mut().for_each(|item| item.selected = false);
     }
 
     pub fn select_all(&mut self) {
@@ -100,7 +111,7 @@ impl Pages {
         let index = index.min(self.items.len());
         let before = self.items[..index].iter().filter(|item| !item.selected).count();
         let (selected, mut others): (Vec<_>, Vec<_>) =
-            self.items.iter().partition(|item| item.selected);
+            std::mem::take(&mut self.items).into_iter().partition(|item| item.selected);
         self.anchor = before;
         others.splice(before..before, selected);
         self.items = others;

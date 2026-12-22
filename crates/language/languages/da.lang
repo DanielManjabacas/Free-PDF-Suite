@@ -111,6 +111,37 @@ export_selected_hint = Opret en separat PDF med kun de markerede sider
 split = Opdel sider
 split_hint = Opret én PDF pr. side: af de markerede sider eller af alle
 
+# Editor: on top of the pages
+undo = Fortryd
+redo = Gentag
+add_text = Tilføj tekst
+add_note = Tilføj note
+add_note_hint = En gul note på siden. Dens tekst vises, når markøren er over den.
+draw = Tegn i hånden
+sign = Underskriv
+sign_hint = Underskriv i hånden eller med et billede af din underskrift
+add_image = Indsæt billede
+signature = Underskrift
+signature_hint = Underskriv her med musen, en pen eller fingeren
+use_signature = Brug underskrift
+use_image = Brug et billede
+clear = Ryd
+done = Færdig
+write_here = Skriv her
+text_size = Tekststørrelse
+thickness = Stregtykkelse
+color = Farve
+resize = Skift størrelse
+remove_paper = Fjern hvid baggrund
+remove_paper_hint = Til fotos og scanninger af en underskrift på papir
+place_hint = Klik på siden, hvor du vil have det. Esc for at annullere.
+draw_hint = Tegn på siden. Tryk på “Færdig” eller Enter for at afslutte.
+note = Note
+image = Billede
+drawing = Tegning
+images = Billeder
+invalid_image = “{name}” er ikke et PNG- eller JPEG-billede.
+
 # Editor: results
 project_saved = Projekt gemt: {path}
 pdf_created = PDF oprettet: {path}
