@@ -1,0 +1,24 @@
+# Builds the apps for Windows and publishes them, with their source, when a version tag is pushed.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      # The .exe then runs on a PC without the Visual C++ runtime.
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo test --workspace --locked
+      - run: cargo build --release --locked --package reader
+      - run: gh release create $env:GITHUB_REF_NAME target/release/free-pdf-reader.exe --title $env:GITHUB_REF_NAME --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
