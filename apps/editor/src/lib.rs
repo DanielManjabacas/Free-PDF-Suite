@@ -19,6 +19,7 @@ use eframe::egui::{
 };
 use language::{fill, texts};
 use viewer::icons::{Icon, icon_button};
+use viewer::language_menu::LanguageMenu;
 use viewer::menu::Chosen;
 use viewer::{PasswordAnswer, PasswordPrompt, style};
 
@@ -50,6 +51,7 @@ pub struct Editor {
     leaving: Option<Leaving>,
     /// What the user chose in a menu.
     chosen: Chosen<Action>,
+    language: LanguageMenu,
     /// A page of a source on its way to the final document.
     carried: Option<PageId>,
     view: View,
@@ -114,6 +116,7 @@ impl Editor {
             later: Vec::new(),
             leaving: None,
             chosen: Chosen::default(),
+            language: LanguageMenu::default(),
             carried: None,
             view: View::Grid,
             column: Column::default(),
@@ -198,6 +201,7 @@ impl Editor {
         }
         self.shortcuts(ui);
         self.menus(ui);
+        self.language.update(ui.ctx());
         egui::Panel::bottom("status").show(ui, |ui| self.status(ui));
         let width = 2.0 * (THUMBNAIL_SIDE / 2.0 + 16.0) + 24.0;
         let action = egui::Panel::left("sources")
@@ -225,7 +229,7 @@ impl Editor {
 
     /// Whether a question is open, so that keys are not for the pages behind it.
     fn asking(&self) -> bool {
-        !self.prompts.is_empty() || self.leaving.is_some()
+        !self.prompts.is_empty() || self.leaving.is_some() || self.language.asking()
     }
 
     fn clear(&mut self) {

@@ -14,6 +14,14 @@ menu_view = Beeld
 menu_tools = Extra
 quit = Afsluiten
 go_to_page = Ga naar pagina
+menu_language = Taal
+system_language = Taal van Windows
+add_pack = Taalpakket toevoegen
+create_pack = Taalpakket maken
+create_pack_hint = De teksten van de apps in een bestand opslaan om ze te vertalen
+pack_created = ‘{name}’ is klaar. Open het met Kladblok, vertaal de tekst na elke ‘=’, geef het bestand de code van de taal als naam, zoals ca.lang, en voeg het toe via het menu Taal.
+invalid_pack = ‘{name}’ is geen taalpakket. De naam moet de code van een taal zijn, zoals ca.lang.
+language_pack = Taalpakket
 open_pdf = PDF openen
 drop_here = Open een PDF of sleep die hierheen
 accept = OK

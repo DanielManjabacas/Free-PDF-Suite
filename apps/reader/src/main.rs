@@ -4,6 +4,7 @@
 use eframe::egui::{self, Key, KeyboardShortcut, Modifiers};
 use language::texts;
 use viewer::Viewer;
+use viewer::language_menu::LanguageMenu;
 use viewer::menu::{self, Chosen, ctrl, item};
 
 const APP_NAME: &str = "Free PDF Reader";
@@ -25,7 +26,12 @@ fn main() -> eframe::Result {
             if let Some(path) = std::env::args_os().nth(1) {
                 viewer.open(path.into());
             }
-            Ok(Box::new(Reader { viewer, title: String::new(), open: Chosen::default() }))
+            Ok(Box::new(Reader {
+                viewer,
+                title: String::new(),
+                open: Chosen::default(),
+                language: LanguageMenu::default(),
+            }))
         }),
     )
 }
@@ -35,6 +41,7 @@ struct Reader {
     title: String,
     /// The user chose to open a file in the menu.
     open: Chosen<()>,
+    language: LanguageMenu,
 }
 
 impl eframe::App for Reader {
@@ -53,6 +60,7 @@ impl eframe::App for Reader {
             }
         }
         self.menus(ui);
+        self.language.update(ui.ctx());
         self.viewer.receive(ui.ctx());
         if self.viewer.has_document() {
             egui::Panel::top("toolbar").show(ui, |ui| {
@@ -79,6 +87,7 @@ impl Reader {
             });
             ui.menu_button(&texts().menu_edit, |ui| self.viewer.edit_menu(ui));
             ui.menu_button(&texts().menu_view, |ui| self.viewer.view_menu(ui));
+            self.language.show(ui);
         });
     }
 

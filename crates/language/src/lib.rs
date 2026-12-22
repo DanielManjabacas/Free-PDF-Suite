@@ -1,16 +1,19 @@
-//! The texts of the apps, in the language of the system.
+//! The texts of the apps, in the language that the user chose or the one of the system.
 //!
 //! Each language is a file in the folder `languages` of this crate. Users can add others, or change
-//! these, with files of the same kind in a folder called `languages` next to the app.
+//! these, with files of the same kind: language packs.
 
-use std::collections::HashMap;
+mod store;
+
 use std::fmt::Display;
-use std::fs;
-use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::io;
+use std::path::Path;
+use std::sync::{OnceLock, PoisonError, RwLock};
 
-/// Chooses a language instead of the system, for example `de`.
-const VARIABLE: &str = "FREE_PDF_LANGUAGE";
+pub use store::{Language, PackError};
+
+use store::Store;
+
 const FALLBACK: &str = "en";
 
 macro_rules! built_in {
@@ -34,18 +37,21 @@ macro_rules! texts {
         }
 
         impl Texts {
-            #[cfg(test)]
             const KEYS: &[&str] = &[$(stringify!($key)),*];
 
             fn new(text: impl Fn(&str) -> String) -> Self {
                 Self { $($key: text(stringify!($key)),)* }
+            }
+
+            fn entries(&self) -> Vec<(&'static str, &str)> {
+                vec![$((stringify!($key), &*self.$key)),*]
             }
         }
     };
 }
 
 texts! {
-    language ctrl delete menu_file menu_edit menu_view menu_tools quit go_to_page open_pdf drop_here accept cancel select_all page page_number
+    language ctrl delete menu_file menu_edit menu_view menu_tools quit go_to_page menu_language system_language add_pack create_pack create_pack_hint pack_created invalid_pack language_pack open_pdf drop_here accept cancel select_all page page_number
     protected_pdf password_question password_wrong cannot_read unsupported_encryption
     invalid_pdf first_page previous_page next_page last_page go_to_page_hint outline
     outline_hint no_outline untitled expand collapse zoom_in zoom_out actual_size fit_width
@@ -61,21 +67,63 @@ texts! {
     file_pages file_page
 }
 
-static TEXTS: OnceLock<Texts> = OnceLock::new();
+static STORE: OnceLock<Store> = OnceLock::new();
+static TEXTS: RwLock<Option<&'static Texts>> = RwLock::new(None);
+static CHOICE: RwLock<Option<String>> = RwLock::new(None);
+
+fn store() -> &'static Store {
+    STORE.get_or_init(Store::of_system)
+}
 
 /// The texts in the language of the user. The first call reads them.
 pub fn texts() -> &'static Texts {
-    TEXTS.get_or_init(|| {
-        let chosen = std::env::var(VARIABLE).ok();
-        let packs =
-            std::env::current_exe().ok().and_then(|app| Some(app.parent()?.join("languages")));
-        load(chosen.into_iter().chain(sys_locale::get_locales()), packs.as_deref())
+    if let Some(texts) = *TEXTS.read().unwrap_or_else(PoisonError::into_inner) {
+        return texts;
+    }
+    let mut texts = TEXTS.write().unwrap_or_else(PoisonError::into_inner);
+    texts.get_or_insert_with(|| {
+        *CHOICE.write().unwrap_or_else(PoisonError::into_inner) = store().choice();
+        Box::leak(Box::new(store().load_at_start()))
     })
 }
 
-/// Uses a built-in language whatever the system says. For tests, before anything calls `texts`.
+/// All languages that there are, by name.
+pub fn languages() -> Vec<Language> {
+    store().languages()
+}
+
+/// The code of the language that the user chose, or nothing for the one of the system.
+pub fn choice() -> Option<String> {
+    CHOICE.read().unwrap_or_else(PoisonError::into_inner).clone()
+}
+
+/// Changes the language now and for the next time. Without a code, it is the one of the system.
+/// If there is an error, the language changes only until the app is closed.
+pub fn choose(code: Option<String>) -> io::Result<()> {
+    let saved = store().save_choice(code.as_deref());
+    // Texts are borrowed everywhere, so the old ones stay. They are small.
+    let texts = Box::leak(Box::new(store().load(code.clone())));
+    *TEXTS.write().unwrap_or_else(PoisonError::into_inner) = Some(texts);
+    *CHOICE.write().unwrap_or_else(PoisonError::into_inner) = code;
+    saved
+}
+
+/// Keeps a copy of a language pack for both apps, and returns the code of its language.
+pub fn add_pack(path: &Path) -> Result<String, PackError> {
+    store().add_pack(path)
+}
+
+/// The current texts as a language pack, to translate them.
+pub fn pack() -> String {
+    store::pack_of(texts())
+}
+
+/// Uses a built-in language whatever the system says, and saves nothing. For tests, before
+/// anything calls `texts`.
 pub fn force(code: &str) {
-    TEXTS.get_or_init(|| load([code.to_owned()], None));
+    let store = STORE.get_or_init(Store::default);
+    let mut texts = TEXTS.write().unwrap_or_else(PoisonError::into_inner);
+    texts.get_or_insert_with(|| Box::leak(Box::new(store.load(Some(code.to_owned())))));
 }
 
 /// Replaces the words in braces of a text.
@@ -105,64 +153,10 @@ pub fn with_ctrl(hint: &str, key: &str) -> String {
     format!("{hint} ({} {key})", texts().ctrl)
 }
 
-/// Takes the first of the wanted languages that there is, given as tags such as `es-ES`.
-fn load(wanted: impl IntoIterator<Item = String>, packs: Option<&Path>) -> Texts {
-    let english = parse(built_in(FALLBACK).expect("English is built in"));
-    let found = wanted.into_iter().find_map(|tag| {
-        let tag = tag.replace('_', "-").to_lowercase();
-        // For `pt-BR`, a pack for exactly that comes before one for `pt`.
-        let main = tag.split('-').next().unwrap_or_default().to_owned();
-        [tag, main].into_iter().find_map(|code| {
-            let pack = packs.and_then(|folder| read_pack(folder, &code));
-            let built_in = built_in(&code).map(parse);
-            if pack.is_none() && built_in.is_none() {
-                return None;
-            }
-            // A pack can change only some texts.
-            let mut texts = built_in.unwrap_or_default();
-            texts.extend(pack.unwrap_or_default());
-            Some(texts)
-        })
-    });
-    let found = found.unwrap_or_default();
-    Texts::new(|key| found.get(key).or_else(|| english.get(key)).cloned().unwrap_or_default())
-}
-
-fn built_in(code: &str) -> Option<&'static str> {
-    BUILT_IN.iter().find(|(other, _)| *other == code).map(|(_, texts)| *texts)
-}
-
-fn read_pack(folder: &Path, code: &str) -> Option<HashMap<String, String>> {
-    let same = |path: &PathBuf| {
-        path.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("lang"))
-            && path.file_stem().is_some_and(|stem| {
-                stem.to_string_lossy().replace('_', "-").eq_ignore_ascii_case(code)
-            })
-    };
-    let path = fs::read_dir(folder).ok()?.flatten().map(|entry| entry.path()).find(same)?;
-    let texts = fs::read(path).ok()?;
-    Some(parse(&String::from_utf8_lossy(&texts)))
-}
-
-/// Reads lines such as `key = text`. Others, and empty texts, don't count.
-fn parse(texts: &str) -> HashMap<String, String> {
-    // Notepad can put this mark at the start.
-    let lines = texts.trim_start_matches('\u{feff}').lines();
-    lines
-        .filter(|line| !line.trim_start().starts_with('#'))
-        .filter_map(|line| line.split_once('='))
-        .map(|(key, text)| (key.trim().to_owned(), text.trim().to_owned()))
-        .filter(|(_, text)| !text.is_empty())
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn name(wanted: &[&str], packs: Option<&Path>) -> String {
-        load(wanted.iter().map(|&tag| tag.to_owned()), packs).language
-    }
+    use crate::store::{built_in, parse};
 
     /// The words in braces, in alphabetical order.
     fn placeholders(text: &str) -> Vec<&str> {
@@ -187,35 +181,6 @@ mod tests {
                 }
             }
         }
-    }
-
-    #[test]
-    fn chooses_the_first_language_that_there_is() {
-        assert_eq!(name(&["es-ES", "en-US"], None), "Español");
-        assert_eq!(name(&["PT_br"], None), "Português");
-        assert_eq!(name(&["ja-JP", "fr-CA"], None), "Français");
-        assert_eq!(name(&["ja-JP"], None), "English");
-        assert_eq!(name(&[], None), "English");
-    }
-
-    #[test]
-    fn packs_add_and_change_languages() {
-        let folder = std::env::temp_dir().join(format!("languages-{}", std::process::id()));
-        fs::create_dir_all(&folder).unwrap();
-        fs::write(
-            folder.join("CA.lang"),
-            "\u{feff}language = Català\r\n# accept = no\r\naccept=D’acord\r\n",
-        )
-        .unwrap();
-        fs::write(folder.join("es_MX.lang"), "language = Español de México").unwrap();
-        let catalan = load(["ca-ES".to_owned()], Some(&folder));
-        assert_eq!(
-            (&*catalan.language, &*catalan.accept, &*catalan.next),
-            ("Català", "D’acord", "Next")
-        );
-        assert_eq!(name(&["es-MX"], Some(&folder)), "Español de México");
-        assert_eq!(name(&["es-ES"], Some(&folder)), "Español");
-        fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

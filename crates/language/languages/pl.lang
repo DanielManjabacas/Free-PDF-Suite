@@ -14,6 +14,14 @@ menu_view = Widok
 menu_tools = Narzędzia
 quit = Zakończ
 go_to_page = Przejdź do strony
+menu_language = Język
+system_language = Język systemu Windows
+add_pack = Dodaj pakiet językowy
+create_pack = Utwórz pakiet językowy
+create_pack_hint = Zapisz teksty aplikacji do pliku, aby je przetłumaczyć
+pack_created = Plik „{name}” jest gotowy. Otwórz go w Notatniku, przetłumacz tekst po każdym „=”, nazwij plik kodem języka, na przykład ca.lang, i dodaj go z menu Język.
+invalid_pack = „{name}” nie jest pakietem językowym. Jego nazwą musi być kod języka, na przykład ca.lang.
+language_pack = Pakiet językowy
 open_pdf = Otwórz PDF
 drop_here = Otwórz plik PDF lub przeciągnij go tutaj
 accept = OK

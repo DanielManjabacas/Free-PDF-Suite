@@ -136,6 +136,7 @@ impl Editor {
                 self.column.bar.menu(ui, column);
             });
             ui.menu_button(&texts().menu_tools, |ui| self.options(ui, &[Action::Split]));
+            self.language.show(ui);
         });
     }
 

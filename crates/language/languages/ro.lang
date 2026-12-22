@@ -14,6 +14,14 @@ menu_view = Vizualizare
 menu_tools = Instrumente
 quit = Ieșire
 go_to_page = Salt la pagina
+menu_language = Limbă
+system_language = Limba din Windows
+add_pack = Adaugă un pachet lingvistic
+create_pack = Creează un pachet lingvistic
+create_pack_hint = Salvează textele aplicațiilor într-un fișier, pentru a le traduce
+pack_created = „{name}” este gata. Deschideți-l cu Notepad, traduceți textul de după fiecare „=”, dați fișierului ca nume codul limbii, de exemplu ca.lang, și adăugați-l din meniul Limbă.
+invalid_pack = „{name}” nu este un pachet lingvistic. Numele trebuie să fie codul unei limbi, de exemplu ca.lang.
+language_pack = Pachet lingvistic
 open_pdf = Deschide PDF
 drop_here = Deschide un PDF sau trage-l aici
 accept = OK

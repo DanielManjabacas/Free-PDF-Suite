@@ -14,6 +14,14 @@ menu_view = Visa
 menu_tools = Verktyg
 quit = Avsluta
 go_to_page = Gå till sidan
+menu_language = Språk
+system_language = Språket i Windows
+add_pack = Lägg till språkpaket
+create_pack = Skapa språkpaket
+create_pack_hint = Spara apparnas texter i en fil för att översätta dem
+pack_created = ”{name}” är klar. Öppna den med Anteckningar, översätt texten efter varje ”=”, ge filen språkets kod som namn, till exempel ca.lang, och lägg till den från menyn Språk.
+invalid_pack = ”{name}” är inget språkpaket. Namnet måste vara koden för ett språk, till exempel ca.lang.
+language_pack = Språkpaket
 open_pdf = Öppna PDF
 drop_here = Öppna en PDF eller dra den hit
 accept = OK

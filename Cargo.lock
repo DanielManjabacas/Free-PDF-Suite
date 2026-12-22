@@ -136,7 +136,7 @@ checksum = "175571dd1d178ced59193a6fc02dde1b972eb0bc56c892cde9beeceac5bf0f6b"
 
 [[package]]
 name = "assembler"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "engine",
  "lopdf",
@@ -576,7 +576,7 @@ dependencies = [
 
 [[package]]
 name = "editor"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "assembler",
  "eframe",
@@ -745,7 +745,7 @@ dependencies = [
 
 [[package]]
 name = "engine"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "hayro",
 ]
@@ -1407,7 +1407,7 @@ dependencies = [
 
 [[package]]
 name = "language"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "sys-locale",
 ]
@@ -2322,7 +2322,7 @@ dependencies = [
 
 [[package]]
 name = "reader"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "eframe",
  "language",
@@ -2967,12 +2967,13 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "viewer"
-version = "0.3.0"
+version = "0.4.0"
 dependencies = [
  "egui",
  "egui_kittest",
  "engine",
  "language",
+ "rfd",
 ]
 
 [[package]]

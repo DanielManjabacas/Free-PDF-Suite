@@ -14,6 +14,14 @@ menu_view = Rodinys
 menu_tools = Įrankiai
 quit = Išeiti
 go_to_page = Eiti į puslapį
+menu_language = Kalba
+system_language = „Windows“ kalba
+add_pack = Pridėti kalbos paketą
+create_pack = Sukurti kalbos paketą
+create_pack_hint = Išsaugoti programų tekstus faile, kad būtų galima juos išversti
+pack_created = „{name}“ paruoštas. Atidarykite jį Užrašinėje, išverskite tekstą po kiekvieno „=“, pavadinkite failą kalbos kodu, pavyzdžiui, ca.lang, ir pridėkite jį iš meniu „Kalba“.
+invalid_pack = „{name}“ nėra kalbos paketas. Jo pavadinimas turi būti kalbos kodas, pavyzdžiui, ca.lang.
+language_pack = Kalbos paketas
 open_pdf = Atidaryti PDF
 drop_here = Atidarykite PDF arba nuvilkite jį čia
 accept = Gerai

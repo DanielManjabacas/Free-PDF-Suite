@@ -14,6 +14,14 @@ menu_view = Pogled
 menu_tools = Orodja
 quit = Izhod
 go_to_page = Pojdi na stran
+menu_language = Jezik
+system_language = Jezik sistema Windows
+add_pack = Dodaj jezikovni paket
+create_pack = Ustvari jezikovni paket
+create_pack_hint = Shrani besedila aplikacij v datoteko za prevajanje
+pack_created = »{name}« je pripravljena. Odprite jo z Beležnico, prevedite besedilo za vsakim »=«, datoteko poimenujte s kodo jezika, na primer ca.lang, in jo dodajte v meniju Jezik.
+invalid_pack = »{name}« ni jezikovni paket. Ime mora biti koda jezika, na primer ca.lang.
+language_pack = Jezikovni paket
 open_pdf = Odpri PDF
 drop_here = Odprite PDF ali ga povlecite sem
 accept = V redu

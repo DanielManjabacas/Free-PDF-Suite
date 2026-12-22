@@ -14,6 +14,14 @@ menu_view = Näytä
 menu_tools = Työkalut
 quit = Lopeta
 go_to_page = Siirry sivulle
+menu_language = Kieli
+system_language = Windowsin kieli
+add_pack = Lisää kielipaketti
+create_pack = Luo kielipaketti
+create_pack_hint = Tallenna sovellusten tekstit tiedostoon kääntämistä varten
+pack_created = ”{name}” on valmis. Avaa se Muistiossa, käännä jokaisen ”=”-merkin jälkeinen teksti, anna tiedoston nimeksi kielen koodi, esimerkiksi ca.lang, ja lisää se Kieli-valikosta.
+invalid_pack = ”{name}” ei ole kielipaketti. Sen nimen on oltava kielen koodi, esimerkiksi ca.lang.
+language_pack = Kielipaketti
 open_pdf = Avaa PDF
 drop_here = Avaa PDF tai vedä se tähän
 accept = OK

@@ -14,6 +14,14 @@ menu_view = Amharc
 menu_tools = Uirlisí
 quit = Scoir
 go_to_page = Téigh go leathanach
+menu_language = Teanga
+system_language = Teanga Windows
+add_pack = Cuir pacáiste teanga leis
+create_pack = Cruthaigh pacáiste teanga
+create_pack_hint = Sábháil téacsanna na n-aipeanna i gcomhad lena n-aistriú
+pack_created = Tá “{name}” réidh. Oscail é le Notepad, aistrigh an téacs i ndiaidh gach “=”, tabhair cód na teanga mar ainm ar an gcomhad, mar shampla ca.lang, agus cuir leis é ón roghchlár Teanga.
+invalid_pack = Ní pacáiste teanga é “{name}”. Caithfidh cód teanga a bheith mar ainm air, mar shampla ca.lang.
+language_pack = Pacáiste teanga
 open_pdf = Oscail PDF
 drop_here = Oscail PDF nó tarraing anseo é
 accept = OK

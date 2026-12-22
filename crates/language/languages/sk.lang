@@ -14,6 +14,14 @@ menu_view = Zobraziť
 menu_tools = Nástroje
 quit = Skončiť
 go_to_page = Prejsť na stranu
+menu_language = Jazyk
+system_language = Jazyk systému Windows
+add_pack = Pridať jazykový balík
+create_pack = Vytvoriť jazykový balík
+create_pack_hint = Uložiť texty aplikácií do súboru na preklad
+pack_created = Súbor „{name}“ je pripravený. Otvorte ho v Poznámkovom bloku, preložte text za každým „=“, pomenujte súbor kódom jazyka, napríklad ca.lang, a pridajte ho z ponuky Jazyk.
+invalid_pack = „{name}“ nie je jazykový balík. Jeho názov musí byť kód jazyka, napríklad ca.lang.
+language_pack = Jazykový balík
 open_pdf = Otvoriť PDF
 drop_here = Otvorte PDF alebo ho presuňte sem
 accept = OK

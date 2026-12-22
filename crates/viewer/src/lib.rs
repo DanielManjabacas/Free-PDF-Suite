@@ -2,6 +2,7 @@
 
 pub mod controls;
 pub mod icons;
+pub mod language_menu;
 pub mod layout;
 pub mod menu;
 mod outline;
