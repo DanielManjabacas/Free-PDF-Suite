@@ -79,6 +79,67 @@ fn searches_and_goes_to_the_matches() {
     wait_for(&mut harness, "1 de 3");
 }
 
+/// Copies the selection and waits for the text to reach the clipboard.
+fn copy(harness: &mut Harness<'_, Option<Viewer>>) -> String {
+    harness.event(egui::Event::Copy);
+    let start = Instant::now();
+    loop {
+        harness.step();
+        let commands = &harness.output().platform_output.commands;
+        if let Some(text) = commands.iter().find_map(|command| match command {
+            egui::OutputCommand::CopyText(text) => Some(text.clone()),
+            _ => None,
+        }) {
+            return text;
+        }
+        assert!(start.elapsed() < Duration::from_secs(20), "nothing was copied");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[test]
+fn copies_all_the_text() {
+    let mut harness = harness(sample("three-pages.pdf"));
+    wait_for(&mut harness, "de 3");
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    harness.run_steps(2);
+    assert_eq!(
+        copy(&mut harness),
+        "Página uno\nEl camión rojo cruzó la montaña.\n\
+         Página dos\nOtro texto sin la palabra buscada.\n\
+         Página tres\nUn CAMION azul y otro camión verde."
+    );
+}
+
+#[test]
+fn copies_what_the_mouse_selects() {
+    let mut harness = harness(sample("three-pages.pdf"));
+    wait_for(&mut harness, "de 3");
+    // At 100 %, a page point is 4/3 of a screen point, and the page starts at a known place.
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::Num0);
+    // The text of a page arrives after its image, without a sign on the screen.
+    for _ in 0..100 {
+        std::thread::sleep(Duration::from_millis(5));
+        harness.step();
+    }
+    let data = std::fs::read(sample("three-pages.pdf")).unwrap();
+    let document = engine::open(data, "").unwrap();
+    let (size, word) = (document.page_sizes()[0], document.text(0).find("rojo")[0][0]);
+    let controls = harness.get_by_label("de 3").rect();
+    let scale = 4.0 / 3.0;
+    let window = harness.ctx.content_rect();
+    let left = (window.width() - size.width * scale) / 2.0;
+    let y = controls.bottom() + 20.0 + (word.top + word.bottom) / 2.0 * scale;
+
+    harness.drag_at(egui::pos2(left + word.left * scale, y));
+    harness.run_steps(2);
+    harness.hover_at(egui::pos2(left + word.right * scale - 9.0, y));
+    harness.run_steps(2);
+    harness.drop_at(egui::pos2(left + word.right * scale - 1.0, y));
+    harness.run_steps(2);
+    assert_eq!(copy(&mut harness), "rojo");
+}
+
 #[test]
 fn says_when_there_are_no_matches() {
     let mut harness = harness(sample("three-pages.pdf"));

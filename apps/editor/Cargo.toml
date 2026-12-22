@@ -1,0 +1,25 @@
+[package]
+name = "editor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+assembler.workspace = true
+eframe.workspace = true
+engine.workspace = true
+rfd.workspace = true
+viewer.workspace = true
+
+[dev-dependencies]
+egui_kittest.workspace = true
+
+[[bin]]
+name = "free-pdf-editor"
+path = "src/main.rs"

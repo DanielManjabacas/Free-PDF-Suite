@@ -15,4 +15,5 @@ egui.workspace = true
 engine.workspace = true
 
 [dev-dependencies]
+egui = { workspace = true, features = ["default_fonts"] }
 egui_kittest.workspace = true
