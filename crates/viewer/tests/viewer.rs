@@ -1,0 +1,109 @@
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+
+use egui::{Key, Modifiers};
+use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
+use viewer::Viewer;
+
+fn sample(name: &str) -> PathBuf {
+    [env!("CARGO_MANIFEST_DIR"), "../engine/tests/samples", name].iter().collect()
+}
+
+fn harness(file: PathBuf) -> Harness<'static, Option<Viewer>> {
+    Harness::builder().with_size([800.0, 600.0]).build_ui_state(
+        move |ui, viewer: &mut Option<Viewer>| {
+            let viewer = viewer.get_or_insert_with(|| {
+                let mut viewer = Viewer::new(ui.ctx());
+                viewer.open(file.clone());
+                viewer
+            });
+            ui.horizontal(|ui| viewer.toolbar(ui));
+            viewer.show(ui);
+        },
+        None,
+    )
+}
+
+/// The document is read on another thread, so its results can take a few frames to show.
+fn wait_for(harness: &mut Harness<'_, Option<Viewer>>, label: &str) {
+    let start = Instant::now();
+    while harness.query_by_label(label).is_none() {
+        assert!(start.elapsed() < Duration::from_secs(20), "\"{label}\" never appeared");
+        std::thread::sleep(Duration::from_millis(5));
+        harness.step();
+    }
+    harness.run_steps(3);
+}
+
+fn search(harness: &mut Harness<'_, Option<Viewer>>, text: &str) {
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::F);
+    harness.run_steps(2);
+    harness.event(egui::Event::Text(text.to_owned()));
+    harness.run_steps(2);
+}
+
+#[test]
+fn moves_between_pages() {
+    let mut harness = harness(sample("three-pages.pdf"));
+    wait_for(&mut harness, "de 3");
+    assert!(harness.query_by_value("1").is_some());
+    harness.get_by_label(">").click();
+    harness.run_steps(3);
+    assert!(harness.query_by_value("2").is_some());
+}
+
+#[test]
+fn zooms() {
+    let mut harness = harness(sample("three-pages.pdf"));
+    wait_for(&mut harness, "de 3");
+    harness.key_press_modifiers(Modifiers::COMMAND, Key::Num0);
+    harness.run_steps(3);
+    harness.get_by_label("100 %");
+    harness.get_by_label("+").click();
+    harness.run_steps(3);
+    harness.get_by_label("125 %");
+}
+
+#[test]
+fn searches_and_goes_to_the_matches() {
+    let mut harness = harness(sample("three-pages.pdf"));
+    wait_for(&mut harness, "de 3");
+    search(&mut harness, "camion");
+    // One match on the first page and two on the last one.
+    wait_for(&mut harness, "1 de 3");
+    harness.key_press(Key::Enter);
+    wait_for(&mut harness, "2 de 3");
+    assert!(harness.query_by_value("3").is_some(), "the match on page 3 should be on display");
+    harness.key_press_modifiers(Modifiers::SHIFT, Key::F3);
+    wait_for(&mut harness, "1 de 3");
+}
+
+#[test]
+fn says_when_there_are_no_matches() {
+    let mut harness = harness(sample("three-pages.pdf"));
+    wait_for(&mut harness, "de 3");
+    search(&mut harness, "avión");
+    wait_for(&mut harness, "Sin resultados");
+}
+
+#[test]
+fn opens_protected_files_with_their_password() {
+    let mut harness = harness(sample("password-secreto.pdf"));
+    wait_for(&mut harness, "PDF protegido");
+    harness.event(egui::Event::Text("mala".to_owned()));
+    harness.run_steps(2);
+    harness.get_by_label("Aceptar").click();
+    wait_for(&mut harness, "La contraseña no es correcta.");
+    harness.event(egui::Event::Text("secreto".to_owned()));
+    harness.run_steps(2);
+    harness.key_press(Key::Enter);
+    wait_for(&mut harness, "de 3");
+}
+
+#[test]
+fn explains_why_a_file_cannot_be_opened() {
+    let not_a_pdf = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
+    let mut harness = harness(not_a_pdf);
+    wait_for(&mut harness, "El archivo no es un PDF válido o está dañado.");
+}
