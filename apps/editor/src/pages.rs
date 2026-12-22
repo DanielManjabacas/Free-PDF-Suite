@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use assembler::PageChoice;
+use assembler::{Mark, PageChoice};
 
 use crate::files::PageId;
 
@@ -60,6 +60,15 @@ impl Pages {
 
     pub fn any_selected(&self) -> bool {
         self.items.iter().any(|item| item.selected)
+    }
+
+    /// What is on top of a page, to change it.
+    pub fn marks_mut(&mut self, index: usize) -> &mut Vec<Mark> {
+        Arc::make_mut(&mut self.items[index].choice.marks)
+    }
+
+    pub fn select_none(&mut self) {
+        self.items.iter_mut().for_each(|item| item.selected = false);
     }
 
     pub fn select_all(&mut self) {

@@ -1,5 +1,6 @@
 //! What the user puts on top of a page: text, notes, images and drawings.
 
+use std::borrow::Cow;
 use std::fmt::{self, Debug, Formatter};
 use std::sync::{Arc, LazyLock};
 
@@ -169,6 +170,41 @@ impl Picture {
         self.pixels.dimensions()
     }
 
+    /// The width, height and pixels, made smaller if a side is longer than this.
+    pub fn preview(&self, max_side: u32) -> (u32, u32, Cow<'_, [u8]>) {
+        let (width, height) = self.dimensions();
+        let longer = width.max(height);
+        if longer <= max_side {
+            return (width, height, self.rgba().into());
+        }
+        let side = |side: u32| {
+            let side = u64::from(side) * u64::from(max_side) / u64::from(longer);
+            (side as u32).max(1)
+        };
+        let (width, height) = (side(width), side(height));
+        let small = image::imageops::thumbnail(&self.pixels, width, height);
+        (width, height, small.into_raw().into())
+    }
+
+    /// Makes white paper transparent, for signatures that come from a photo or a scanner.
+    pub fn without_paper(&self) -> Self {
+        // From the first brightness down, a pixel is ink. From the second one up, it is paper.
+        const INK: f32 = 110.0;
+        const PAPER: f32 = 200.0;
+
+        let mut pixels = self.pixels.clone();
+        for pixel in pixels.pixels_mut() {
+            let [red, green, blue, opacity] = pixel.0.map(f32::from);
+            // Colored ink is dark in one of these at least.
+            let brightness = red.min(green).min(blue);
+            let ink = ((PAPER - brightness) / (PAPER - INK)).clamp(0.0, 1.0);
+            pixel.0[3] = (opacity * ink) as u8;
+        }
+        let mut file = std::io::Cursor::new(Vec::new());
+        pixels.write_to(&mut file, ImageFormat::Png).expect("PNG can have any pixels");
+        Self { file: file.into_inner(), pixels }
+    }
+
     /// Red, green, blue and opacity of each pixel, by rows.
     pub fn rgba(&self) -> &[u8] {
         &self.pixels
@@ -177,7 +213,8 @@ impl Picture {
 
 impl PartialEq for Picture {
     fn eq(&self, other: &Self) -> bool {
-        self.file == other.file
+        // Most of the time they are the same one, and files can be big.
+        std::ptr::eq(self, other) || self.file == other.file
     }
 }
 

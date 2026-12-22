@@ -77,9 +77,13 @@ impl Editor {
             let (area, _) = ui.allocate_exact_size(layout.size(), Sense::hover());
             let origin = area.min.to_vec2();
             let visible = layout.visible(viewport.top(), viewport.bottom());
+            let mut selected = None;
             for index in visible.clone() {
-                self.full_page(ui, index, layout.page(index).translate(origin));
+                let rect = layout.page(index).translate(origin);
+                self.full_page(ui, index, rect);
+                selected = selected.or(self.selected_mark(index, rect));
             }
+            self.mark_options(ui, place, selected);
             let near = visible.start.saturating_sub(PAGES_AHEAD)
                 ..(visible.end + PAGES_AHEAD).min(sizes.len());
             for index in near {
@@ -117,7 +121,12 @@ impl Editor {
             let stroke = Stroke::new(4.0, ui.visuals().selection.bg_fill);
             ui.painter().rect_stroke(rect.expand(2.0), 0.0, stroke, StrokeKind::Outside);
         }
-        if response.clicked() {
+        let for_page = self.marks(ui, index, rect, response.id);
+        if response.clicked() && for_page {
+            if self.marking.selected() {
+                self.leave_mark();
+                return;
+            }
             self.click(ui, index);
         }
     }

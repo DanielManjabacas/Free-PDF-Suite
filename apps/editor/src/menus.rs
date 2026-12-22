@@ -23,6 +23,15 @@ pub enum Action {
     MoveForward,
     Turn,
     Remove,
+    Undo,
+    Redo,
+    AddText,
+    AddNote,
+    Draw,
+    Sign,
+    AddImage,
+    /// An image as a signature, from the question for one.
+    SignatureImage,
 }
 
 /// The actions with keys. Those of the second list are for the text while the user types it.
@@ -33,9 +42,13 @@ const KEYS: [(Action, Key); 5] = [
     (Action::Save, Key::S),
     (Action::Export, Key::E),
 ];
-const PAGE_KEYS: [(Action, Modifiers, Key); 2] = [
+const PAGE_KEYS: [(Action, Modifiers, Key); 5] = [
     (Action::SelectAll, Modifiers::COMMAND, Key::A),
     (Action::Remove, Modifiers::NONE, Key::Delete),
+    // First, because without it Ctrl Z would take the keys.
+    (Action::Redo, Modifiers::COMMAND.plus(Modifiers::SHIFT), Key::Z),
+    (Action::Undo, Modifiers::COMMAND, Key::Z),
+    (Action::Redo, Modifiers::COMMAND, Key::Y),
 ];
 
 impl Action {
@@ -57,6 +70,13 @@ impl Action {
             Self::MoveForward => &texts.move_forward,
             Self::Turn => &texts.rotate,
             Self::Remove => &texts.remove,
+            Self::Undo => &texts.undo,
+            Self::Redo => &texts.redo,
+            Self::AddText => &texts.add_text,
+            Self::AddNote => &texts.add_note,
+            Self::Draw => &texts.draw,
+            Self::Sign => &texts.sign,
+            Self::AddImage | Self::SignatureImage => &texts.add_image,
         }
     }
 
@@ -74,9 +94,9 @@ impl Action {
             Self::Split => &texts.split_hint,
             Self::Turn => &texts.rotate_hint,
             Self::Remove => &texts.remove_hint,
-            Self::SaveAs | Self::Quit | Self::SelectAll | Self::MoveBack | Self::MoveForward => {
-                return None;
-            }
+            Self::AddNote => &texts.add_note_hint,
+            Self::Sign => &texts.sign_hint,
+            _ => return None,
         })
     }
 
@@ -89,6 +109,8 @@ impl Action {
             Self::Export => ctrl("E"),
             Self::SelectAll => ctrl("A"),
             Self::Remove => texts().delete.clone(),
+            Self::Undo => ctrl("Z"),
+            Self::Redo => ctrl("Y"),
             Self::Quit => "Alt+F4".to_owned(),
             _ => String::new(),
         }
@@ -116,6 +138,8 @@ impl Editor {
                 self.options(ui, &[Action::Quit]);
             });
             ui.menu_button(&texts().menu_edit, |ui| {
+                self.options(ui, &[Action::Undo, Action::Redo]);
+                ui.separator();
                 self.options(ui, &[Action::SelectAll]);
                 ui.separator();
                 self.options(ui, &[Action::MoveBack, Action::MoveForward]);
@@ -135,7 +159,13 @@ impl Editor {
                 ui.separator();
                 self.column.bar.menu(ui, column);
             });
-            ui.menu_button(&texts().menu_tools, |ui| self.options(ui, &[Action::Split]));
+            ui.menu_button(&texts().menu_tools, |ui| {
+                self.options(ui, &[Action::AddText, Action::AddNote]);
+                ui.separator();
+                self.options(ui, &[Action::Sign, Action::Draw, Action::AddImage]);
+                ui.separator();
+                self.options(ui, &[Action::Split]);
+            });
             self.language.show(ui);
         });
     }

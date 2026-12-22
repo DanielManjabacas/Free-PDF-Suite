@@ -2,8 +2,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use editor::Editor;
-use eframe::egui::{Key, Modifiers, vec2};
+use editor::{Editor, Tool};
+use eframe::egui::{Event, Key, Modifiers, Pos2, Rect, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 
@@ -62,7 +62,7 @@ impl Test {
 
     fn type_password(&mut self, password: &str) {
         self.0.run_steps(2);
-        self.0.event(eframe::egui::Event::Text(password.to_owned()));
+        self.0.event(Event::Text(password.to_owned()));
         self.0.run_steps(2);
         self.0.key_press(Key::Enter);
         self.0.run_steps(3);
@@ -445,7 +445,7 @@ fn has_the_options_in_menus() {
     test.choose("Ver", "Tamaño real");
     test.0.get_by_label("100 %");
     test.choose("Ver", "Ir a la página");
-    test.0.event(eframe::egui::Event::Text("3".to_owned()));
+    test.0.event(Event::Text("3".to_owned()));
     test.0.run_steps(2);
     test.0.key_press(Key::Enter);
     test.0.run_steps(4);
@@ -455,4 +455,162 @@ fn has_the_options_in_menus() {
     test.click("Girar");
     test.choose("Archivo", "Salir");
     test.wait_for("Descartar los cambios");
+}
+
+/// The first page of the document, not its thumbnail.
+fn big_page(test: &Test) -> Rect {
+    let pages = test.0.get_all_by_label("three-pages.pdf, página 1").map(|page| page.rect());
+    pages.max_by(|a, b| a.width().total_cmp(&b.width())).unwrap()
+}
+
+fn drag(test: &mut Test, points: &[Pos2]) {
+    test.0.drag_at(points[0]);
+    test.0.run_steps(2);
+    for point in points {
+        test.0.hover_at(*point);
+        test.0.run_steps(2);
+    }
+    test.0.drop_at(points[points.len() - 1]);
+    test.0.run_steps(3);
+}
+
+fn click_at(test: &mut Test, point: Pos2) {
+    test.0.drag_at(point);
+    test.0.drop_at(point);
+    // More than what a double click takes, so that the next one is another click.
+    test.0.run_steps(4);
+}
+
+fn text_on_first_page(path: &Path, text: &str) -> usize {
+    let document = engine::open(fs::read(path).unwrap(), "").unwrap();
+    document.text(0).find(text).len()
+}
+
+#[test]
+fn writes_text_on_a_page() {
+    let folder = folder("write");
+    let mut test = Test::new(&[FIRST]);
+    test.wait_for("Páginas: 3, seleccionadas: 0");
+    test.choose("Herramientas", "Añadir texto");
+    let page = big_page(&test);
+    let start = page.min + vec2(80.0, 200.0);
+    click_at(&mut test, start);
+    test.0.event(Event::Text("Hola mundo".to_owned()));
+    test.0.run_steps(3);
+    let place = test.0.get_all_by_label("Hola mundo").next().unwrap().rect();
+    assert!((place.left() - start.x).abs() < 5.0, "{place:?} {start:?}");
+
+    // Out of the text, it can be moved.
+    click_at(&mut test, page.min + vec2(300.0, 60.0));
+    drag(&mut test, &[place.center(), place.center() + vec2(60.0, 40.0)]);
+    let moved = test.0.get_all_by_label("Hola mundo").next().unwrap().rect();
+    assert!((moved.min - place.min - vec2(60.0, 40.0)).length() < 8.0, "{place:?} {moved:?}");
+
+    // The corner makes it bigger.
+    let corner = test.0.get_by_label("Cambiar el tamaño").rect().center();
+    drag(&mut test, &[corner, corner + (corner - moved.min)]);
+    let bigger = test.0.get_all_by_label("Hola mundo").next().unwrap().rect();
+    assert!(bigger.width() > moved.width() * 1.7, "{moved:?} {bigger:?}");
+    assert!((bigger.min - moved.min).length() < 1.0);
+
+    let path = folder.join("texto.pdf");
+    test.editor().export(path.clone());
+    test.wait_for("PDF creado:");
+    assert_eq!(text_on_first_page(&path, "Hola mundo"), 1);
+
+    // Undo goes back one change at a time.
+    let place_of = |test: &Test| test.0.query_all_by_label("Hola mundo").next().map(|m| m.rect());
+    test.0.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    test.0.run_steps(3);
+    assert_eq!(place_of(&test).unwrap().width(), moved.width());
+    test.0.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    test.0.run_steps(3);
+    assert!((place_of(&test).unwrap().min - place.min).length() < 1.0);
+    test.0.key_press_modifiers(Modifiers::COMMAND, Key::Y);
+    test.0.run_steps(3);
+    assert!((place_of(&test).unwrap().min - moved.min).length() < 1.0);
+
+    // Delete takes away the text, not the page.
+    click_at(&mut test, moved.center());
+    test.0.key_press(Key::Delete);
+    test.0.run_steps(3);
+    assert!(place_of(&test).is_none());
+    test.wait_for("Páginas: 3, seleccionadas: 0");
+}
+
+#[test]
+fn texts_without_letters_go_away() {
+    let mut test = Test::new(&[FIRST]);
+    test.wait_for("Páginas: 3, seleccionadas: 0");
+    test.choose("Herramientas", "Añadir nota");
+    let page = big_page(&test);
+    click_at(&mut test, page.min + vec2(80.0, 100.0));
+    assert_eq!(test.0.query_all_by_label("Nota: ").count(), 1);
+    click_at(&mut test, page.min + vec2(300.0, 60.0));
+    assert_eq!(test.0.query_all_by_label("Nota: ").count(), 0);
+    // This click was only to leave the note.
+    test.wait_for("Páginas: 3, seleccionadas: 0");
+    click_at(&mut test, page.min + vec2(300.0, 60.0));
+    test.wait_for("Páginas: 3, seleccionadas: 1");
+}
+
+#[test]
+fn signs_by_hand_and_keeps_it_in_the_project() {
+    let folder = folder("sign");
+    let mut test = Test::new(&[FIRST]);
+    test.wait_for("Páginas: 3, seleccionadas: 0");
+    test.choose("Herramientas", "Firmar");
+    test.0.run_steps(3);
+    let pad = test.0.get_by_role(eframe::egui::Role::Canvas).rect();
+    drag(&mut test, &[pad.left_center() + vec2(50.0, 0.0), pad.center(), pad.center_bottom()]);
+    test.click("Usar firma");
+    let page = big_page(&test);
+    let place = page.min + vec2(200.0, 200.0);
+    click_at(&mut test, place);
+    let signature = test.0.get_by_label("Dibujo").rect();
+    assert!((signature.center() - place).length() < 2.0, "{signature:?} {place:?}");
+    let project = folder.join("firmado.fpdfproj");
+    test.editor().save_project(project.clone());
+    test.wait_for("Proyecto guardado");
+
+    let mut test = Test::new(&[]);
+    test.0.run_steps(3);
+    test.editor().open(project);
+    test.wait_for("Páginas: 3, seleccionadas: 0");
+    test.click("Documento");
+    assert_eq!(test.0.query_all_by_label("Dibujo").count(), 1);
+}
+
+#[test]
+fn draws_on_a_page_and_places_images() {
+    let mut test = Test::new(&[FIRST]);
+    test.wait_for("Páginas: 3, seleccionadas: 0");
+    test.choose("Herramientas", "Dibujar a mano");
+    let page = big_page(&test);
+    let corner = page.min + vec2(80.0, 120.0);
+    drag(&mut test, &[corner, corner + vec2(40.0, 30.0)]);
+    drag(&mut test, &[corner + vec2(0.0, 30.0), corner + vec2(40.0, 0.0)]);
+    test.click("Listo");
+    // Both lines are one drawing.
+    let drawing = test.0.get_by_label("Dibujo").rect();
+    assert!((drawing.center() - corner - vec2(20.0, 15.0)).length() < 3.0, "{drawing:?}");
+
+    let image: PathBuf =
+        [env!("CARGO_MANIFEST_DIR"), "tests/samples/signature.png"].iter().collect();
+    test.editor().place_image(&image, true);
+    test.0.run_steps(2);
+    click_at(&mut test, page.min + vec2(250.0, 250.0));
+    test.0.get_by_label("Imagen");
+    test.click("Quitar el fondo blanco");
+    test.0.get_by_label("Imagen");
+    // Escape puts a tool away without using it.
+    test.editor().choose_tool(Tool::Text);
+    test.0.run_steps(2);
+    test.0.key_press(Key::Escape);
+    test.0.run_steps(3);
+    click_at(&mut test, page.min + vec2(300.0, 60.0));
+    test.wait_for("Páginas: 3, seleccionadas: 1");
+
+    test.editor().place_image(&sample(FIRST), false);
+    test.wait_for("no es una imagen PNG o JPEG");
 }

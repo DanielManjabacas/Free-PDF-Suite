@@ -2,13 +2,14 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::mpsc::Sender;
 
 use eframe::egui::{
-    Align2, Color32, ColorImage, Context, FontId, Mesh, Painter, Rect, Shape, TextureHandle,
-    TextureOptions, Vec2, pos2, vec2,
+    Align2, Color32, ColorImage, Context, FontId, Painter, Rect, TextureHandle, TextureOptions,
+    Vec2, vec2,
 };
 use engine::{PageImage, PageSize};
 use language::{fill, texts};
 use viewer::style;
 
+use crate::page_view::turned_image;
 use crate::worker::{Command, Drawing, THUMBNAIL_SIDE};
 
 /// A page of a source: the number of the source and the index of the page.
@@ -66,13 +67,21 @@ impl Files {
         if quarter_turns % 2 == 1 { (size.height, size.width) } else { (size.width, size.height) }
     }
 
-    /// Paints the thumbnail of a page as big as it fits in the middle of a square.
-    pub fn paint(&mut self, painter: &Painter, page: PageId, quarter_turns: u8, square: Rect) {
+    /// Paints the thumbnail of a page as big as it fits in the middle of a square, and returns where
+    /// the page is.
+    pub fn paint(
+        &mut self,
+        painter: &Painter,
+        page: PageId,
+        quarter_turns: u8,
+        square: Rect,
+    ) -> Rect {
         self.want(page);
         let (width, height) = self.size(page, quarter_turns);
         let size = vec2(width, height) * (square.width() / width.max(height));
         let rect = Rect::from_center_size(square.center(), size);
         paint_picture(painter, self.thumbnails.get(&page), quarter_turns, rect);
+        rect
     }
 
     /// Paints a page to read it, or its thumbnail until there is something better.
@@ -137,7 +146,7 @@ fn paint_picture(
     style::paint_page(painter, rect);
     match picture {
         Some(Some(texture)) => {
-            painter.add(turned_image(texture, rect, quarter_turns));
+            painter.add(turned_image(texture, rect, quarter_turns, Color32::WHITE));
         }
         Some(None) => {
             let font = FontId::proportional(14.0);
@@ -147,17 +156,4 @@ fn paint_picture(
         None => {}
     }
     style::paint_page_frame(painter, rect);
-}
-
-/// Paints a texture turned clockwise.
-fn turned_image(texture: &TextureHandle, rect: Rect, quarter_turns: u8) -> Shape {
-    let corners = [rect.left_top(), rect.right_top(), rect.right_bottom(), rect.left_bottom()];
-    let texture_corners = [pos2(0.0, 0.0), pos2(1.0, 0.0), pos2(1.0, 1.0), pos2(0.0, 1.0)];
-    let mut mesh = Mesh::with_texture(texture.id());
-    for (index, pos) in corners.into_iter().enumerate() {
-        let uv = texture_corners[(index + 4 - usize::from(quarter_turns % 4)) % 4];
-        mesh.vertices.push(eframe::egui::epaint::Vertex { pos, uv, color: Color32::WHITE });
-    }
-    mesh.indices = vec![0, 1, 2, 0, 2, 3];
-    Shape::mesh(mesh)
 }

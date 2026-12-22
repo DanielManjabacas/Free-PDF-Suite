@@ -111,6 +111,37 @@ export_selected_hint = Create a separate PDF with only the selected pages
 split = Split pages
 split_hint = Create one PDF per page: of the selected pages, or of all of them
 
+# Editor: on top of the pages
+undo = Undo
+redo = Redo
+add_text = Add text
+add_note = Add note
+add_note_hint = A yellow note on the page. Its text shows when the pointer is over it.
+draw = Draw by hand
+sign = Sign
+sign_hint = Sign by hand or with an image of your signature
+add_image = Insert image
+signature = Signature
+signature_hint = Sign here with the mouse, a pen or your finger
+use_signature = Use signature
+use_image = Use an image
+clear = Clear
+done = Done
+write_here = Write here
+text_size = Text size
+thickness = Line thickness
+color = Color
+resize = Change the size
+remove_paper = Remove white background
+remove_paper_hint = For photos and scans of a signature on paper
+place_hint = Click where you want it on the page. Esc to cancel.
+draw_hint = Draw on the page. Press “Done” or Enter to finish.
+note = Note
+image = Image
+drawing = Drawing
+images = Images
+invalid_image = “{name}” is not a PNG or JPEG image.
+
 # Editor: results
 project_saved = Project saved: {path}
 pdf_created = PDF created: {path}
