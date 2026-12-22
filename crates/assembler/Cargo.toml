@@ -11,7 +11,11 @@ publish = false
 workspace = true
 
 [dependencies]
+image.workspace = true
 lopdf.workspace = true
+subsetter.workspace = true
+ttf-parser.workspace = true
 
 [dev-dependencies]
 engine.workspace = true
+image.workspace = true

@@ -21,11 +21,14 @@ eframe = { version = "0.38.1", default-features = false, features = ["default_fo
 egui = { version = "0.38.1", default-features = false }
 egui_kittest = "0.38.1"
 hayro = "0.10"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 lopdf = { version = "0.48", default-features = false }
 rfd = "0.18"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+subsetter = "0.2"
 sys-locale = "0.3"
+ttf-parser = "0.25"
 zip = { version = "9", default-features = false }
 
 [profile.release]

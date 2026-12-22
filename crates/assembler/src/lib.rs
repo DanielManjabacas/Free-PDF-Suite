@@ -1,11 +1,19 @@
 //! Builds new PDFs out of pages of others: this is how files are merged and split.
 //!
-//! Pages are copied as they are, without drawing them again. Only lopdf's object model is used, and
+//! Pages are copied as they are, without drawing them again. Marks can go on top of them. Only lopdf's object model is used, and
 //! only in this crate.
 
+mod marks;
+mod write_marks;
+
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 
 use lopdf::{Dictionary, Document, LoadOptions, Object, ObjectId, SaveOptions};
+
+pub use marks::{Color, Content, FONT, Ink, LINE_HEIGHT, Mark, NOTE_SIDE, Picture, line_width};
+
+use write_marks::MarkWriter;
 
 /// A PDF from which pages can be taken.
 pub struct Source {
@@ -15,7 +23,7 @@ pub struct Source {
 }
 
 /// A page of the new PDF.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct PageChoice {
     /// The index of the source, among those given to `assemble`.
     pub source: usize,
@@ -23,6 +31,8 @@ pub struct PageChoice {
     pub page: usize,
     /// How many quarter turns to add, clockwise.
     pub quarter_turns: u8,
+    /// What goes on top. The last ones cover the others.
+    pub marks: Arc<Vec<Mark>>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -75,11 +85,17 @@ pub fn assemble(sources: &[&Source], pages: &[PageChoice]) -> Result<Vec<u8>, Er
         new_pages.push((choice, old, new));
     }
 
+    let mut marks = MarkWriter::new(&mut output);
     for &(choice, old, new) in &new_pages {
-        let page =
-            copiers[choice.source].copy_page(old, choice.quarter_turns, tree, &mut output)?;
+        let (mut page, rotation) = copiers[choice.source].copy_page(old, tree, &mut output)?;
+        if !choice.marks.is_empty() {
+            marks.add(&mut page, rotation, &choice.marks, &mut output);
+        }
+        let rotation = rotation + 90 * i64::from(choice.quarter_turns);
+        page.set("Rotate", rotation.rem_euclid(360));
         output.objects.insert(new, page.into());
     }
+    marks.finish(&mut output);
 
     let mut catalog = Dictionary::new();
     catalog.set("Type", "Catalog");
@@ -123,13 +139,13 @@ impl<'a> Copier<'a> {
         }
     }
 
+    /// Returns the page, and how it is turned in its source.
     fn copy_page(
         &mut self,
         id: ObjectId,
-        quarter_turns: u8,
         parent: ObjectId,
         output: &mut Document,
-    ) -> Result<Dictionary, Error> {
+    ) -> Result<(Dictionary, i64), Error> {
         let mut page = self.source.get_dictionary(id).map_err(|_| Error::Unreadable)?.clone();
         // These can come from a parent, which the new page does not have.
         for key in [b"Resources".as_slice(), b"MediaBox", b"CropBox", b"Rotate"] {
@@ -151,9 +167,8 @@ impl<'a> Copier<'a> {
         let mut page = Object::Dictionary(page);
         self.copy_references(&mut page, output);
         let Object::Dictionary(mut page) = page else { unreachable!("it was a dictionary") };
-        page.set("Rotate", (rotation + 90 * i64::from(quarter_turns)).rem_euclid(360));
         page.set("Parent", parent);
-        Ok(page)
+        Ok((page, rotation))
     }
 
     fn inherited(&self, page: &Dictionary, key: &[u8]) -> Option<Object> {

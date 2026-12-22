@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use assembler::PageChoice;
 
 use crate::files::PageId;
@@ -10,7 +12,7 @@ pub struct Pages {
     anchor: usize,
 }
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct Item {
     pub choice: PageChoice,
     pub selected: bool,
@@ -32,7 +34,7 @@ impl Pages {
         self.items.iter_mut().for_each(|item| item.selected = false);
         let index = index.min(self.items.len());
         let new = pages.iter().map(|&(source, page)| Item {
-            choice: PageChoice { source, page, quarter_turns: 0 },
+            choice: PageChoice { source, page, quarter_turns: 0, marks: Arc::default() },
             selected: true,
         });
         self.items.splice(index..index, new);
@@ -49,11 +51,11 @@ impl Pages {
     }
 
     pub fn all(&self) -> Vec<PageChoice> {
-        self.items.iter().map(|item| item.choice).collect()
+        self.items.iter().map(|item| item.choice.clone()).collect()
     }
 
     pub fn selected(&self) -> Vec<PageChoice> {
-        self.items.iter().filter(|item| item.selected).map(|item| item.choice).collect()
+        self.items.iter().filter(|item| item.selected).map(|item| item.choice.clone()).collect()
     }
 
     pub fn any_selected(&self) -> bool {
@@ -100,7 +102,7 @@ impl Pages {
         let index = index.min(self.items.len());
         let before = self.items[..index].iter().filter(|item| !item.selected).count();
         let (selected, mut others): (Vec<_>, Vec<_>) =
-            self.items.iter().partition(|item| item.selected);
+            std::mem::take(&mut self.items).into_iter().partition(|item| item.selected);
         self.anchor = before;
         others.splice(before..before, selected);
         self.items = others;

@@ -1,12 +1,14 @@
 //! Project files: the original PDFs and what the user made out of them, to go on editing later.
 //!
 //! A project is a ZIP file without compression, because PDFs are already compressed. It has the
-//! PDFs as they were and `project.json`, which lists them and the pages of the final document.
+//! PDFs and the images as they were, and `project.json`, which lists them and the pages of the final
+//! document, with what the user put on top of them.
 
+use std::collections::HashMap;
 use std::io::{Cursor, Read, Write};
 use std::sync::Arc;
 
-use assembler::PageChoice;
+use assembler::{Color, Content, Ink, Mark, PageChoice, Picture};
 use serde::{Deserialize, Serialize};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
@@ -14,7 +16,9 @@ use zip::{CompressionMethod, ZipArchive, ZipWriter};
 pub const EXTENSION: &str = "fpdfproj";
 const MANIFEST: &str = "project.json";
 /// Goes up when older versions of the app could not read new projects correctly.
-const FORMAT: u32 = 1;
+const FORMAT: u32 = 2;
+/// Older versions can read projects without marks.
+const FORMAT_WITHOUT_MARKS: u32 = 1;
 
 pub struct Project {
     pub sources: Vec<ProjectSource>,
@@ -56,6 +60,43 @@ struct ManifestPage {
     page: usize,
     /// Clockwise.
     quarter_turns: u8,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    marks: Vec<ManifestMark>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct ManifestMark {
+    x: f32,
+    y: f32,
+    #[serde(default)]
+    quarter_turns: u8,
+    #[serde(flatten)]
+    content: ManifestContent,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+enum ManifestContent {
+    Text {
+        text: String,
+        size: f32,
+        color: Color,
+    },
+    Note {
+        text: String,
+    },
+    Image {
+        /// The image inside the project.
+        file: String,
+        width: f32,
+    },
+    Drawing {
+        width: f32,
+        height: f32,
+        thickness: f32,
+        color: Color,
+        strokes: Vec<Vec<[f32; 2]>>,
+    },
 }
 
 impl Project {
@@ -79,19 +120,28 @@ impl Project {
                 Ok(ProjectSource { name: source.name, data })
             })
             .collect::<Result<Vec<_>, _>>()?;
-        let pages = manifest.pages.into_iter().map(|page| PageChoice {
-            source: page.source,
-            page: page.page,
-            quarter_turns: page.quarter_turns % 4,
+        let mut pictures = HashMap::new();
+        let pages = manifest.pages.into_iter().map(|page| {
+            let marks =
+                page.marks.into_iter().map(|mark| read_mark(mark, &mut archive, &mut pictures));
+            Ok(PageChoice {
+                source: page.source,
+                page: page.page,
+                quarter_turns: page.quarter_turns % 4,
+                marks: Arc::new(marks.collect::<Result<_, _>>()?),
+            })
         });
-        Ok(Self { sources, pages: pages.collect() })
+        let pages = pages.collect::<Result<_, _>>()?;
+        Ok(Self { sources, pages })
     }
 
     pub fn write(&self) -> Result<Vec<u8>, String> {
         let file = |index: usize| format!("sources/{}.pdf", index + 1);
         let sources = self.sources.iter().enumerate();
+        let mut pictures: Vec<&Picture> = Vec::new();
+        let has_marks = self.pages.iter().any(|page| !page.marks.is_empty());
         let manifest = Manifest {
-            format: FORMAT,
+            format: if has_marks { FORMAT } else { FORMAT_WITHOUT_MARKS },
             sources: sources
                 .map(|(index, source)| ManifestSource {
                     name: source.name.clone(),
@@ -105,6 +155,11 @@ impl Project {
                     source: choice.source,
                     page: choice.page,
                     quarter_turns: choice.quarter_turns,
+                    marks: choice
+                        .marks
+                        .iter()
+                        .map(|mark| write_mark(mark, &mut pictures))
+                        .collect(),
                 })
                 .collect(),
         };
@@ -122,8 +177,68 @@ impl Project {
         for (index, source) in self.sources.iter().enumerate() {
             add(&file(index), &source.data)?;
         }
+        for (index, picture) in pictures.iter().enumerate() {
+            add(&picture_file(index), picture.file())?;
+        }
         Ok(archive.finish().map_err(|error| error.to_string())?.into_inner())
     }
+}
+
+fn picture_file(index: usize) -> String {
+    format!("images/{}", index + 1)
+}
+
+fn write_mark<'a>(mark: &'a Mark, pictures: &mut Vec<&'a Picture>) -> ManifestMark {
+    let content = match &mark.content {
+        Content::Text { text, size, color } => {
+            ManifestContent::Text { text: text.clone(), size: *size, color: *color }
+        }
+        Content::Note(text) => ManifestContent::Note { text: text.clone() },
+        Content::Image { picture, width } => {
+            // The same signature can be on many pages.
+            let index =
+                pictures.iter().position(|other| *other == &**picture).unwrap_or_else(|| {
+                    pictures.push(picture);
+                    pictures.len() - 1
+                });
+            ManifestContent::Image { file: picture_file(index), width: *width }
+        }
+        Content::Drawing { ink, width, color } => ManifestContent::Drawing {
+            width: *width,
+            height: ink.height,
+            thickness: ink.thickness,
+            color: *color,
+            strokes: ink.strokes.clone(),
+        },
+    };
+    ManifestMark { x: mark.x, y: mark.y, quarter_turns: mark.quarter_turns, content }
+}
+
+fn read_mark(
+    mark: ManifestMark,
+    archive: &mut ZipArchive<Cursor<&[u8]>>,
+    pictures: &mut HashMap<String, Arc<Picture>>,
+) -> Result<Mark, ProjectError> {
+    let content = match mark.content {
+        ManifestContent::Text { text, size, color } => Content::Text { text, size, color },
+        ManifestContent::Note { text } => Content::Note(text),
+        ManifestContent::Image { file, width } => {
+            let picture = match pictures.get(&file) {
+                Some(picture) => picture.clone(),
+                None => {
+                    let picture = Picture::read(read_entry(archive, &file)?);
+                    let picture = Arc::new(picture.ok_or(ProjectError::Damaged)?);
+                    pictures.insert(file, picture.clone());
+                    picture
+                }
+            };
+            Content::Image { picture, width }
+        }
+        ManifestContent::Drawing { width, height, thickness, color, strokes } => {
+            Content::Drawing { ink: Arc::new(Ink { height, thickness, strokes }), width, color }
+        }
+    };
+    Ok(Mark { x: mark.x, y: mark.y, quarter_turns: mark.quarter_turns % 4, content })
 }
 
 fn read_entry(
@@ -149,8 +264,8 @@ mod tests {
         Project {
             sources: vec![source("a.pdf", b"first"), source("a.pdf", b"second, protected")],
             pages: vec![
-                PageChoice { source: 1, page: 4, quarter_turns: 3 },
-                PageChoice { source: 0, page: 0, quarter_turns: 0 },
+                PageChoice { source: 1, page: 4, quarter_turns: 3, marks: Arc::default() },
+                PageChoice { source: 0, page: 0, quarter_turns: 0, marks: Arc::default() },
             ],
         }
     }
@@ -163,6 +278,27 @@ mod tests {
             assert_eq!((&read.name, &read.data), (&written.name, &written.data));
         }
         assert_eq!(read.sources.len(), 2);
+    }
+
+    #[test]
+    fn keeps_what_is_on_top_of_the_pages() {
+        let icon = include_bytes!("../tests/samples/signature.png");
+        let picture = Arc::new(Picture::read(icon.to_vec()).unwrap());
+        let ink = Ink::new(vec![vec![[0.0, 3.0], [10.5, 7.0]], vec![[4.0, 4.0]]], 1.5).unwrap().0;
+        let contents = [
+            Content::Text { text: "Año\n«2»".to_owned(), size: 12.5, color: [1, 2, 3] },
+            Content::Note("A note".to_owned()),
+            Content::Image { picture: picture.clone(), width: 80.0 },
+            Content::Image { picture, width: 40.0 },
+            Content::Drawing { ink: Arc::new(ink), width: 33.3, color: [0, 0, 255] },
+        ];
+        let marks = contents.map(|content| Mark { x: 1.25, y: 700.1, quarter_turns: 1, content });
+        let mut project = project();
+        project.pages[1].marks = Arc::new(marks.to_vec());
+        let data = project.write().unwrap();
+        assert!(Project::read(&data).ok().unwrap().pages == project.pages);
+        // The image is there once.
+        assert_eq!(data.windows(icon.len()).filter(|bytes| bytes == icon).count(), 1);
     }
 
     #[test]
@@ -182,7 +318,7 @@ mod tests {
         let mut archive = ZipWriter::new(Cursor::new(Vec::new()));
         let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
         archive.start_file(MANIFEST, options).unwrap();
-        archive.write_all(br#"{"format": 2, "layers": []}"#).unwrap();
+        archive.write_all(br#"{"format": 3, "layers": []}"#).unwrap();
         let later = archive.finish().unwrap().into_inner();
         assert_eq!(Project::read(&later).err(), Some(ProjectError::TooNew));
     }

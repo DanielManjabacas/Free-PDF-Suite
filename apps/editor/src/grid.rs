@@ -47,7 +47,7 @@ impl Editor {
 
     fn cell(&mut self, ui: &mut Ui, index: usize, grid: &Grid, current: bool) {
         // A click on an earlier cell can't change how many pages there are, so the index is valid.
-        let item = self.pages.items()[index];
+        let item = self.pages.items()[index].clone();
         let rect = grid.cell(index);
         let id = ui.scope_id().with(("page", index));
         let response = ui.interact(rect.shrink(4.0), id, Sense::click_and_drag());
