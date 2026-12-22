@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::mpsc::Sender;
 
+use assembler::PageOrigin;
 use eframe::egui::{
     Align2, Color32, ColorImage, Context, FontId, Painter, Rect, TextureHandle, TextureOptions,
     Vec2, vec2,
@@ -12,8 +13,8 @@ use viewer::style;
 use crate::page_view::turned_image;
 use crate::worker::{Command, Drawing, THUMBNAIL_SIDE};
 
-/// A page of a source: the number of the source and the index of the page.
-pub type PageId = (usize, usize);
+/// A page of a source, by the number of the source, or a blank one.
+pub type PageId = PageOrigin;
 
 /// The source documents, and pictures of the pages that are on the screen.
 #[derive(Default)]
@@ -40,7 +41,10 @@ pub struct File {
 
 impl Files {
     /// How a page is called in hints and for screen readers.
-    pub fn describe(&self, (source, page): PageId) -> String {
+    pub fn describe(&self, page: PageId) -> String {
+        let PageOrigin::Source { source, page } = page else {
+            return texts().blank_page.clone();
+        };
         let values: [(&str, &dyn std::fmt::Display); 2] =
             [("name", &self.list[&source].name), ("number", &(page + 1))];
         fill(&texts().page_of_file, &values)
@@ -48,7 +52,9 @@ impl Files {
 
     /// Asks for a picture of a page that may be needed soon.
     pub fn want(&mut self, page: PageId) {
-        self.wanted.push(page);
+        if matches!(page, PageOrigin::Source { .. }) {
+            self.wanted.push(page);
+        }
     }
 
     /// Asks for a picture to read a page that has this size on the screen.
@@ -56,6 +62,9 @@ impl Files {
         // Bigger pictures would take a lot of memory. The page is then a little blurry.
         const MAX_SIDE: usize = 5000;
 
+        if matches!(page, PageOrigin::Blank { .. }) {
+            return;
+        }
         let max_side = ctx.input(|input| input.max_texture_side).min(MAX_SIDE);
         let side = (size.max_elem() * ctx.pixels_per_point()).round().max(1.0) as u32;
         self.wanted_full.push((page, side.min(max_side as u32)));
@@ -63,8 +72,14 @@ impl Files {
 
     /// The width and height of a page once it is turned.
     pub fn size(&self, page: PageId, quarter_turns: u8) -> (f32, f32) {
-        let size = self.list[&page.0].sizes[page.1];
-        if quarter_turns % 2 == 1 { (size.height, size.width) } else { (size.width, size.height) }
+        let (width, height) = match page {
+            PageOrigin::Source { source, page } => {
+                let size = self.list[&source].sizes[page];
+                (size.width, size.height)
+            }
+            PageOrigin::Blank { width, height } => (width as f32, height as f32),
+        };
+        if quarter_turns % 2 == 1 { (height, width) } else { (width, height) }
     }
 
     /// Paints the thumbnail of a page as big as it fits in the middle of a square, and returns where

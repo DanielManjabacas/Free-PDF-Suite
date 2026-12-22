@@ -1,17 +1,19 @@
 //! Builds new PDFs out of pages of others: this is how files are merged and split.
 //!
-//! Pages are copied as they are, without drawing them again. Marks can go on top of them. Only lopdf's object model is used, and
-//! only in this crate.
+//! Pages are copied as they are, without drawing them again. Marks and watermarks can go on top of
+//! them. Only lopdf's object model is used, and only in this crate.
 
 mod marks;
+mod watermark;
 mod write_marks;
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use lopdf::{Dictionary, Document, LoadOptions, Object, ObjectId, SaveOptions};
+use lopdf::{Dictionary, Document, LoadOptions, Object, ObjectId, SaveOptions, dictionary};
 
 pub use marks::{Color, Content, FONT, Ink, LINE_HEIGHT, Mark, NOTE_SIDE, Picture, line_width};
+pub use watermark::{Stamp, Watermark};
 
 use write_marks::MarkWriter;
 
@@ -25,14 +27,32 @@ pub struct Source {
 /// A page of the new PDF.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PageChoice {
-    /// The index of the source, among those given to `assemble`.
-    pub source: usize,
-    /// The index of the page in its source.
-    pub page: usize,
+    pub origin: PageOrigin,
     /// How many quarter turns to add, clockwise.
     pub quarter_turns: u8,
     /// What goes on top. The last ones cover the others.
     pub marks: Arc<Vec<Mark>>,
+    /// What goes between the page and its marks.
+    pub watermark: Option<Arc<Watermark>>,
+}
+
+/// Where a page comes from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PageOrigin {
+    Source {
+        /// The index of the source, among those given to `assemble`.
+        source: usize,
+        /// The index of the page in its source.
+        page: usize,
+    },
+    /// An empty page, with its size in points.
+    Blank { width: u32, height: u32 },
+}
+
+impl From<PageOrigin> for PageChoice {
+    fn from(origin: PageOrigin) -> Self {
+        Self { origin, quarter_turns: 0, marks: Arc::default(), watermark: None }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -78,18 +98,25 @@ pub fn assemble(sources: &[&Source], pages: &[PageChoice]) -> Result<Vec<u8>, Er
     let mut copiers: Vec<Copier> = sources.iter().map(|source| Copier::new(source)).collect();
     let mut new_pages = Vec::with_capacity(pages.len());
     for choice in pages {
-        let source = sources.get(choice.source).ok_or(Error::MissingPage)?;
-        let old = *source.pages.get(choice.page).ok_or(Error::MissingPage)?;
         let new = output.new_object_id();
-        copiers[choice.source].ids.entry(old).or_insert(new);
-        new_pages.push((choice, old, new));
+        if let PageOrigin::Source { source, page } = choice.origin {
+            let pages = &sources.get(source).ok_or(Error::MissingPage)?.pages;
+            let old = *pages.get(page).ok_or(Error::MissingPage)?;
+            copiers[source].ids.entry(old).or_insert(new);
+        }
+        new_pages.push((choice, new));
     }
 
     let mut marks = MarkWriter::new(&mut output);
-    for &(choice, old, new) in &new_pages {
-        let (mut page, rotation) = copiers[choice.source].copy_page(old, tree, &mut output)?;
-        if !choice.marks.is_empty() {
-            marks.add(&mut page, rotation, &choice.marks, &mut output);
+    for &(choice, new) in &new_pages {
+        let (mut page, rotation) = match choice.origin {
+            PageOrigin::Source { source, page } => {
+                copiers[source].copy_page(sources[source].pages[page], tree, &mut output)?
+            }
+            PageOrigin::Blank { width, height } => (blank_page(width, height, tree), 0),
+        };
+        if !choice.marks.is_empty() || choice.watermark.is_some() {
+            marks.add(&mut page, rotation, choice, &mut output);
         }
         let rotation = rotation + 90 * i64::from(choice.quarter_turns);
         page.set("Rotate", rotation.rem_euclid(360));
@@ -106,7 +133,7 @@ pub fn assemble(sources: &[&Source], pages: &[PageChoice]) -> Result<Vec<u8>, Er
     let mut page_tree = Dictionary::new();
     page_tree.set("Type", "Pages");
     page_tree.set("Count", new_pages.len() as i64);
-    let kids = new_pages.iter().map(|&(_, _, new)| Object::Reference(new)).collect::<Vec<_>>();
+    let kids = new_pages.iter().map(|&(_, new)| Object::Reference(new)).collect::<Vec<_>>();
     page_tree.set("Kids", kids);
     output.objects.insert(tree, page_tree.into());
     let catalog = output.add_object(catalog);
@@ -116,6 +143,15 @@ pub fn assemble(sources: &[&Source], pages: &[PageChoice]) -> Result<Vec<u8>, Er
     let options = SaveOptions::builder().use_object_streams(true).use_xref_streams(true).build();
     output.save_with_options(&mut data, options).map_err(|_| Error::Unwritable)?;
     Ok(data)
+}
+
+fn blank_page(width: u32, height: u32, parent: ObjectId) -> Dictionary {
+    dictionary! {
+        "Type" => "Page",
+        "Parent" => parent,
+        "MediaBox" => vec![0.into(), 0.into(), i64::from(width).into(), i64::from(height).into()],
+        "Resources" => Dictionary::new(),
+    }
 }
 
 /// Copies objects of one source, each of them once.

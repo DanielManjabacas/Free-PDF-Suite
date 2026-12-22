@@ -142,6 +142,21 @@ drawing = Risba
 images = Slike
 invalid_image = »{name}« ni slika PNG ali JPEG.
 
+# Editor: blank pages and watermarks
+blank_page = Prazna stran
+blank_page_hint = Vstavi prazno stran za izbrano ali začni dokument iz nič
+watermark = Vodni žig
+watermark_hint = Besedilo ali slika čez strani, na primer »Osnutek« ali logotip
+text = Besedilo
+size = Velikost
+opacity = Prekrivnost
+angle = Kot
+all_pages = Vse strani
+selected_pages = Samo izbrane strani
+choose_image = Izberi sliko
+apply = Uporabi
+remove_watermark = Odstrani vodni žig
+
 # Editor: results
 project_saved = Projekt shranjen: {path}
 pdf_created = PDF ustvarjen: {path}

@@ -1,12 +1,14 @@
 use std::sync::Arc;
 
-use assembler::{Content, Error, Ink, Mark, PageChoice, Picture, Source, assemble};
+use assembler::{
+    Content, Error, Ink, Mark, PageChoice, PageOrigin, Picture, Source, Stamp, Watermark, assemble,
+};
 
 const THREE_PAGES: &[u8] = include_bytes!("../../engine/tests/samples/three-pages.pdf");
 const ENCRYPTED: &[u8] = include_bytes!("../../engine/tests/samples/password-secreto.pdf");
 
 fn page(source: usize, page: usize) -> PageChoice {
-    PageChoice { source, page, quarter_turns: 0, marks: Arc::default() }
+    PageOrigin::Source { source, page }.into()
 }
 
 /// Opens a result with the engine of the apps, which shares no code with the assembler.
@@ -196,4 +198,48 @@ fn marks_can_be_added_to_a_file_that_has_some() {
     for word in ["Página uno", "primero", "segundo", "tercero"] {
         assert_eq!(result.find(word).len(), 1, "{word}");
     }
+}
+
+#[test]
+fn makes_blank_pages() {
+    let source = Source::read(THREE_PAGES, "").unwrap();
+    let blank = PageChoice::from(PageOrigin::Blank { width: 300, height: 500 });
+    let turned = PageChoice { quarter_turns: 1, ..blank.clone() };
+    let written = marked(blank, vec![text(20.0, 30.0, 0, "Hola")]);
+    let result = open(assemble(&[&source], &[written.clone(), page(0, 0), turned]).unwrap());
+    let sizes: Vec<_> = result.page_sizes().iter().map(|size| (size.width, size.height)).collect();
+    assert_eq!((sizes[0], sizes[2]), ((300.0, 500.0), (500.0, 300.0)));
+    assert_eq!(result.text(0).find("Hola").len(), 1);
+    // A document can be made of them alone.
+    assert_eq!(open(assemble(&[], &[written]).unwrap()).page_sizes().len(), 1);
+}
+
+#[test]
+fn puts_watermarks_in_the_middle_of_the_page() {
+    let blank = PageChoice::from(PageOrigin::Blank { width: 300, height: 500 });
+    let stamp = Stamp::Text { text: "BORRADOR".to_owned(), color: [0, 0, 0] };
+    let watermark = |angle| Watermark { stamp: stamp.clone(), width: 0.5, angle, opacity: 0.5 };
+    let result = |quarter_turns, angle| {
+        let plain = PageChoice { quarter_turns, ..blank.clone() };
+        let stamped = PageChoice { watermark: Some(Arc::new(watermark(angle))), ..plain.clone() };
+        let (before, after) = (assemble(&[], &[plain]), assemble(&[], &[stamped]));
+        let after = open(after.unwrap());
+        if angle == 0.0 {
+            assert_eq!(after.text(0).find("BORRADOR").len(), 1);
+        }
+        let darkest = image(&*after, 0).into_iter().min().unwrap();
+        assert!((126..=129).contains(&darkest), "{darkest}");
+        changes(&*open(before.unwrap()), &*after, 0)
+    };
+    // It takes half of the width of the page as it looks, however the page is turned.
+    for (turns, [width, height]) in [(0, [300.0, 500.0]), (1, [500.0, 300.0]), (2, [300.0, 500.0])]
+    {
+        let [left, top, right, bottom] = result(turns, 0.0).map(|side| side as f32);
+        assert!((right - left - width / 2.0).abs() < width * 0.03, "{turns}: {left} {right}");
+        assert!(((left + right) / 2.0 - width / 2.0).abs() < 3.0);
+        assert!(((top + bottom) / 2.0 - height / 2.0).abs() < 5.0, "{turns}: {top} {bottom}");
+        assert!(bottom - top < 40.0);
+    }
+    let [left, top, right, bottom] = result(1, 90.0);
+    assert!(right - left < 60 && bottom - top > 200, "{left} {top} {right} {bottom}");
 }

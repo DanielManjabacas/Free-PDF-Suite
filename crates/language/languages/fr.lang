@@ -142,6 +142,21 @@ drawing = Dessin
 images = Images
 invalid_image = « {name} » n'est pas une image PNG ou JPEG.
 
+# Editor: blank pages and watermarks
+blank_page = Page vierge
+blank_page_hint = Insérer une page vide après la page sélectionnée, ou commencer un document de zéro
+watermark = Filigrane
+watermark_hint = Un texte ou une image en travers des pages, comme « Brouillon » ou un logo
+text = Texte
+size = Taille
+opacity = Opacité
+angle = Angle
+all_pages = Toutes les pages
+selected_pages = Seulement les pages sélectionnées
+choose_image = Choisir une image
+apply = Appliquer
+remove_watermark = Supprimer le filigrane
+
 # Editor: results
 project_saved = Projet enregistré : {path}
 pdf_created = PDF créé : {path}

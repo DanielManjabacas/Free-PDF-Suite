@@ -54,7 +54,7 @@ impl Editor {
             .items()
             .iter()
             .map(|item| {
-                let page = (item.choice.source, item.choice.page);
+                let page = item.choice.origin;
                 let (width, height) = self.files.size(page, item.choice.quarter_turns);
                 PageSize { width, height }
             })
@@ -90,7 +90,7 @@ impl Editor {
             for index in near {
                 let choice = &self.pages.items()[index].choice;
                 let size = layout.page(index).size();
-                self.files.want_full(ui.ctx(), (choice.source, choice.page), size);
+                self.files.want_full(ui.ctx(), choice.origin, size);
             }
             let places = Stack { layout: &layout, origin, count: sizes.len() };
             self.carry(ui, place, &places);
@@ -111,7 +111,7 @@ impl Editor {
 
     fn full_page(&mut self, ui: &mut Ui, index: usize, rect: Rect) {
         let item = self.pages.items()[index].clone();
-        let page = (item.choice.source, item.choice.page);
+        let page = item.choice.origin;
         let response = ui.interact(rect, ui.scope_id().with(("page", index)), Sense::click());
         let description = self.files.describe(page);
         response.widget_info(|| {

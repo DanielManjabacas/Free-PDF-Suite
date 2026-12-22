@@ -142,6 +142,21 @@ drawing = Tpinġija
 images = Immaġnijiet
 invalid_image = “{name}” mhijiex immaġni PNG jew JPEG.
 
+# Editor: blank pages and watermarks
+blank_page = Paġna vojta
+blank_page_hint = Daħħal paġna vojta wara dik magħżula, jew ibda dokument mill-bidu
+watermark = Watermark
+watermark_hint = Test jew immaġni fuq il-paġni, bħal “Abbozz” jew logo
+text = Test
+size = Daqs
+opacity = Opaċità
+angle = Angolu
+all_pages = Il-paġni kollha
+selected_pages = Il-paġni magħżula biss
+choose_image = Agħżel immaġni
+apply = Applika
+remove_watermark = Neħħi l-watermark
+
 # Editor: results
 project_saved = Il-proġett ġie ssejvjat: {path}
 pdf_created = Il-PDF inħoloq: {path}

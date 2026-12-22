@@ -142,6 +142,21 @@ drawing = Zīmējums
 images = Attēli
 invalid_image = “{name}” nav PNG vai JPEG attēls.
 
+# Editor: blank pages and watermarks
+blank_page = Tukša lapa
+blank_page_hint = Ievietot tukšu lapu aiz atlasītās vai sākt dokumentu no nulles
+watermark = Ūdenszīme
+watermark_hint = Teksts vai attēls pāri lapām, piemēram, “Melnraksts” vai logotips
+text = Teksts
+size = Lielums
+opacity = Necaurredzamība
+angle = Leņķis
+all_pages = Visas lapas
+selected_pages = Tikai atlasītās lapas
+choose_image = Izvēlēties attēlu
+apply = Lietot
+remove_watermark = Noņemt ūdenszīmi
+
 # Editor: results
 project_saved = Projekts saglabāts: {path}
 pdf_created = PDF izveidots: {path}

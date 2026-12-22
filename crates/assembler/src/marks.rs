@@ -73,19 +73,7 @@ pub struct Picture {
 impl Mark {
     /// The width and height of the content before it is turned.
     pub fn content_size(&self) -> (f32, f32) {
-        match &self.content {
-            Content::Text { text, size, .. } => {
-                let width =
-                    text.split('\n').map(|line| line_width(line, *size)).fold(0.0, f32::max);
-                (width, text.split('\n').count() as f32 * LINE_HEIGHT * size)
-            }
-            Content::Note(_) => (NOTE_SIDE, NOTE_SIDE),
-            Content::Image { picture, width } => {
-                let (across, down) = picture.pixels.dimensions();
-                (*width, width * down as f32 / across as f32)
-            }
-            Content::Drawing { ink, width, .. } => (*width, width * ink.height),
-        }
+        self.content.size()
     }
 
     /// The width and height on the page.
@@ -122,6 +110,25 @@ pub(crate) fn glyph(letter: char) -> u16 {
 pub(crate) fn advance(glyph: u16) -> f32 {
     let advance = FACE.glyph_hor_advance(ttf_parser::GlyphId(glyph)).unwrap_or(0);
     f32::from(advance) / f32::from(FACE.units_per_em())
+}
+
+impl Content {
+    /// The width and height.
+    pub fn size(&self) -> (f32, f32) {
+        match self {
+            Content::Text { text, size, .. } => {
+                let width =
+                    text.split('\n').map(|line| line_width(line, *size)).fold(0.0, f32::max);
+                (width, text.split('\n').count() as f32 * LINE_HEIGHT * size)
+            }
+            Content::Note(_) => (NOTE_SIDE, NOTE_SIDE),
+            Content::Image { picture, width } => {
+                let (across, down) = picture.pixels.dimensions();
+                (*width, width * down as f32 / across as f32)
+            }
+            Content::Drawing { ink, width, .. } => (*width, width * ink.height),
+        }
+    }
 }
 
 impl Ink {

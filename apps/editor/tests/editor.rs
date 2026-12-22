@@ -614,3 +614,79 @@ fn draws_on_a_page_and_places_images() {
     test.editor().place_image(&sample(FIRST), false);
     test.wait_for("no es una imagen PNG o JPEG");
 }
+
+#[test]
+fn makes_a_document_out_of_nothing() {
+    let folder = folder("blank");
+    let mut test = Test::new(&[]);
+    test.0.run_steps(3);
+    test.choose("Editar", "Página en blanco");
+    test.wait_for("Páginas: 1, seleccionadas: 1");
+    test.click("Añadir texto");
+    let page = test.0.get_all_by_label("Página en blanco").map(|page| page.rect());
+    let page = page.max_by(|a, b| a.width().total_cmp(&b.width())).unwrap();
+    click_at(&mut test, page.min + vec2(80.0, 100.0));
+    test.0.event(Event::Text("Desde cero".to_owned()));
+    test.0.run_steps(3);
+    let path = folder.join("nuevo.pdf");
+    test.editor().export(path.clone());
+    test.wait_for("PDF creado:");
+    assert_eq!(text_on_first_page(&path, "Desde cero"), 1);
+    test.editor().split(folder.clone());
+    test.wait_for("PDF creados: 1");
+    assert_eq!(names(&folder), ["documento - página 1.pdf", "nuevo.pdf"]);
+
+    let project = folder.join("nuevo.fpdfproj");
+    test.editor().save_project(project.clone());
+    test.wait_for("Proyecto guardado");
+    test.choose("Editar", "Deshacer");
+    test.choose("Editar", "Deshacer");
+    test.wait_for("Páginas: 0, seleccionadas: 0");
+    let mut test = Test::new(&[]);
+    test.0.run_steps(3);
+    test.editor().open(project);
+    test.wait_for("Páginas: 1, seleccionadas: 0");
+    // A PDF that comes now is one more, and does not take the place of this work.
+    test.editor().receive_files(vec![sample(FIRST)]);
+    test.wait_for("Páginas: 3, en uso: 0");
+    test.wait_for("Páginas: 1, seleccionadas: 0");
+}
+
+#[test]
+fn puts_watermarks_on_all_pages_or_some() {
+    let folder = folder("watermark");
+    let mut test = Test::new(&[FIRST]);
+    test.wait_for("Páginas: 3, seleccionadas: 0");
+    test.choose("Herramientas", "Marca de agua");
+    test.0.run_steps(3);
+    test.0.event(Event::Text("BORRADOR".to_owned()));
+    test.0.run_steps(3);
+    // Straight, because the reader only finds text in one direction.
+    let angle = test.0.get_by_role_and_label(eframe::egui::Role::SpinButton, "Ángulo");
+    angle.click();
+    test.0.run_steps(2);
+    test.0.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    test.0.event(Event::Text("0".to_owned()));
+    test.0.run_steps(2);
+    test.0.key_press(Key::Enter);
+    test.0.run_steps(2);
+    test.click("Aplicar");
+    let count = |test: &mut Test, name: &str| -> Vec<usize> {
+        let path = folder.join(name);
+        test.editor().export(path.clone());
+        test.wait_for(name);
+        let document = engine::open(fs::read(path).unwrap(), "").unwrap();
+        (0..3).map(|page| document.text(page).find("BORRADOR").len()).collect()
+    };
+    assert_eq!(count(&mut test, "todas.pdf"), [1, 1, 1]);
+
+    test.click("three-pages.pdf, página 2");
+    test.choose("Herramientas", "Marca de agua");
+    test.0.run_steps(3);
+    test.click("Solo las páginas seleccionadas");
+    test.click("Quitar la marca de agua");
+    assert_eq!(count(&mut test, "dos.pdf"), [1, 0, 1]);
+    test.0.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    test.0.run_steps(3);
+    assert_eq!(count(&mut test, "otra.pdf"), [1, 1, 1]);
+}

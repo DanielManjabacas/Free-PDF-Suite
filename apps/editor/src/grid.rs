@@ -41,7 +41,7 @@ impl Editor {
         // Removing pages can leave the rows of this frame past the end.
         let near = near.start.min(near.end)..near.end;
         for item in &self.pages.items()[near] {
-            self.files.want((item.choice.source, item.choice.page));
+            self.files.want(item.choice.origin);
         }
     }
 
@@ -51,7 +51,7 @@ impl Editor {
         let rect = grid.cell(index);
         let id = ui.scope_id().with(("page", index));
         let response = ui.interact(rect.shrink(4.0), id, Sense::click_and_drag());
-        let page = (item.choice.source, item.choice.page);
+        let page = item.choice.origin;
         let description = self.files.describe(page);
         response.widget_info(|| {
             egui::WidgetInfo::selected(egui::Role::CheckBox, true, item.selected, &description)
@@ -66,7 +66,7 @@ impl Editor {
         let square = Rect::from_center_size(center, Vec2::splat(side));
         let picture = self.files.paint(ui.painter(), page, item.choice.quarter_turns, square);
         let view = self.page_view(index, picture);
-        self.marking.painter.paint(ui.painter(), view, &item.choice.marks);
+        self.marking.painter.paint(ui.painter(), view, &item.choice);
         let number =
             Rect::from_center_size(rect.center_bottom() - vec2(0.0, 16.0), vec2(30.0, 20.0));
         let mut color = style::page_caption(ui.visuals());

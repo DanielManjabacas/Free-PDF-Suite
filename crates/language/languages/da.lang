@@ -142,6 +142,21 @@ drawing = Tegning
 images = Billeder
 invalid_image = “{name}” er ikke et PNG- eller JPEG-billede.
 
+# Editor: blank pages and watermarks
+blank_page = Tom side
+blank_page_hint = Indsæt en tom side efter den valgte, eller start et dokument fra bunden
+watermark = Vandmærke
+watermark_hint = En tekst eller et billede hen over siderne, f.eks. “Kladde” eller et logo
+text = Tekst
+size = Størrelse
+opacity = Opacitet
+angle = Vinkel
+all_pages = Alle sider
+selected_pages = Kun de valgte sider
+choose_image = Vælg billede
+apply = Anvend
+remove_watermark = Fjern vandmærke
+
 # Editor: results
 project_saved = Projekt gemt: {path}
 pdf_created = PDF oprettet: {path}

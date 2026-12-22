@@ -142,6 +142,21 @@ drawing = Desenho
 images = Imagens
 invalid_image = «{name}» não é uma imagem PNG ou JPEG.
 
+# Editor: blank pages and watermarks
+blank_page = Página em branco
+blank_page_hint = Inserir uma página vazia depois da selecionada, ou começar um documento do zero
+watermark = Marca de água
+watermark_hint = Um texto ou uma imagem sobre as páginas, como «Rascunho» ou um logótipo
+text = Texto
+size = Tamanho
+opacity = Opacidade
+angle = Ângulo
+all_pages = Todas as páginas
+selected_pages = Só as páginas selecionadas
+choose_image = Escolher imagem
+apply = Aplicar
+remove_watermark = Remover a marca de água
+
 # Editor: results
 project_saved = Projeto guardado: {path}
 pdf_created = PDF criado: {path}

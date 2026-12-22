@@ -142,6 +142,21 @@ drawing = Teckning
 images = Bilder
 invalid_image = ”{name}” är inte en PNG- eller JPEG-bild.
 
+# Editor: blank pages and watermarks
+blank_page = Tom sida
+blank_page_hint = Infoga en tom sida efter den markerade, eller börja ett dokument från noll
+watermark = Vattenstämpel
+watermark_hint = En text eller bild över sidorna, till exempel ”Utkast” eller en logotyp
+text = Text
+size = Storlek
+opacity = Opacitet
+angle = Vinkel
+all_pages = Alla sidor
+selected_pages = Bara de markerade sidorna
+choose_image = Välj bild
+apply = Använd
+remove_watermark = Ta bort vattenstämpeln
+
 # Editor: results
 project_saved = Projektet sparat: {path}
 pdf_created = PDF skapad: {path}

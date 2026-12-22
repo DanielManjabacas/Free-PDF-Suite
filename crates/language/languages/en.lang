@@ -142,6 +142,21 @@ drawing = Drawing
 images = Images
 invalid_image = “{name}” is not a PNG or JPEG image.
 
+# Editor: blank pages and watermarks
+blank_page = Blank page
+blank_page_hint = Insert an empty page after the selected one, or start a document from nothing
+watermark = Watermark
+watermark_hint = A text or an image across the pages, such as “Draft” or a logo
+text = Text
+size = Size
+opacity = Opacity
+angle = Angle
+all_pages = All pages
+selected_pages = Only the selected pages
+choose_image = Choose image
+apply = Apply
+remove_watermark = Remove watermark
+
 # Editor: results
 project_saved = Project saved: {path}
 pdf_created = PDF created: {path}

@@ -30,6 +30,10 @@ pub enum Action {
     Draw,
     Sign,
     AddImage,
+    BlankPage,
+    Watermark,
+    /// An image for the watermark, from its options.
+    WatermarkImage,
     /// An image as a signature, from the question for one.
     SignatureImage,
 }
@@ -76,7 +80,9 @@ impl Action {
             Self::AddNote => &texts.add_note,
             Self::Draw => &texts.draw,
             Self::Sign => &texts.sign,
-            Self::AddImage | Self::SignatureImage => &texts.add_image,
+            Self::AddImage | Self::SignatureImage | Self::WatermarkImage => &texts.add_image,
+            Self::BlankPage => &texts.blank_page,
+            Self::Watermark => &texts.watermark,
         }
     }
 
@@ -96,6 +102,8 @@ impl Action {
             Self::Remove => &texts.remove_hint,
             Self::AddNote => &texts.add_note_hint,
             Self::Sign => &texts.sign_hint,
+            Self::BlankPage => &texts.blank_page_hint,
+            Self::Watermark => &texts.watermark_hint,
             _ => return None,
         })
     }
@@ -140,7 +148,7 @@ impl Editor {
             ui.menu_button(&texts().menu_edit, |ui| {
                 self.options(ui, &[Action::Undo, Action::Redo]);
                 ui.separator();
-                self.options(ui, &[Action::SelectAll]);
+                self.options(ui, &[Action::BlankPage, Action::SelectAll]);
                 ui.separator();
                 self.options(ui, &[Action::MoveBack, Action::MoveForward]);
                 self.options(ui, &[Action::Turn, Action::Remove]);
@@ -162,7 +170,10 @@ impl Editor {
             ui.menu_button(&texts().menu_tools, |ui| {
                 self.options(ui, &[Action::AddText, Action::AddNote]);
                 ui.separator();
-                self.options(ui, &[Action::Sign, Action::Draw, Action::AddImage]);
+                self.options(
+                    ui,
+                    &[Action::Sign, Action::Draw, Action::AddImage, Action::Watermark],
+                );
                 ui.separator();
                 self.options(ui, &[Action::Split]);
             });

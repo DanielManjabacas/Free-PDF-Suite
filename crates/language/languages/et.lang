@@ -142,6 +142,21 @@ drawing = Joonistus
 images = Pildid
 invalid_image = „{name}“ ei ole PNG- ega JPEG-pilt.
 
+# Editor: blank pages and watermarks
+blank_page = Tühi lehekülg
+blank_page_hint = Lisa tühi lehekülg valitu järele või alusta dokumenti nullist
+watermark = Vesimärk
+watermark_hint = Tekst või pilt üle lehekülgede, näiteks „Mustand“ või logo
+text = Tekst
+size = Suurus
+opacity = Läbipaistmatus
+angle = Nurk
+all_pages = Kõik leheküljed
+selected_pages = Ainult valitud leheküljed
+choose_image = Vali pilt
+apply = Rakenda
+remove_watermark = Eemalda vesimärk
+
 # Editor: results
 project_saved = Projekt salvestatud: {path}
 pdf_created = PDF loodud: {path}
