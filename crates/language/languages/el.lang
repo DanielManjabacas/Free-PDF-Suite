@@ -1,0 +1,119 @@
+# The texts of the apps, one per line. Words in braces, such as {name}, are replaced by the apps and
+# must stay as they are. To make a language pack, see "Languages" in the README.
+
+language = Ελληνικά
+
+# Names of keys on the keyboard
+ctrl = Ctrl
+delete = Del
+
+# Both apps
+open = Άνοιγμα
+open_hint = Άνοιγμα PDF
+drop_here = Ανοίξτε ένα PDF ή σύρετέ το εδώ
+accept = OK
+cancel = Άκυρο
+select_all = Επιλογή όλων
+page = Σελίδα
+page_number = Σελίδα {number}
+protected_pdf = Προστατευμένο PDF
+password_question = Πληκτρολογήστε τον κωδικό για να ανοίξει:
+password_wrong = Ο κωδικός δεν είναι σωστός.
+cannot_read = Δεν ήταν δυνατή η ανάγνωση του «{name}»: {error}
+unsupported_encryption = Το «{name}» χρησιμοποιεί έναν τύπο κρυπτογράφησης που δεν μπορεί να ανοίξει ακόμη.
+invalid_pdf = Το «{name}» δεν είναι έγκυρο PDF ή είναι κατεστραμμένο.
+
+# Reader
+first_page = Πρώτη σελίδα
+previous_page = Προηγούμενη σελίδα
+next_page = Επόμενη σελίδα
+last_page = Τελευταία σελίδα
+go_to_page_hint = Πληκτρολογήστε έναν αριθμό και πατήστε Enter για να μεταβείτε στη σελίδα
+outline = Περιεχόμενα
+outline_hint = Εμφάνιση ή απόκρυψη των κεφαλαίων
+no_outline = Αυτό το PDF δεν έχει περιεχόμενα
+untitled = (χωρίς τίτλο)
+expand = Ανάπτυξη
+collapse = Σύμπτυξη
+zoom_in = Μεγέθυνση
+zoom_out = Σμίκρυνση
+actual_size = Πραγματικό μέγεθος
+fit_width = Προσαρμογή στο πλάτος
+search = Αναζήτηση
+previous = Προηγούμενο
+next = Επόμενο
+searching = Αναζήτηση...
+no_results = Κανένα αποτέλεσμα
+copy = Αντιγραφή
+page_failed = Δεν ήταν δυνατή η εμφάνιση αυτής της σελίδας
+
+# Editor: files and projects
+open_pdf = Άνοιγμα PDF
+open_pdf_hint = Έναρξη νέου εγγράφου από ένα PDF
+attach_pdf = Επισύναψη PDF
+attach_pdf_hint = Προσθήκη εγγράφων σε αυτό το έργο, χωρίς να κλείσει τίποτα
+new_project = Νέο έργο
+new_project_hint = Έναρξη ενός κενού έργου
+open_project = Άνοιγμα έργου
+open_project_hint = Συνέχεια ενός αποθηκευμένου έργου, με όλες τις αλλαγές ακόμη επεξεργάσιμες
+save_project = Αποθήκευση έργου
+save_project_hint = Αποθήκευση των εγγράφων και των αλλαγών για να συνεχίσετε άλλη μέρα
+save_project_as = Αποθήκευση έργου ως
+project_type = Έργο Free PDF Editor
+new_document = Νέο έγγραφο
+unsaved = Υπάρχουν μη αποθηκευμένες αλλαγές
+unsaved_question = Αποθηκεύστε το έργο για να συνεχίσετε την επεξεργασία του άλλη μέρα.
+save_and_continue = Αποθήκευση και συνέχεια
+discard = Απόρριψη των αλλαγών
+
+# Editor: source documents
+sources = Έγγραφα προέλευσης
+sources_hint = Οι σελίδες προέρχονται από εδώ. Τα πρωτότυπα δεν αλλάζουν ποτέ.
+source_pages = Σελίδες: {count}, σε χρήση: {used}
+add_all = Προσθήκη όλων
+add_hint = Προσθήκη στο τέλος του τελικού εγγράφου
+add_page = Προσθήκη: {page}
+page_of_file = {name}, σελίδα {number}
+page_in_use = {number}, σε χρήση
+drag_hint = Σύρετέ τη στο τελικό έγγραφο
+remove_source = Αφαίρεση από το έργο
+source_in_use = Πρώτα αφαιρέστε τις σελίδες του από το τελικό έγγραφο
+no_preview = Χωρίς προεπισκόπηση
+
+# Editor: final document
+final_document = Τελικό έγγραφο
+final_pages = Σελίδες: {count}, επιλεγμένες: {selected}
+view_grid = Μικρογραφίες
+view_column = Έγγραφο
+empty_final = Προσθέστε σελίδες από τα έγγραφα προέλευσης ή σύρετέ τις εδώ
+move_back = Μετακίνηση πίσω
+move_forward = Μετακίνηση μπροστά
+rotate = Περιστροφή
+rotate_hint = Περιστροφή προς τα δεξιά
+remove = Αφαίρεση
+remove_hint = Αφαίρεση από το τελικό έγγραφο
+export_pdf = Εξαγωγή PDF
+export_pdf_hint = Δημιουργία του τελικού PDF με όλες αυτές τις σελίδες
+export_selected = Εξαγωγή επιλογής
+export_selected_hint = Δημιουργία ξεχωριστού PDF μόνο με τις επιλεγμένες σελίδες
+split = Διαχωρισμός σελίδων
+split_hint = Δημιουργία ενός PDF ανά σελίδα: από τις επιλεγμένες ή από όλες
+
+# Editor: results
+project_saved = Το έργο αποθηκεύτηκε: {path}
+pdf_created = Το PDF δημιουργήθηκε: {path}
+pdfs_created = PDF που δημιουργήθηκαν: {count}, στο {path}
+split_stopped = PDF που δημιουργήθηκαν: {count} από {total}. Αποτυχία στο «{name}»: {error}
+cannot_save = Δεν ήταν δυνατή η αποθήκευση του «{name}»: {error}
+is_original = Επιλέξτε άλλο όνομα: αυτό το αρχείο είναι ένα από τα πρωτότυπα, που δεν αλλάζουν ποτέ.
+not_editable = Το «{name}» μπορεί να διαβαστεί, αλλά είναι κατεστραμμένο και δεν μπορεί να υποστεί επεξεργασία.
+invalid_project = Το «{name}» δεν είναι έργο ή είναι κατεστραμμένο.
+newer_project = Το «{name}» δημιουργήθηκε με νεότερη έκδοση αυτής της εφαρμογής.
+damaged_page = μία από τις σελίδες είναι κατεστραμμένη
+
+# Suggested names for new files
+file_document = έγγραφο
+file_project = έργο
+file_edited = επεξεργασμένο
+file_pages = σελίδες
+file_page = σελίδα {number}

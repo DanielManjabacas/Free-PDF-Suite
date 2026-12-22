@@ -1,0 +1,119 @@
+# The texts of the apps, one per line. Words in braces, such as {name}, are replaced by the apps and
+# must stay as they are. To make a language pack, see "Languages" in the README.
+
+language = Magyar
+
+# Names of keys on the keyboard
+ctrl = Ctrl
+delete = Del
+
+# Both apps
+open = Megnyitás
+open_hint = PDF megnyitása
+drop_here = Nyisson meg egy PDF-et, vagy húzza ide
+accept = OK
+cancel = Mégse
+select_all = Összes kijelölése
+page = Oldal
+page_number = {number}. oldal
+protected_pdf = Védett PDF
+password_question = Írja be a jelszót a megnyitáshoz:
+password_wrong = A jelszó nem helyes.
+cannot_read = Nem sikerült beolvasni: „{name}”. {error}
+unsupported_encryption = A(z) „{name}” olyan titkosítást használ, amely még nem nyitható meg.
+invalid_pdf = A(z) „{name}” nem érvényes PDF, vagy sérült.
+
+# Reader
+first_page = Első oldal
+previous_page = Előző oldal
+next_page = Következő oldal
+last_page = Utolsó oldal
+go_to_page_hint = Írjon be egy számot, és nyomja meg az Entert az oldalra ugráshoz
+outline = Tartalom
+outline_hint = Fejezetek megjelenítése vagy elrejtése
+no_outline = Ennek a PDF-nek nincs tartalomjegyzéke
+untitled = (cím nélkül)
+expand = Kibontás
+collapse = Összecsukás
+zoom_in = Nagyítás
+zoom_out = Kicsinyítés
+actual_size = Valódi méret
+fit_width = Igazítás a szélességhez
+search = Keresés
+previous = Előző
+next = Következő
+searching = Keresés folyamatban...
+no_results = Nincs találat
+copy = Másolás
+page_failed = Ezt az oldalt nem sikerült megjeleníteni
+
+# Editor: files and projects
+open_pdf = PDF megnyitása
+open_pdf_hint = Új dokumentum kezdése egy PDF-ből
+attach_pdf = PDF csatolása
+attach_pdf_hint = Dokumentumok hozzáadása a projekthez, bármi bezárása nélkül
+new_project = Új projekt
+new_project_hint = Üres projekt kezdése
+open_project = Projekt megnyitása
+open_project_hint = Mentett projekt folytatása, amelyben minden módosítás szerkeszthető marad
+save_project = Projekt mentése
+save_project_hint = A dokumentumok és módosítások mentése, hogy máskor folytathassa
+save_project_as = Projekt mentése másként
+project_type = Free PDF Editor-projekt
+new_document = Új dokumentum
+unsaved = Nem mentett módosítások vannak
+unsaved_question = Mentse a projektet, hogy máskor is szerkeszthesse.
+save_and_continue = Mentés és folytatás
+discard = Módosítások elvetése
+
+# Editor: source documents
+sources = Forrásdokumentumok
+sources_hint = Az oldalak innen származnak. Az eredetik soha nem változnak.
+source_pages = Oldalak: {count}, használatban: {used}
+add_all = Összes hozzáadása
+add_hint = Hozzáadás a végleges dokumentum végéhez
+add_page = Hozzáadás: {page}
+page_of_file = {name}, {number}. oldal
+page_in_use = {number}, használatban
+drag_hint = Húzza a végleges dokumentumba
+remove_source = Eltávolítás a projektből
+source_in_use = Előbb távolítsa el az oldalait a végleges dokumentumból
+no_preview = Nincs előnézet
+
+# Editor: final document
+final_document = Végleges dokumentum
+final_pages = Oldalak: {count}, kijelölve: {selected}
+view_grid = Miniatűrök
+view_column = Dokumentum
+empty_final = Adjon hozzá oldalakat a forrásdokumentumokból, vagy húzza ide őket
+move_back = Mozgatás hátra
+move_forward = Mozgatás előre
+rotate = Forgatás
+rotate_hint = Forgatás jobbra
+remove = Eltávolítás
+remove_hint = Eltávolítás a végleges dokumentumból
+export_pdf = PDF exportálása
+export_pdf_hint = A végleges PDF létrehozása ezekkel az oldalakkal
+export_selected = Kijelölés exportálása
+export_selected_hint = Külön PDF létrehozása csak a kijelölt oldalakkal
+split = Oldalak szétválasztása
+split_hint = Oldalanként egy PDF létrehozása: a kijelöltekből vagy az összesből
+
+# Editor: results
+project_saved = Projekt mentve: {path}
+pdf_created = PDF létrehozva: {path}
+pdfs_created = Létrehozott PDF-ek: {count}, itt: {path}
+split_stopped = Létrehozott PDF-ek: {count}/{total}. Hiba ennél: „{name}”. {error}
+cannot_save = Nem sikerült menteni: „{name}”. {error}
+is_original = Válasszon másik nevet: az a fájl az egyik eredeti, és azok soha nem módosulnak.
+not_editable = A(z) „{name}” olvasható, de sérült, ezért nem szerkeszthető.
+invalid_project = A(z) „{name}” nem projekt, vagy sérült.
+newer_project = A(z) „{name}” az alkalmazás újabb verziójával készült.
+damaged_page = az egyik oldal sérült
+
+# Suggested names for new files
+file_document = dokumentum
+file_project = projekt
+file_edited = szerkesztett
+file_pages = oldalak
+file_page = {number}. oldal

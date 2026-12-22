@@ -25,6 +25,7 @@ struct Test(Harness<'static, Option<Editor>>);
 
 impl Test {
     fn new(files: &[&str]) -> Self {
+        language::force("es");
         let files: Vec<PathBuf> = files.iter().map(|name| sample(name)).collect();
         Self(Harness::builder().with_size([1200.0, 700.0]).build_ui_state(
             move |ui, editor: &mut Option<Editor>| {
@@ -109,12 +110,12 @@ fn names(folder: &Path) -> Vec<String> {
 fn attaches_files_and_merges_them() {
     let folder = folder("merge");
     let mut test = Test::new(&[FIRST, FIRST]);
-    test.wait_for("3 páginas, 0 en el documento final");
-    test.wait_for("3 páginas, 0 seleccionadas");
+    test.wait_for("Páginas: 3, en uso: 0");
+    test.wait_for("Páginas: 3, seleccionadas: 0");
     let sources = test.0.get_all_by_label("Añadir todas").count();
     assert_eq!(sources, 2);
     test.0.get_all_by_label("Añadir todas").last().unwrap().click();
-    test.wait_for("6 páginas, 3 seleccionadas");
+    test.wait_for("Páginas: 6, seleccionadas: 3");
     let path = folder.join("unido.pdf");
     test.editor().export(path.clone());
     test.wait_for("PDF creado:");
@@ -126,13 +127,13 @@ fn attaches_files_and_merges_them() {
 fn reorders_removes_and_saves_the_selection() {
     let folder = folder("edit");
     let mut test = Test::new(&[FIRST]);
-    test.wait_for("3 páginas, 0 seleccionadas");
+    test.wait_for("Páginas: 3, seleccionadas: 0");
     test.click("three-pages.pdf, página 3");
     test.click("Mover antes");
     test.click("Mover antes");
     test.click("three-pages.pdf, página 2");
     test.click("Quitar");
-    test.wait_for("2 páginas, 0 seleccionadas");
+    test.wait_for("Páginas: 2, seleccionadas: 0");
     let all = folder.join("todo.pdf");
     test.editor().export(all.clone());
     test.wait_for("PDF creado:");
@@ -149,7 +150,7 @@ fn reorders_removes_and_saves_the_selection() {
 fn drags_pages_to_another_place() {
     let folder = folder("drag");
     let mut test = Test::new(&[FIRST]);
-    test.wait_for("3 páginas, 0 seleccionadas");
+    test.wait_for("Páginas: 3, seleccionadas: 0");
     let start = test.0.get_by_label("three-pages.pdf, página 1").rect().center();
     let end = test.0.get_by_label("three-pages.pdf, página 3").rect().center();
     test.0.drag_at(start);
@@ -169,12 +170,12 @@ fn splits_the_selection_without_replacing_files() {
     let folder = folder("split");
     fs::write(folder.join("three-pages - página 1.pdf"), "otro archivo").unwrap();
     let mut test = Test::new(&[FIRST]);
-    test.wait_for("3 páginas, 0 seleccionadas");
+    test.wait_for("Páginas: 3, seleccionadas: 0");
     test.click("three-pages.pdf, página 1");
     test.click_with(Modifiers::COMMAND, "three-pages.pdf, página 3");
-    test.wait_for("3 páginas, 2 seleccionadas");
+    test.wait_for("Páginas: 3, seleccionadas: 2");
     test.editor().split(folder.clone());
-    test.wait_for("Creados 2 PDF");
+    test.wait_for("PDF creados: 2");
     assert_eq!(
         names(&folder),
         [
@@ -193,9 +194,9 @@ fn never_changes_an_original() {
     let copy = folder.join("original.pdf");
     fs::copy(sample(FIRST), &copy).unwrap();
     let mut test = Test::new(&[]);
-    test.wait_for("0 páginas");
+    test.wait_for("Páginas: 0");
     test.editor().open(copy.clone());
-    test.wait_for("3 páginas");
+    test.wait_for("Páginas: 3");
     test.click("Seleccionar todo");
     test.click("Girar");
     test.editor().export(copy.clone());
@@ -210,7 +211,7 @@ fn asks_for_passwords_and_goes_on_after_errors() {
     test.wait_for("three-pages.pdf");
     test.type_password("secreto");
     test.wait_for("password-secreto.pdf");
-    test.wait_for("0 páginas, 0 seleccionadas");
+    test.wait_for("Páginas: 0, seleccionadas: 0");
     test.wait_for("No se pudo leer «no-existe.pdf»");
 }
 
@@ -219,10 +220,10 @@ fn adds_single_pages_with_the_button_and_by_dragging() {
     let folder = folder("pages");
     let mut test = Test::new(&[]);
     test.editor().attach(sample(FIRST));
-    test.wait_for("3 páginas, 0 en el documento final");
-    test.wait_for("0 páginas, 0 seleccionadas");
+    test.wait_for("Páginas: 3, en uso: 0");
+    test.wait_for("Páginas: 0, seleccionadas: 0");
     test.click("Añadir three-pages.pdf, página 3");
-    test.wait_for("1 páginas, 1 seleccionadas");
+    test.wait_for("Páginas: 1, seleccionadas: 1");
 
     // The button is at the bottom right of its page, so the page itself is above it.
     let button = test.0.get_by_label("Añadir three-pages.pdf, página 1").rect().center();
@@ -234,7 +235,7 @@ fn adds_single_pages_with_the_button_and_by_dragging() {
     test.0.hover_at(first.left_center() + vec2(30.0, 0.0));
     test.0.run_steps(2);
     test.0.drop_at(first.left_center() + vec2(30.0, 0.0));
-    test.wait_for("2 páginas, 1 seleccionadas");
+    test.wait_for("Páginas: 2, seleccionadas: 1");
 
     let path = folder.join("dos.pdf");
     test.editor().export(path.clone());
@@ -245,14 +246,14 @@ fn adds_single_pages_with_the_button_and_by_dragging() {
 #[test]
 fn detaches_only_documents_without_pages_in_use() {
     let mut test = Test::new(&[FIRST]);
-    test.wait_for("3 páginas, 3 en el documento final");
+    test.wait_for("Páginas: 3, en uso: 3");
     test.click("Quitar del proyecto");
-    test.wait_for("3 páginas, 3 en el documento final");
+    test.wait_for("Páginas: 3, en uso: 3");
     test.click("Seleccionar todo");
     test.click("Quitar");
     test.click("Quitar del proyecto");
-    test.wait_for("0 páginas, 0 seleccionadas");
-    test.wait_for_no("en el documento final");
+    test.wait_for("Páginas: 0, seleccionadas: 0");
+    test.wait_for_no("en uso:");
 }
 
 #[test]
@@ -263,11 +264,11 @@ fn projects_keep_the_work_editable_without_the_originals() {
     fs::copy(sample("password-secreto.pdf"), &protected).unwrap();
     let mut test = Test::new(&[]);
     test.editor().open(first.clone());
-    test.wait_for("3 páginas, 0 seleccionadas");
+    test.wait_for("Páginas: 3, seleccionadas: 0");
     test.editor().attach(protected.clone());
     test.wait_for("PDF protegido");
     test.type_password("secreto");
-    test.wait_for("0 en el documento final");
+    test.wait_for("en uso: 0");
     test.click("Añadir dos.pdf, página 2");
     test.click("Mover antes");
     test.click("uno.pdf, página 1");
@@ -285,7 +286,7 @@ fn projects_keep_the_work_editable_without_the_originals() {
     test.type_password("nada");
     test.wait_for("La contraseña no es correcta");
     test.type_password("secreto");
-    test.wait_for("3 páginas, 0 seleccionadas");
+    test.wait_for("Páginas: 3, seleccionadas: 0");
     let path = folder.join("final.pdf");
     test.editor().export(path.clone());
     test.wait_for("PDF creado:");
@@ -296,13 +297,13 @@ fn projects_keep_the_work_editable_without_the_originals() {
 fn asks_before_losing_changes() {
     let folder = folder("leaving");
     let mut test = Test::new(&[FIRST]);
-    test.wait_for("3 páginas, 0 seleccionadas");
+    test.wait_for("Páginas: 3, seleccionadas: 0");
     test.click("three-pages.pdf, página 1");
     test.click("Quitar");
     test.editor().open(sample("chapters.pdf"));
     test.wait_for("Hay cambios sin guardar");
     test.click("Cancelar");
-    test.wait_for("2 páginas, 0 seleccionadas");
+    test.wait_for("Páginas: 2, seleccionadas: 0");
 
     // Once the final document is a file, there is nothing to lose.
     test.editor().export(folder.join("final.pdf"));
@@ -326,4 +327,89 @@ fn reports_files_that_are_not_projects() {
     let mut test = Test::new(&[]);
     test.editor().open(path);
     test.wait_for("no es un proyecto o está dañado");
+}
+
+#[test]
+fn starts_an_empty_project() {
+    let folder = folder("new");
+    let mut test = Test::new(&[FIRST]);
+    test.wait_for("Páginas: 3, seleccionadas: 0");
+    test.click("Seleccionar todo");
+    test.click("Girar");
+    test.click("Proyecto nuevo");
+    test.wait_for("Guardar y seguir");
+    test.click("Cancelar");
+    test.wait_for("Páginas: 3, seleccionadas: 3");
+    let project = folder.join("uno.fpdfproj");
+    test.editor().save_project(project.clone());
+    test.wait_for("Proyecto guardado:");
+    let saved = fs::read(&project).unwrap();
+
+    // Nothing is lost now, so there is no question.
+    test.click("Proyecto nuevo");
+    test.wait_for("Páginas: 0, seleccionadas: 0");
+    test.wait_for_no("en uso:");
+    test.editor().attach(sample("chapters.pdf"));
+    test.wait_for("Páginas: 3, en uso: 0");
+    test.wait_for("Páginas: 0, seleccionadas: 0");
+    assert!(fs::read(&project).unwrap() == saved);
+}
+
+#[test]
+fn reads_the_final_document_from_top_to_bottom() {
+    let mut test = Test::new(&[FIRST]);
+    test.wait_for("Páginas: 3, seleccionadas: 0");
+    test.click("Documento");
+    let number = |test: &Test| {
+        test.0.get_by_role_and_label(eframe::egui::Role::TextInput, "Página").value().unwrap()
+    };
+    assert_eq!(number(&test), "1");
+    // Each page is among the thumbnails at the side, and the first one also in the middle.
+    let first = "three-pages.pdf, página 1";
+    let widths = |test: &Test| -> Vec<f32> {
+        let mut widths: Vec<f32> =
+            test.0.get_all_by_label(first).map(|page| page.rect().width()).collect();
+        widths.sort_by(f32::total_cmp);
+        widths
+    };
+    let before = widths(&test);
+    assert_eq!(before.len(), 2);
+    test.click("-");
+    let after = widths(&test);
+    assert_eq!(after[0], before[0]);
+    assert!(after[1] < before[1]);
+
+    test.click("Última página");
+    test.0.run_steps(3);
+    assert_eq!(number(&test), "3");
+    let thumbnail = |test: &Test, label: &str| {
+        let pages = test.0.get_all_by_label(label).map(|page| page.rect());
+        pages.max_by(|a, b| a.left().total_cmp(&b.left())).unwrap().center()
+    };
+    let second = thumbnail(&test, "three-pages.pdf, página 2");
+    test.0.drag_at(second);
+    test.0.drop_at(second);
+    test.0.run_steps(4);
+    assert_eq!(number(&test), "2");
+    test.wait_for("Páginas: 3, seleccionadas: 1");
+
+    test.click("Quitar");
+    test.wait_for("Páginas: 2, seleccionadas: 0");
+    test.click("Seleccionar todo");
+    test.click("Quitar");
+    test.wait_for("Páginas: 0, seleccionadas: 0");
+    test.click("Mosaico");
+}
+
+#[test]
+fn typing_a_page_number_leaves_the_pages_alone() {
+    let mut test = Test::new(&[FIRST]);
+    test.wait_for("Páginas: 3, seleccionadas: 0");
+    test.click("Documento");
+    test.click("Seleccionar todo");
+    test.0.key_press_modifiers(Modifiers::COMMAND, Key::G);
+    test.0.run_steps(2);
+    test.0.key_press(Key::Delete);
+    test.0.run_steps(2);
+    test.wait_for("Páginas: 3, seleccionadas: 3");
 }

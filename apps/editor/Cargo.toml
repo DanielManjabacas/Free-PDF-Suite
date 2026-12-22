@@ -14,6 +14,7 @@ workspace = true
 assembler.workspace = true
 eframe.workspace = true
 engine.workspace = true
+language.workspace = true
 rfd.workspace = true
 serde.workspace = true
 serde_json.workspace = true

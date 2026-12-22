@@ -2,6 +2,7 @@ use std::collections::HashSet;
 
 use egui::{Button, Label, RichText, ScrollArea, Sense, Ui, vec2};
 use engine::{OutlineItem, Place};
+use language::{fill, texts};
 
 use crate::icons::{Icon, icon_button};
 
@@ -66,9 +67,9 @@ impl Outline {
                         let size = vec2(22.0, 18.0);
                         if has_inner {
                             let (icon, label) = if is_open {
-                                (Icon::Open, "Cerrar")
+                                (Icon::Open, &texts().collapse)
                             } else {
-                                (Icon::Closed, "Abrir")
+                                (Icon::Closed, &texts().expand)
                             };
                             let arrow = icon_button(ui, true, icon, label);
                             if arrow.clicked() && !self.open.remove(&index) {
@@ -78,7 +79,7 @@ impl Outline {
                             ui.allocate_exact_size(size, Sense::hover());
                         }
                         let title =
-                            if item.title.is_empty() { "(sin título)" } else { &item.title };
+                            if item.title.is_empty() { &texts().untitled } else { &item.title };
                         let mut text = RichText::new(title);
                         if current == Some(index) {
                             text = text.strong().background_color(ui.visuals().selection.bg_fill);
@@ -91,7 +92,10 @@ impl Outline {
                         if button.clicked() {
                             clicked = Some(place);
                         }
-                        button.on_hover_text(format!("{title}\nPágina {}", place.page + 1));
+                        button.on_hover_text(format!(
+                            "{title}\n{}",
+                            fill(&texts().page_number, &[("number", &(place.page + 1))])
+                        ));
                     });
                 });
             }

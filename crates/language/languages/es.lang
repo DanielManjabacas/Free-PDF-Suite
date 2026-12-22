@@ -1,0 +1,119 @@
+# The texts of the apps, one per line. Words in braces, such as {name}, are replaced by the apps and
+# must stay as they are. To make a language pack, see "Languages" in the README.
+
+language = Español
+
+# Names of keys on the keyboard
+ctrl = Ctrl
+delete = Supr
+
+# Both apps
+open = Abrir
+open_hint = Abrir un PDF
+drop_here = Abre un PDF o arrástralo aquí
+accept = Aceptar
+cancel = Cancelar
+select_all = Seleccionar todo
+page = Página
+page_number = Página {number}
+protected_pdf = PDF protegido
+password_question = Escribe la contraseña para abrirlo:
+password_wrong = La contraseña no es correcta.
+cannot_read = No se pudo leer «{name}»: {error}
+unsupported_encryption = «{name}» usa un tipo de cifrado que todavía no se puede abrir.
+invalid_pdf = «{name}» no es un PDF válido o está dañado.
+
+# Reader
+first_page = Primera página
+previous_page = Página anterior
+next_page = Página siguiente
+last_page = Última página
+go_to_page_hint = Escribe un número y pulsa Intro para ir a esa página
+outline = Índice
+outline_hint = Mostrar u ocultar los capítulos
+no_outline = Este PDF no tiene índice
+untitled = (sin título)
+expand = Desplegar
+collapse = Plegar
+zoom_in = Acercar
+zoom_out = Alejar
+actual_size = Tamaño real
+fit_width = Ajustar al ancho
+search = Buscar
+previous = Anterior
+next = Siguiente
+searching = Buscando...
+no_results = Sin resultados
+copy = Copiar
+page_failed = No se pudo mostrar esta página
+
+# Editor: files and projects
+open_pdf = Abrir PDF
+open_pdf_hint = Empezar un documento nuevo a partir de un PDF
+attach_pdf = Adjuntar PDF
+attach_pdf_hint = Añadir documentos a este proyecto, sin cerrar nada
+new_project = Proyecto nuevo
+new_project_hint = Empezar un proyecto vacío
+open_project = Abrir proyecto
+open_project_hint = Seguir con un proyecto guardado, con todos sus cambios editables
+save_project = Guardar proyecto
+save_project_hint = Guardar los documentos y los cambios para seguir otro día
+save_project_as = Guardar proyecto como
+project_type = Proyecto de Free PDF Editor
+new_document = Documento nuevo
+unsaved = Hay cambios sin guardar
+unsaved_question = Guarda el proyecto para seguir editándolo otro día.
+save_and_continue = Guardar y seguir
+discard = Descartar los cambios
+
+# Editor: source documents
+sources = Documentos de origen
+sources_hint = De aquí salen las páginas. Los originales nunca cambian.
+source_pages = Páginas: {count}, en uso: {used}
+add_all = Añadir todas
+add_hint = Añadir al final del documento final
+add_page = Añadir {page}
+page_of_file = {name}, página {number}
+page_in_use = {number}, en uso
+drag_hint = Arrástrala al documento final
+remove_source = Quitar del proyecto
+source_in_use = Antes, quita sus páginas del documento final
+no_preview = Sin vista previa
+
+# Editor: final document
+final_document = Documento final
+final_pages = Páginas: {count}, seleccionadas: {selected}
+view_grid = Mosaico
+view_column = Documento
+empty_final = Añade páginas desde los documentos de origen, o arrástralas aquí
+move_back = Mover antes
+move_forward = Mover después
+rotate = Girar
+rotate_hint = Girar a la derecha
+remove = Quitar
+remove_hint = Quitar del documento final
+export_pdf = Exportar PDF
+export_pdf_hint = Crear el PDF final con todas estas páginas
+export_selected = Exportar selección
+export_selected_hint = Crear un PDF aparte solo con las páginas seleccionadas
+split = Separar páginas
+split_hint = Crear un PDF por página: de las seleccionadas, o de todas
+
+# Editor: results
+project_saved = Proyecto guardado: {path}
+pdf_created = PDF creado: {path}
+pdfs_created = PDF creados: {count}, en {path}
+split_stopped = PDF creados: {count} de {total}. Falló «{name}»: {error}
+cannot_save = No se pudo guardar «{name}»: {error}
+is_original = Elige otro nombre: ese archivo es uno de los originales, que nunca se modifican.
+not_editable = «{name}» se puede leer, pero está dañado y no se puede editar.
+invalid_project = «{name}» no es un proyecto o está dañado.
+newer_project = «{name}» se hizo con una versión más nueva de esta aplicación.
+damaged_page = una de las páginas está dañada
+
+# Suggested names for new files
+file_document = documento
+file_project = proyecto
+file_edited = editado
+file_pages = páginas
+file_page = página {number}

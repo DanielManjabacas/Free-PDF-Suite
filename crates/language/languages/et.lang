@@ -1,0 +1,119 @@
+# The texts of the apps, one per line. Words in braces, such as {name}, are replaced by the apps and
+# must stay as they are. To make a language pack, see "Languages" in the README.
+
+language = Eesti
+
+# Names of keys on the keyboard
+ctrl = Ctrl
+delete = Del
+
+# Both apps
+open = Ava
+open_hint = Ava PDF
+drop_here = Ava PDF või lohista see siia
+accept = OK
+cancel = Loobu
+select_all = Vali kõik
+page = Lehekülg
+page_number = Lehekülg {number}
+protected_pdf = Kaitstud PDF
+password_question = Avamiseks sisesta parool:
+password_wrong = Parool ei ole õige.
+cannot_read = Faili „{name}“ ei saanud lugeda: {error}
+unsupported_encryption = Faili „{name}“ krüptimisviisi ei saa veel avada.
+invalid_pdf = „{name}“ ei ole korrektne PDF või on kahjustatud.
+
+# Reader
+first_page = Esimene lehekülg
+previous_page = Eelmine lehekülg
+next_page = Järgmine lehekülg
+last_page = Viimane lehekülg
+go_to_page_hint = Leheküljele liikumiseks sisesta number ja vajuta Enter
+outline = Sisukord
+outline_hint = Näita või peida peatükid
+no_outline = Sellel PDF-il pole sisukorda
+untitled = (pealkirjata)
+expand = Laienda
+collapse = Ahenda
+zoom_in = Suurenda
+zoom_out = Vähenda
+actual_size = Tegelik suurus
+fit_width = Mahuta laiusesse
+search = Otsi
+previous = Eelmine
+next = Järgmine
+searching = Otsimine...
+no_results = Tulemusi pole
+copy = Kopeeri
+page_failed = Seda lehekülge ei saanud näidata
+
+# Editor: files and projects
+open_pdf = Ava PDF
+open_pdf_hint = Alusta uut dokumenti PDF-i põhjal
+attach_pdf = Lisa PDF projekti
+attach_pdf_hint = Lisa sellesse projekti dokumente ilma midagi sulgemata
+new_project = Uus projekt
+new_project_hint = Alusta tühja projekti
+open_project = Ava projekt
+open_project_hint = Jätka salvestatud projektiga, mille kõiki muudatusi saab veel muuta
+save_project = Salvesta projekt
+save_project_hint = Salvesta dokumendid ja muudatused, et jätkata mõnel teisel päeval
+save_project_as = Salvesta projekt nimega
+project_type = Free PDF Editori projekt
+new_document = Uus dokument
+unsaved = Salvestamata muudatused
+unsaved_question = Salvesta projekt, et jätkata selle muutmist mõnel teisel päeval.
+save_and_continue = Salvesta ja jätka
+discard = Hülga muudatused
+
+# Editor: source documents
+sources = Lähtedokumendid
+sources_hint = Leheküljed tulevad siit. Originaalid ei muutu kunagi.
+source_pages = Lehekülgi: {count}, kasutusel: {used}
+add_all = Lisa kõik
+add_hint = Lisa lõppdokumendi lõppu
+add_page = Lisa {page}
+page_of_file = {name}, lehekülg {number}
+page_in_use = {number}, kasutusel
+drag_hint = Lohista see lõppdokumenti
+remove_source = Eemalda projektist
+source_in_use = Eemalda enne selle leheküljed lõppdokumendist
+no_preview = Eelvaade puudub
+
+# Editor: final document
+final_document = Lõppdokument
+final_pages = Lehekülgi: {count}, valitud: {selected}
+view_grid = Pisipildid
+view_column = Dokument
+empty_final = Lisa lehekülgi lähtedokumentidest või lohista need siia
+move_back = Liiguta ettepoole
+move_forward = Liiguta tahapoole
+rotate = Pööra
+rotate_hint = Pööra paremale
+remove = Eemalda
+remove_hint = Eemalda lõppdokumendist
+export_pdf = Ekspordi PDF
+export_pdf_hint = Loo kõigist nendest lehekülgedest lõplik PDF
+export_selected = Ekspordi valik
+export_selected_hint = Loo eraldi PDF ainult valitud lehekülgedest
+split = Eralda leheküljed
+split_hint = Loo iga lehekülje kohta üks PDF: valitutest või kõigist
+
+# Editor: results
+project_saved = Projekt salvestatud: {path}
+pdf_created = PDF loodud: {path}
+pdfs_created = Loodud PDF-e: {count}, asukoht: {path}
+split_stopped = Loodud PDF-e: {count}/{total}. „{name}“ ebaõnnestus: {error}
+cannot_save = Faili „{name}“ ei saanud salvestada: {error}
+is_original = Vali teine nimi: see fail on üks originaalidest, mida kunagi ei muudeta.
+not_editable = Faili „{name}“ saab lugeda, kuid see on kahjustatud ja seda ei saa muuta.
+invalid_project = „{name}“ ei ole projekt või on kahjustatud.
+newer_project = „{name}“ on tehtud selle rakenduse uuema versiooniga.
+damaged_page = üks lehekülgedest on kahjustatud
+
+# Suggested names for new files
+file_document = dokument
+file_project = projekt
+file_edited = muudetud
+file_pages = leheküljed
+file_page = lehekülg {number}

@@ -12,6 +12,7 @@ workspace = true
 
 [dependencies]
 eframe.workspace = true
+language.workspace = true
 rfd.workspace = true
 viewer.workspace = true
 

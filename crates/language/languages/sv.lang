@@ -1,0 +1,119 @@
+# The texts of the apps, one per line. Words in braces, such as {name}, are replaced by the apps and
+# must stay as they are. To make a language pack, see "Languages" in the README.
+
+language = Svenska
+
+# Names of keys on the keyboard
+ctrl = Ctrl
+delete = Del
+
+# Both apps
+open = Öppna
+open_hint = Öppna en PDF
+drop_here = Öppna en PDF eller dra den hit
+accept = OK
+cancel = Avbryt
+select_all = Markera allt
+page = Sida
+page_number = Sida {number}
+protected_pdf = Skyddad PDF
+password_question = Skriv lösenordet för att öppna den:
+password_wrong = Lösenordet är inte rätt.
+cannot_read = Det gick inte att läsa ”{name}”: {error}
+unsupported_encryption = ”{name}” använder en typ av kryptering som ännu inte går att öppna.
+invalid_pdf = ”{name}” är inte en giltig PDF eller är skadad.
+
+# Reader
+first_page = Första sidan
+previous_page = Föregående sida
+next_page = Nästa sida
+last_page = Sista sidan
+go_to_page_hint = Skriv ett nummer och tryck på Enter för att gå till den sidan
+outline = Innehåll
+outline_hint = Visa eller dölj kapitlen
+no_outline = Den här PDF:en har ingen innehållsförteckning
+untitled = (utan titel)
+expand = Expandera
+collapse = Komprimera
+zoom_in = Zooma in
+zoom_out = Zooma ut
+actual_size = Verklig storlek
+fit_width = Anpassa till bredden
+search = Sök
+previous = Föregående
+next = Nästa
+searching = Söker...
+no_results = Inga resultat
+copy = Kopiera
+page_failed = Det gick inte att visa den här sidan
+
+# Editor: files and projects
+open_pdf = Öppna PDF
+open_pdf_hint = Börja ett nytt dokument från en PDF
+attach_pdf = Bifoga PDF
+attach_pdf_hint = Lägg till dokument i det här projektet utan att stänga något
+new_project = Nytt projekt
+new_project_hint = Börja ett tomt projekt
+open_project = Öppna projekt
+open_project_hint = Fortsätt med ett sparat projekt där alla ändringar fortfarande går att redigera
+save_project = Spara projekt
+save_project_hint = Spara dokumenten och ändringarna för att fortsätta en annan dag
+save_project_as = Spara projekt som
+project_type = Free PDF Editor-projekt
+new_document = Nytt dokument
+unsaved = Det finns ändringar som inte är sparade
+unsaved_question = Spara projektet för att fortsätta redigera det en annan dag.
+save_and_continue = Spara och fortsätt
+discard = Kasta ändringarna
+
+# Editor: source documents
+sources = Källdokument
+sources_hint = Sidorna kommer härifrån. Originalen ändras aldrig.
+source_pages = Sidor: {count}, används: {used}
+add_all = Lägg till alla
+add_hint = Lägg till sist i slutdokumentet
+add_page = Lägg till {page}
+page_of_file = {name}, sida {number}
+page_in_use = {number}, används
+drag_hint = Dra den till slutdokumentet
+remove_source = Ta bort från projektet
+source_in_use = Ta först bort dess sidor från slutdokumentet
+no_preview = Ingen förhandsvisning
+
+# Editor: final document
+final_document = Slutdokument
+final_pages = Sidor: {count}, markerade: {selected}
+view_grid = Miniatyrer
+view_column = Dokument
+empty_final = Lägg till sidor från källdokumenten eller dra dem hit
+move_back = Flytta bakåt
+move_forward = Flytta framåt
+rotate = Rotera
+rotate_hint = Rotera åt höger
+remove = Ta bort
+remove_hint = Ta bort från slutdokumentet
+export_pdf = Exportera PDF
+export_pdf_hint = Skapa den färdiga PDF:en med alla dessa sidor
+export_selected = Exportera markering
+export_selected_hint = Skapa en separat PDF med bara de markerade sidorna
+split = Dela upp sidor
+split_hint = Skapa en PDF per sida: av de markerade sidorna eller av alla
+
+# Editor: results
+project_saved = Projektet sparat: {path}
+pdf_created = PDF skapad: {path}
+pdfs_created = Skapade PDF:er: {count}, i {path}
+split_stopped = Skapade PDF:er: {count} av {total}. ”{name}” misslyckades: {error}
+cannot_save = Det gick inte att spara ”{name}”: {error}
+is_original = Välj ett annat namn: den filen är ett av originalen, som aldrig ändras.
+not_editable = ”{name}” går att läsa men är skadad och kan inte redigeras.
+invalid_project = ”{name}” är inte ett projekt eller är skadat.
+newer_project = ”{name}” skapades med en nyare version av den här appen.
+damaged_page = en av sidorna är skadad
+
+# Suggested names for new files
+file_document = dokument
+file_project = projekt
+file_edited = redigerad
+file_pages = sidor
+file_page = sida {number}

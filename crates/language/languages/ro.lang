@@ -1,0 +1,119 @@
+# The texts of the apps, one per line. Words in braces, such as {name}, are replaced by the apps and
+# must stay as they are. To make a language pack, see "Languages" in the README.
+
+language = Română
+
+# Names of keys on the keyboard
+ctrl = Ctrl
+delete = Del
+
+# Both apps
+open = Deschide
+open_hint = Deschide un PDF
+drop_here = Deschide un PDF sau trage-l aici
+accept = OK
+cancel = Anulează
+select_all = Selectează tot
+page = Pagina
+page_number = Pagina {number}
+protected_pdf = PDF protejat
+password_question = Scrie parola pentru a-l deschide:
+password_wrong = Parola nu este corectă.
+cannot_read = „{name}” nu a putut fi citit: {error}
+unsupported_encryption = „{name}” folosește un tip de criptare care nu poate fi deschis încă.
+invalid_pdf = „{name}” nu este un PDF valid sau este deteriorat.
+
+# Reader
+first_page = Prima pagină
+previous_page = Pagina anterioară
+next_page = Pagina următoare
+last_page = Ultima pagină
+go_to_page_hint = Scrie un număr și apasă Enter pentru a merge la pagina respectivă
+outline = Cuprins
+outline_hint = Arată sau ascunde capitolele
+no_outline = Acest PDF nu are cuprins
+untitled = (fără titlu)
+expand = Extinde
+collapse = Restrânge
+zoom_in = Mărește
+zoom_out = Micșorează
+actual_size = Dimensiune reală
+fit_width = Potrivește la lățime
+search = Caută
+previous = Anteriorul
+next = Următorul
+searching = Se caută...
+no_results = Niciun rezultat
+copy = Copiază
+page_failed = Această pagină nu a putut fi afișată
+
+# Editor: files and projects
+open_pdf = Deschide PDF
+open_pdf_hint = Începe un document nou pornind de la un PDF
+attach_pdf = Atașează PDF
+attach_pdf_hint = Adaugă documente la acest proiect, fără a închide nimic
+new_project = Proiect nou
+new_project_hint = Începe un proiect gol
+open_project = Deschide proiect
+open_project_hint = Continuă un proiect salvat, cu toate modificările încă editabile
+save_project = Salvează proiectul
+save_project_hint = Salvează documentele și modificările pentru a continua în altă zi
+save_project_as = Salvează proiectul ca
+project_type = Proiect Free PDF Editor
+new_document = Document nou
+unsaved = Există modificări nesalvate
+unsaved_question = Salvează proiectul pentru a continua editarea în altă zi.
+save_and_continue = Salvează și continuă
+discard = Renunță la modificări
+
+# Editor: source documents
+sources = Documente sursă
+sources_hint = Paginile vin de aici. Originalele nu se schimbă niciodată.
+source_pages = Pagini: {count}, folosite: {used}
+add_all = Adaugă toate
+add_hint = Adaugă la sfârșitul documentului final
+add_page = Adaugă {page}
+page_of_file = {name}, pagina {number}
+page_in_use = {number}, folosită
+drag_hint = Trage-o în documentul final
+remove_source = Elimină din proiect
+source_in_use = Mai întâi elimină paginile sale din documentul final
+no_preview = Fără previzualizare
+
+# Editor: final document
+final_document = Document final
+final_pages = Pagini: {count}, selectate: {selected}
+view_grid = Miniaturi
+view_column = Document
+empty_final = Adaugă pagini din documentele sursă sau trage-le aici
+move_back = Mută înapoi
+move_forward = Mută înainte
+rotate = Rotește
+rotate_hint = Rotește la dreapta
+remove = Elimină
+remove_hint = Elimină din documentul final
+export_pdf = Exportă PDF
+export_pdf_hint = Creează PDF-ul final cu toate aceste pagini
+export_selected = Exportă selecția
+export_selected_hint = Creează un PDF separat doar cu paginile selectate
+split = Separă paginile
+split_hint = Creează câte un PDF pentru fiecare pagină: cele selectate sau toate
+
+# Editor: results
+project_saved = Proiect salvat: {path}
+pdf_created = PDF creat: {path}
+pdfs_created = PDF-uri create: {count}, în {path}
+split_stopped = PDF-uri create: {count} din {total}. Eroare la „{name}”: {error}
+cannot_save = „{name}” nu a putut fi salvat: {error}
+is_original = Alege alt nume: acel fișier este unul dintre originale, care nu se modifică niciodată.
+not_editable = „{name}” poate fi citit, dar este deteriorat și nu poate fi editat.
+invalid_project = „{name}” nu este un proiect sau este deteriorat.
+newer_project = „{name}” a fost creat cu o versiune mai nouă a acestei aplicații.
+damaged_page = una dintre pagini este deteriorată
+
+# Suggested names for new files
+file_document = document
+file_project = proiect
+file_edited = editat
+file_pages = pagini
+file_page = pagina {number}

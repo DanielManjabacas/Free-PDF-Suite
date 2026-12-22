@@ -1,0 +1,119 @@
+# The texts of the apps, one per line. Words in braces, such as {name}, are replaced by the apps and
+# must stay as they are. To make a language pack, see "Languages" in the README.
+
+language = Hrvatski
+
+# Names of keys on the keyboard
+ctrl = Ctrl
+delete = Del
+
+# Both apps
+open = Otvori
+open_hint = Otvori PDF
+drop_here = Otvorite PDF ili ga povucite ovamo
+accept = U redu
+cancel = Odustani
+select_all = Odaberi sve
+page = Stranica
+page_number = Stranica {number}
+protected_pdf = Zaštićeni PDF
+password_question = Upišite lozinku za otvaranje:
+password_wrong = Lozinka nije točna.
+cannot_read = Datoteku „{name}” nije moguće pročitati: {error}
+unsupported_encryption = Datoteka „{name}” koristi vrstu šifriranja koja se još ne može otvoriti.
+invalid_pdf = Datoteka „{name}” nije valjani PDF ili je oštećena.
+
+# Reader
+first_page = Prva stranica
+previous_page = Prethodna stranica
+next_page = Sljedeća stranica
+last_page = Posljednja stranica
+go_to_page_hint = Upišite broj i pritisnite Enter za prelazak na tu stranicu
+outline = Sadržaj
+outline_hint = Prikaži ili sakrij poglavlja
+no_outline = Ovaj PDF nema sadržaj
+untitled = (bez naslova)
+expand = Proširi
+collapse = Sažmi
+zoom_in = Povećaj
+zoom_out = Smanji
+actual_size = Stvarna veličina
+fit_width = Prilagodi širini
+search = Traži
+previous = Prethodni
+next = Sljedeći
+searching = Traženje...
+no_results = Nema rezultata
+copy = Kopiraj
+page_failed = Ovu stranicu nije moguće prikazati
+
+# Editor: files and projects
+open_pdf = Otvori PDF
+open_pdf_hint = Započni novi dokument iz PDF-a
+attach_pdf = Priloži PDF
+attach_pdf_hint = Dodaj dokumente u ovaj projekt bez zatvaranja ičega
+new_project = Novi projekt
+new_project_hint = Započni prazan projekt
+open_project = Otvori projekt
+open_project_hint = Nastavi spremljeni projekt u kojem se sve promjene još mogu uređivati
+save_project = Spremi projekt
+save_project_hint = Spremi dokumente i promjene za nastavak drugi dan
+save_project_as = Spremi projekt kao
+project_type = Projekt Free PDF Editor
+new_document = Novi dokument
+unsaved = Postoje nespremljene promjene
+unsaved_question = Spremite projekt kako biste ga nastavili uređivati drugi dan.
+save_and_continue = Spremi i nastavi
+discard = Odbaci promjene
+
+# Editor: source documents
+sources = Izvorni dokumenti
+sources_hint = Stranice dolaze odavde. Izvornici se nikad ne mijenjaju.
+source_pages = Stranice: {count}, u upotrebi: {used}
+add_all = Dodaj sve
+add_hint = Dodaj na kraj završnog dokumenta
+add_page = Dodaj: {page}
+page_of_file = {name}, stranica {number}
+page_in_use = {number}, u upotrebi
+drag_hint = Povucite je u završni dokument
+remove_source = Ukloni iz projekta
+source_in_use = Najprije uklonite njegove stranice iz završnog dokumenta
+no_preview = Nema pregleda
+
+# Editor: final document
+final_document = Završni dokument
+final_pages = Stranice: {count}, odabrane: {selected}
+view_grid = Minijature
+view_column = Dokument
+empty_final = Dodajte stranice iz izvornih dokumenata ili ih povucite ovamo
+move_back = Pomakni natrag
+move_forward = Pomakni naprijed
+rotate = Zakreni
+rotate_hint = Zakreni udesno
+remove = Ukloni
+remove_hint = Ukloni iz završnog dokumenta
+export_pdf = Izvezi PDF
+export_pdf_hint = Stvori završni PDF sa svim ovim stranicama
+export_selected = Izvezi odabir
+export_selected_hint = Stvori zaseban PDF samo s odabranim stranicama
+split = Razdvoji stranice
+split_hint = Stvori jedan PDF po stranici: od odabranih ili od svih
+
+# Editor: results
+project_saved = Projekt spremljen: {path}
+pdf_created = PDF stvoren: {path}
+pdfs_created = Stvoreni PDF-ovi: {count}, mjesto: {path}
+split_stopped = Stvoreni PDF-ovi: {count} od {total}. Pogreška kod „{name}”: {error}
+cannot_save = Datoteku „{name}” nije moguće spremiti: {error}
+is_original = Odaberite drugo ime: ta je datoteka jedan od izvornika, koji se nikad ne mijenjaju.
+not_editable = Datoteka „{name}” može se pročitati, ali je oštećena i ne može se uređivati.
+invalid_project = Datoteka „{name}” nije projekt ili je oštećena.
+newer_project = Datoteka „{name}” izrađena je u novijoj verziji ove aplikacije.
+damaged_page = jedna od stranica je oštećena
+
+# Suggested names for new files
+file_document = dokument
+file_project = projekt
+file_edited = uređeno
+file_pages = stranice
+file_page = stranica {number}

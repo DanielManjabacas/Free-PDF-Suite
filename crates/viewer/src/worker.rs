@@ -9,6 +9,7 @@ use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
 use engine::{Document, OpenError, OutlineItem, PageImage, PageSize, PageText, Rect};
+use language::{fill, texts};
 
 pub enum Command {
     Open {
@@ -139,8 +140,10 @@ fn run(commands: &Receiver<Command>, emit: impl Fn(Event)) {
 }
 
 fn load(path: PathBuf, password: &str) -> Result<(OpenDocument, Event), Event> {
-    let data = std::fs::read(&path)
-        .map_err(|error| Event::OpenFailed(format!("No se pudo leer el archivo: {error}")))?;
+    let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    let data = std::fs::read(&path).map_err(|error| {
+        Event::OpenFailed(fill(&texts().cannot_read, &[("name", &name), ("error", &error)]))
+    })?;
     // The engine reads untrusted files. A bug in it must not take the app down.
     let opened = catch_unwind(|| {
         engine::open(data, password).map(|document| {
@@ -163,13 +166,13 @@ fn load(path: PathBuf, password: &str) -> Result<(OpenDocument, Event), Event> {
             Ok((open, Event::Opened { path, sizes }))
         }
         Err(OpenError::Password) => {
-            Err(Event::PasswordNeeded { path, wrong: !password.is_empty() })
+            Err(Event::PasswordNeeded { wrong: !password.is_empty(), path })
         }
-        Err(OpenError::UnsupportedEncryption) => Err(Event::OpenFailed(
-            "Este PDF usa un tipo de cifrado que todavía no se puede abrir.".to_owned(),
-        )),
+        Err(OpenError::UnsupportedEncryption) => {
+            Err(Event::OpenFailed(fill(&texts().unsupported_encryption, &[("name", &name)])))
+        }
         Err(OpenError::Invalid) => {
-            Err(Event::OpenFailed("El archivo no es un PDF válido o está dañado.".to_owned()))
+            Err(Event::OpenFailed(fill(&texts().invalid_pdf, &[("name", &name)])))
         }
     }
 }

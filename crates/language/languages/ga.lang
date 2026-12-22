@@ -1,0 +1,119 @@
+# The texts of the apps, one per line. Words in braces, such as {name}, are replaced by the apps and
+# must stay as they are. To make a language pack, see "Languages" in the README.
+
+language = Gaeilge
+
+# Names of keys on the keyboard
+ctrl = Ctrl
+delete = Del
+
+# Both apps
+open = Oscail
+open_hint = Oscail PDF
+drop_here = Oscail PDF nó tarraing anseo é
+accept = OK
+cancel = Cealaigh
+select_all = Roghnaigh uile
+page = Leathanach
+page_number = Leathanach {number}
+protected_pdf = PDF faoi chosaint
+password_question = Clóscríobh an focal faire chun é a oscailt:
+password_wrong = Níl an focal faire ceart.
+cannot_read = Níorbh fhéidir “{name}” a léamh: {error}
+unsupported_encryption = Úsáideann “{name}” cineál criptithe nach féidir a oscailt fós.
+invalid_pdf = Ní PDF bailí é “{name}” nó tá sé damáistithe.
+
+# Reader
+first_page = An chéad leathanach
+previous_page = An leathanach roimhe seo
+next_page = An chéad leathanach eile
+last_page = An leathanach deiridh
+go_to_page_hint = Clóscríobh uimhir agus brúigh Enter chun dul go dtí an leathanach sin
+outline = Clár ábhair
+outline_hint = Taispeáin nó folaigh na caibidlí
+no_outline = Níl clár ábhair sa PDF seo
+untitled = (gan teideal)
+expand = Leathnaigh
+collapse = Laghdaigh
+zoom_in = Zúmáil isteach
+zoom_out = Zúmáil amach
+actual_size = Fíormhéid
+fit_width = Oiriúnaigh don leithead
+search = Cuardaigh
+previous = Roimhe seo
+next = Ar aghaidh
+searching = Ag cuardach...
+no_results = Gan torthaí
+copy = Cóipeáil
+page_failed = Níorbh fhéidir an leathanach seo a thaispeáint
+
+# Editor: files and projects
+open_pdf = Oscail PDF
+open_pdf_hint = Tosaigh doiciméad nua ó PDF
+attach_pdf = Ceangail PDF
+attach_pdf_hint = Cuir doiciméid leis an tionscadal seo gan aon rud a dhúnadh
+new_project = Tionscadal nua
+new_project_hint = Tosaigh tionscadal folamh
+open_project = Oscail tionscadal
+open_project_hint = Lean ar aghaidh le tionscadal sábháilte, agus na hathruithe go léir fós in-eagarthóireachta
+save_project = Sábháil an tionscadal
+save_project_hint = Sábháil na doiciméid agus na hathruithe chun leanúint ar aghaidh lá eile
+save_project_as = Sábháil an tionscadal mar
+project_type = Tionscadal Free PDF Editor
+new_document = Doiciméad nua
+unsaved = Tá athruithe gan sábháil ann
+unsaved_question = Sábháil an tionscadal chun leanúint ar aghaidh á chur in eagar lá eile.
+save_and_continue = Sábháil agus lean ar aghaidh
+discard = Cuileáil na hathruithe
+
+# Editor: source documents
+sources = Doiciméid fhoinseacha
+sources_hint = Tagann na leathanaigh as seo. Ní athraítear na bunchóipeanna riamh.
+source_pages = Leathanaigh: {count}, in úsáid: {used}
+add_all = Cuir gach ceann leis
+add_hint = Cuir ag deireadh an doiciméid chríochnaithigh
+add_page = Cuir leis: {page}
+page_of_file = {name}, leathanach {number}
+page_in_use = {number}, in úsáid
+drag_hint = Tarraing chuig an doiciméad críochnaitheach é
+remove_source = Bain den tionscadal
+source_in_use = Bain a leathanaigh den doiciméad críochnaitheach ar dtús
+no_preview = Gan réamhamharc
+
+# Editor: final document
+final_document = Doiciméad críochnaitheach
+final_pages = Leathanaigh: {count}, roghnaithe: {selected}
+view_grid = Mionsamhlacha
+view_column = Doiciméad
+empty_final = Cuir leathanaigh leis ó na doiciméid fhoinseacha, nó tarraing anseo iad
+move_back = Bog siar
+move_forward = Bog ar aghaidh
+rotate = Rothlaigh
+rotate_hint = Rothlaigh ar dheis
+remove = Bain
+remove_hint = Bain den doiciméad críochnaitheach
+export_pdf = Easpórtáil PDF
+export_pdf_hint = Cruthaigh an PDF críochnaitheach leis na leathanaigh seo go léir
+export_selected = Easpórtáil an roghnú
+export_selected_hint = Cruthaigh PDF ar leith leis na leathanaigh roghnaithe amháin
+split = Scar na leathanaigh
+split_hint = Cruthaigh PDF amháin in aghaidh an leathanaigh: díobh siúd atá roghnaithe, nó díobh go léir
+
+# Editor: results
+project_saved = Sábháladh an tionscadal: {path}
+pdf_created = Cruthaíodh PDF: {path}
+pdfs_created = PDFanna cruthaithe: {count}, in {path}
+split_stopped = PDFanna cruthaithe: {count} as {total}. Theip ar “{name}”: {error}
+cannot_save = Níorbh fhéidir “{name}” a shábháil: {error}
+is_original = Roghnaigh ainm eile: tá an comhad sin ar cheann de na bunchóipeanna, nach n-athraítear riamh.
+not_editable = Is féidir “{name}” a léamh, ach tá sé damáistithe agus ní féidir é a chur in eagar.
+invalid_project = Ní tionscadal é “{name}” nó tá sé damáistithe.
+newer_project = Rinneadh “{name}” le leagan níos nuaí den aip seo.
+damaged_page = tá ceann de na leathanaigh damáistithe
+
+# Suggested names for new files
+file_document = doiciméad
+file_project = tionscadal
+file_edited = curtha in eagar
+file_pages = leathanaigh
+file_page = leathanach {number}

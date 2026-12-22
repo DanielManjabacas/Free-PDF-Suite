@@ -1,0 +1,119 @@
+# The texts of the apps, one per line. Words in braces, such as {name}, are replaced by the apps and
+# must stay as they are. To make a language pack, see "Languages" in the README.
+
+language = Suomi
+
+# Names of keys on the keyboard
+ctrl = Ctrl
+delete = Del
+
+# Both apps
+open = Avaa
+open_hint = Avaa PDF
+drop_here = Avaa PDF tai vedä se tähän
+accept = OK
+cancel = Peruuta
+select_all = Valitse kaikki
+page = Sivu
+page_number = Sivu {number}
+protected_pdf = Suojattu PDF
+password_question = Avaa kirjoittamalla salasana:
+password_wrong = Salasana ei ole oikein.
+cannot_read = Tiedostoa ”{name}” ei voitu lukea: {error}
+unsupported_encryption = Tiedoston ”{name}” salaustapaa ei voi vielä avata.
+invalid_pdf = ”{name}” ei ole kelvollinen PDF tai se on vioittunut.
+
+# Reader
+first_page = Ensimmäinen sivu
+previous_page = Edellinen sivu
+next_page = Seuraava sivu
+last_page = Viimeinen sivu
+go_to_page_hint = Siirry sivulle kirjoittamalla sen numero ja painamalla Enter
+outline = Sisällys
+outline_hint = Näytä tai piilota luvut
+no_outline = Tässä PDF:ssä ei ole sisällysluetteloa
+untitled = (ei otsikkoa)
+expand = Laajenna
+collapse = Tiivistä
+zoom_in = Lähennä
+zoom_out = Loitonna
+actual_size = Todellinen koko
+fit_width = Sovita leveyteen
+search = Etsi
+previous = Edellinen
+next = Seuraava
+searching = Etsitään...
+no_results = Ei tuloksia
+copy = Kopioi
+page_failed = Tätä sivua ei voitu näyttää
+
+# Editor: files and projects
+open_pdf = Avaa PDF
+open_pdf_hint = Aloita uusi asiakirja PDF:n pohjalta
+attach_pdf = Liitä PDF
+attach_pdf_hint = Lisää asiakirjoja tähän projektiin sulkematta mitään
+new_project = Uusi projekti
+new_project_hint = Aloita tyhjä projekti
+open_project = Avaa projekti
+open_project_hint = Jatka tallennettua projektia, jonka kaikkia muutoksia voi yhä muokata
+save_project = Tallenna projekti
+save_project_hint = Tallenna asiakirjat ja muutokset, jotta voit jatkaa toisena päivänä
+save_project_as = Tallenna projekti nimellä
+project_type = Free PDF Editor -projekti
+new_document = Uusi asiakirja
+unsaved = Tallentamattomia muutoksia
+unsaved_question = Tallenna projekti, jotta voit jatkaa sen muokkaamista toisena päivänä.
+save_and_continue = Tallenna ja jatka
+discard = Hylkää muutokset
+
+# Editor: source documents
+sources = Lähdeasiakirjat
+sources_hint = Sivut tulevat täältä. Alkuperäiset eivät koskaan muutu.
+source_pages = Sivuja: {count}, käytössä: {used}
+add_all = Lisää kaikki
+add_hint = Lisää lopullisen asiakirjan loppuun
+add_page = Lisää {page}
+page_of_file = {name}, sivu {number}
+page_in_use = {number}, käytössä
+drag_hint = Vedä se lopulliseen asiakirjaan
+remove_source = Poista projektista
+source_in_use = Poista ensin sen sivut lopullisesta asiakirjasta
+no_preview = Ei esikatselua
+
+# Editor: final document
+final_document = Lopullinen asiakirja
+final_pages = Sivuja: {count}, valittuna: {selected}
+view_grid = Pienoiskuvat
+view_column = Asiakirja
+empty_final = Lisää sivuja lähdeasiakirjoista tai vedä ne tähän
+move_back = Siirrä taaksepäin
+move_forward = Siirrä eteenpäin
+rotate = Kierrä
+rotate_hint = Kierrä oikealle
+remove = Poista
+remove_hint = Poista lopullisesta asiakirjasta
+export_pdf = Vie PDF
+export_pdf_hint = Luo lopullinen PDF kaikista näistä sivuista
+export_selected = Vie valinta
+export_selected_hint = Luo erillinen PDF vain valituista sivuista
+split = Erota sivut
+split_hint = Luo yksi PDF sivua kohti: valituista sivuista tai kaikista
+
+# Editor: results
+project_saved = Projekti tallennettu: {path}
+pdf_created = PDF luotu: {path}
+pdfs_created = Luotuja PDF-tiedostoja: {count}, sijainti: {path}
+split_stopped = Luotuja PDF-tiedostoja: {count}/{total}. ”{name}” epäonnistui: {error}
+cannot_save = Tiedostoa ”{name}” ei voitu tallentaa: {error}
+is_original = Valitse toinen nimi: kyseinen tiedosto on yksi alkuperäisistä, joita ei koskaan muuteta.
+not_editable = ”{name}” voidaan lukea, mutta se on vioittunut eikä sitä voi muokata.
+invalid_project = ”{name}” ei ole projekti tai se on vioittunut.
+newer_project = ”{name}” on tehty tämän sovelluksen uudemmalla versiolla.
+damaged_page = yksi sivuista on vioittunut
+
+# Suggested names for new files
+file_document = asiakirja
+file_project = projekti
+file_edited = muokattu
+file_pages = sivut
+file_page = sivu {number}

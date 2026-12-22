@@ -1,0 +1,119 @@
+# The texts of the apps, one per line. Words in braces, such as {name}, are replaced by the apps and
+# must stay as they are. To make a language pack, see "Languages" in the README.
+
+language = Latviešu
+
+# Names of keys on the keyboard
+ctrl = Ctrl
+delete = Del
+
+# Both apps
+open = Atvērt
+open_hint = Atvērt PDF
+drop_here = Atveriet PDF vai ievelciet to šeit
+accept = Labi
+cancel = Atcelt
+select_all = Atlasīt visu
+page = Lapa
+page_number = {number}. lapa
+protected_pdf = Aizsargāts PDF
+password_question = Lai atvērtu, ievadiet paroli:
+password_wrong = Parole nav pareiza.
+cannot_read = Neizdevās nolasīt “{name}”: {error}
+unsupported_encryption = “{name}” izmanto šifrēšanas veidu, ko vēl nevar atvērt.
+invalid_pdf = “{name}” nav derīgs PDF vai ir bojāts.
+
+# Reader
+first_page = Pirmā lapa
+previous_page = Iepriekšējā lapa
+next_page = Nākamā lapa
+last_page = Pēdējā lapa
+go_to_page_hint = Ievadiet numuru un nospiediet Enter, lai pārietu uz šo lapu
+outline = Saturs
+outline_hint = Rādīt vai paslēpt nodaļas
+no_outline = Šim PDF nav satura rādītāja
+untitled = (bez nosaukuma)
+expand = Izvērst
+collapse = Sakļaut
+zoom_in = Tuvināt
+zoom_out = Tālināt
+actual_size = Faktiskais lielums
+fit_width = Pielāgot platumam
+search = Meklēt
+previous = Iepriekšējais
+next = Nākamais
+searching = Meklē...
+no_results = Nav rezultātu
+copy = Kopēt
+page_failed = Šo lapu neizdevās parādīt
+
+# Editor: files and projects
+open_pdf = Atvērt PDF
+open_pdf_hint = Sākt jaunu dokumentu no PDF
+attach_pdf = Pievienot PDF
+attach_pdf_hint = Pievienot dokumentus šim projektam, neko neaizverot
+new_project = Jauns projekts
+new_project_hint = Sākt tukšu projektu
+open_project = Atvērt projektu
+open_project_hint = Turpināt saglabātu projektu, kurā visas izmaiņas joprojām var rediģēt
+save_project = Saglabāt projektu
+save_project_hint = Saglabāt dokumentus un izmaiņas, lai turpinātu citā dienā
+save_project_as = Saglabāt projektu kā
+project_type = Free PDF Editor projekts
+new_document = Jauns dokuments
+unsaved = Ir nesaglabātas izmaiņas
+unsaved_question = Saglabājiet projektu, lai turpinātu to rediģēt citā dienā.
+save_and_continue = Saglabāt un turpināt
+discard = Atmest izmaiņas
+
+# Editor: source documents
+sources = Avota dokumenti
+sources_hint = Lapas nāk no šejienes. Oriģināli nekad nemainās.
+source_pages = Lapas: {count}, izmantotas: {used}
+add_all = Pievienot visas
+add_hint = Pievienot gala dokumenta beigās
+add_page = Pievienot: {page}
+page_of_file = {name}, {number}. lapa
+page_in_use = {number}, izmantota
+drag_hint = Ievelciet to gala dokumentā
+remove_source = Noņemt no projekta
+source_in_use = Vispirms noņemiet tā lapas no gala dokumenta
+no_preview = Nav priekšskatījuma
+
+# Editor: final document
+final_document = Gala dokuments
+final_pages = Lapas: {count}, atlasītas: {selected}
+view_grid = Sīktēli
+view_column = Dokuments
+empty_final = Pievienojiet lapas no avota dokumentiem vai ievelciet tās šeit
+move_back = Pārvietot atpakaļ
+move_forward = Pārvietot uz priekšu
+rotate = Pagriezt
+rotate_hint = Pagriezt pa labi
+remove = Noņemt
+remove_hint = Noņemt no gala dokumenta
+export_pdf = Eksportēt PDF
+export_pdf_hint = Izveidot gala PDF ar visām šīm lapām
+export_selected = Eksportēt atlasi
+export_selected_hint = Izveidot atsevišķu PDF tikai ar atlasītajām lapām
+split = Sadalīt lapas
+split_hint = Izveidot vienu PDF katrai lapai: no atlasītajām vai no visām
+
+# Editor: results
+project_saved = Projekts saglabāts: {path}
+pdf_created = PDF izveidots: {path}
+pdfs_created = Izveidoti PDF: {count}, mapē {path}
+split_stopped = Izveidoti PDF: {count} no {total}. “{name}” neizdevās: {error}
+cannot_save = Neizdevās saglabāt “{name}”: {error}
+is_original = Izvēlieties citu nosaukumu: šis fails ir viens no oriģināliem, kas nekad netiek mainīti.
+not_editable = “{name}” var nolasīt, bet tas ir bojāts un to nevar rediģēt.
+invalid_project = “{name}” nav projekts vai ir bojāts.
+newer_project = “{name}” ir izveidots ar jaunāku šīs lietotnes versiju.
+damaged_page = viena no lapām ir bojāta
+
+# Suggested names for new files
+file_document = dokuments
+file_project = projekts
+file_edited = rediģēts
+file_pages = lapas
+file_page = {number}. lapa

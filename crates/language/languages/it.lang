@@ -1,0 +1,119 @@
+# The texts of the apps, one per line. Words in braces, such as {name}, are replaced by the apps and
+# must stay as they are. To make a language pack, see "Languages" in the README.
+
+language = Italiano
+
+# Names of keys on the keyboard
+ctrl = Ctrl
+delete = Canc
+
+# Both apps
+open = Apri
+open_hint = Apri un PDF
+drop_here = Apri un PDF o trascinalo qui
+accept = OK
+cancel = Annulla
+select_all = Seleziona tutto
+page = Pagina
+page_number = Pagina {number}
+protected_pdf = PDF protetto
+password_question = Scrivi la password per aprirlo:
+password_wrong = La password non è corretta.
+cannot_read = Impossibile leggere «{name}»: {error}
+unsupported_encryption = «{name}» usa un tipo di cifratura che non si può ancora aprire.
+invalid_pdf = «{name}» non è un PDF valido o è danneggiato.
+
+# Reader
+first_page = Prima pagina
+previous_page = Pagina precedente
+next_page = Pagina successiva
+last_page = Ultima pagina
+go_to_page_hint = Scrivi un numero e premi Invio per andare a quella pagina
+outline = Indice
+outline_hint = Mostra o nascondi i capitoli
+no_outline = Questo PDF non ha un indice
+untitled = (senza titolo)
+expand = Espandi
+collapse = Comprimi
+zoom_in = Ingrandisci
+zoom_out = Riduci
+actual_size = Dimensioni reali
+fit_width = Adatta alla larghezza
+search = Cerca
+previous = Precedente
+next = Successivo
+searching = Ricerca in corso...
+no_results = Nessun risultato
+copy = Copia
+page_failed = Impossibile mostrare questa pagina
+
+# Editor: files and projects
+open_pdf = Apri PDF
+open_pdf_hint = Inizia un nuovo documento a partire da un PDF
+attach_pdf = Allega PDF
+attach_pdf_hint = Aggiungi documenti a questo progetto, senza chiudere nulla
+new_project = Nuovo progetto
+new_project_hint = Inizia un progetto vuoto
+open_project = Apri progetto
+open_project_hint = Riprendi un progetto salvato, con tutte le modifiche ancora modificabili
+save_project = Salva progetto
+save_project_hint = Salva i documenti e le modifiche per continuare un altro giorno
+save_project_as = Salva progetto con nome
+project_type = Progetto di Free PDF Editor
+new_document = Nuovo documento
+unsaved = Ci sono modifiche non salvate
+unsaved_question = Salva il progetto per continuare a modificarlo un altro giorno.
+save_and_continue = Salva e continua
+discard = Ignora le modifiche
+
+# Editor: source documents
+sources = Documenti di origine
+sources_hint = Le pagine vengono da qui. Gli originali non cambiano mai.
+source_pages = Pagine: {count}, in uso: {used}
+add_all = Aggiungi tutte
+add_hint = Aggiungi alla fine del documento finale
+add_page = Aggiungi {page}
+page_of_file = {name}, pagina {number}
+page_in_use = {number}, in uso
+drag_hint = Trascinala nel documento finale
+remove_source = Rimuovi dal progetto
+source_in_use = Prima rimuovi le sue pagine dal documento finale
+no_preview = Nessuna anteprima
+
+# Editor: final document
+final_document = Documento finale
+final_pages = Pagine: {count}, selezionate: {selected}
+view_grid = Miniature
+view_column = Documento
+empty_final = Aggiungi pagine dai documenti di origine o trascinale qui
+move_back = Sposta indietro
+move_forward = Sposta avanti
+rotate = Ruota
+rotate_hint = Ruota a destra
+remove = Rimuovi
+remove_hint = Rimuovi dal documento finale
+export_pdf = Esporta PDF
+export_pdf_hint = Crea il PDF finale con tutte queste pagine
+export_selected = Esporta selezione
+export_selected_hint = Crea un PDF a parte solo con le pagine selezionate
+split = Separa pagine
+split_hint = Crea un PDF per pagina: di quelle selezionate o di tutte
+
+# Editor: results
+project_saved = Progetto salvato: {path}
+pdf_created = PDF creato: {path}
+pdfs_created = PDF creati: {count}, in {path}
+split_stopped = PDF creati: {count} di {total}. Errore con «{name}»: {error}
+cannot_save = Impossibile salvare «{name}»: {error}
+is_original = Scegli un altro nome: quel file è uno degli originali, che non vengono mai modificati.
+not_editable = «{name}» si può leggere, ma è danneggiato e non si può modificare.
+invalid_project = «{name}» non è un progetto o è danneggiato.
+newer_project = «{name}» è stato creato con una versione più recente di questa applicazione.
+damaged_page = una delle pagine è danneggiata
+
+# Suggested names for new files
+file_document = documento
+file_project = progetto
+file_edited = modificato
+file_pages = pagine
+file_page = pagina {number}

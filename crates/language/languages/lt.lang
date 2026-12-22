@@ -1,0 +1,119 @@
+# The texts of the apps, one per line. Words in braces, such as {name}, are replaced by the apps and
+# must stay as they are. To make a language pack, see "Languages" in the README.
+
+language = Lietuvių
+
+# Names of keys on the keyboard
+ctrl = Vald
+delete = Del
+
+# Both apps
+open = Atidaryti
+open_hint = Atidaryti PDF
+drop_here = Atidarykite PDF arba nuvilkite jį čia
+accept = Gerai
+cancel = Atšaukti
+select_all = Pažymėti viską
+page = Puslapis
+page_number = {number} puslapis
+protected_pdf = Apsaugotas PDF
+password_question = Norėdami atidaryti, įveskite slaptažodį:
+password_wrong = Slaptažodis neteisingas.
+cannot_read = Nepavyko perskaityti „{name}“: {error}
+unsupported_encryption = „{name}“ naudoja šifravimo būdą, kurio dar negalima atidaryti.
+invalid_pdf = „{name}“ nėra tinkamas PDF arba yra sugadintas.
+
+# Reader
+first_page = Pirmas puslapis
+previous_page = Ankstesnis puslapis
+next_page = Kitas puslapis
+last_page = Paskutinis puslapis
+go_to_page_hint = Įveskite numerį ir paspauskite „Enter“, kad pereitumėte į tą puslapį
+outline = Turinys
+outline_hint = Rodyti arba slėpti skyrius
+no_outline = Šis PDF neturi turinio
+untitled = (be pavadinimo)
+expand = Išskleisti
+collapse = Suskleisti
+zoom_in = Didinti
+zoom_out = Mažinti
+actual_size = Tikrasis dydis
+fit_width = Pritaikyti pagal plotį
+search = Ieškoti
+previous = Ankstesnis
+next = Kitas
+searching = Ieškoma...
+no_results = Rezultatų nėra
+copy = Kopijuoti
+page_failed = Nepavyko parodyti šio puslapio
+
+# Editor: files and projects
+open_pdf = Atidaryti PDF
+open_pdf_hint = Pradėti naują dokumentą iš PDF
+attach_pdf = Pridėti PDF
+attach_pdf_hint = Pridėti dokumentų prie šio projekto nieko neuždarant
+new_project = Naujas projektas
+new_project_hint = Pradėti tuščią projektą
+open_project = Atidaryti projektą
+open_project_hint = Tęsti įrašytą projektą, kurio visus pakeitimus vis dar galima redaguoti
+save_project = Įrašyti projektą
+save_project_hint = Įrašyti dokumentus ir pakeitimus, kad galėtumėte tęsti kitą dieną
+save_project_as = Įrašyti projektą kaip
+project_type = „Free PDF Editor“ projektas
+new_document = Naujas dokumentas
+unsaved = Yra neįrašytų pakeitimų
+unsaved_question = Įrašykite projektą, kad galėtumėte jį toliau redaguoti kitą dieną.
+save_and_continue = Įrašyti ir tęsti
+discard = Atmesti pakeitimus
+
+# Editor: source documents
+sources = Šaltinio dokumentai
+sources_hint = Puslapiai imami iš čia. Originalai niekada nekeičiami.
+source_pages = Puslapių: {count}, naudojama: {used}
+add_all = Pridėti visus
+add_hint = Pridėti galutinio dokumento pabaigoje
+add_page = Pridėti: {page}
+page_of_file = {name}, {number} puslapis
+page_in_use = {number}, naudojamas
+drag_hint = Nuvilkite jį į galutinį dokumentą
+remove_source = Pašalinti iš projekto
+source_in_use = Pirmiausia pašalinkite jo puslapius iš galutinio dokumento
+no_preview = Peržiūros nėra
+
+# Editor: final document
+final_document = Galutinis dokumentas
+final_pages = Puslapių: {count}, pažymėta: {selected}
+view_grid = Miniatiūros
+view_column = Dokumentas
+empty_final = Pridėkite puslapių iš šaltinio dokumentų arba nuvilkite juos čia
+move_back = Perkelti atgal
+move_forward = Perkelti pirmyn
+rotate = Pasukti
+rotate_hint = Pasukti į dešinę
+remove = Pašalinti
+remove_hint = Pašalinti iš galutinio dokumento
+export_pdf = Eksportuoti PDF
+export_pdf_hint = Sukurti galutinį PDF iš visų šių puslapių
+export_selected = Eksportuoti pažymėtus
+export_selected_hint = Sukurti atskirą PDF tik iš pažymėtų puslapių
+split = Atskirti puslapius
+split_hint = Sukurti po vieną PDF kiekvienam puslapiui: iš pažymėtų arba iš visų
+
+# Editor: results
+project_saved = Projektas įrašytas: {path}
+pdf_created = PDF sukurtas: {path}
+pdfs_created = Sukurta PDF: {count}, vieta: {path}
+split_stopped = Sukurta PDF: {count} iš {total}. Nepavyko „{name}“: {error}
+cannot_save = Nepavyko įrašyti „{name}“: {error}
+is_original = Pasirinkite kitą pavadinimą: tas failas yra vienas iš originalų, kurie niekada nekeičiami.
+not_editable = „{name}“ galima perskaityti, bet jis sugadintas ir jo negalima redaguoti.
+invalid_project = „{name}“ nėra projektas arba yra sugadintas.
+newer_project = „{name}“ sukurtas naudojant naujesnę šios programos versiją.
+damaged_page = vienas iš puslapių sugadintas
+
+# Suggested names for new files
+file_document = dokumentas
+file_project = projektas
+file_edited = redaguotas
+file_pages = puslapiai
+file_page = {number} puslapis

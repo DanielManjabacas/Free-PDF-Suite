@@ -1,6 +1,8 @@
 //! The editor: makes a new PDF out of the pages of others, and keeps the work in project files.
 
+mod column;
 mod files;
+mod grid;
 mod pages;
 mod project;
 mod sources;
@@ -12,19 +14,21 @@ use std::sync::mpsc::{Receiver, Sender};
 
 use eframe::egui::{
     self, Align2, Button, Context, CursorIcon, FontId, Frame, Id, Key, KeyboardShortcut, Modifiers,
-    Pos2, Rect, ScrollArea, Sense, Stroke, Ui, Vec2, ViewportCommand, vec2,
+    Pos2, Rect, Stroke, Ui, Vec2, ViewportCommand, vec2,
 };
+use language::{fill, texts, with_ctrl};
 use viewer::icons::{Icon, icon_button};
 use viewer::{PasswordAnswer, PasswordPrompt, style};
 
+use column::Column;
 use files::{File, Files, PageId};
 use pages::Pages;
 use worker::{Command, Event, Load, THUMBNAIL_SIDE, Work};
 
-const CELL: Vec2 = vec2(THUMBNAIL_SIDE + 24.0, THUMBNAIL_SIDE + 44.0);
-/// How many rows of thumbnails to keep ready above and below the visible ones.
-const ROWS_AHEAD: usize = 2;
+/// The size of the thumbnails next to the column of pages.
+const NAVIGATOR_SIDE: f32 = 110.0;
 
+const NEW: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::N);
 const OPEN: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::O);
 const ATTACH: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::D);
 const SAVE: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::S);
@@ -50,12 +54,23 @@ pub struct Editor {
     leaving: Option<Leaving>,
     /// A page of a source on its way to the final document.
     carried: Option<PageId>,
-    /// A page to scroll to.
+    view: View,
+    column: Column,
+    /// A page to scroll to in the thumbnails.
     reveal: Option<usize>,
     /// How many files are being read or written.
     busy: usize,
     message: Option<Message>,
     title: String,
+}
+
+/// How to show the final document.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum View {
+    /// Thumbnails, to see and move many pages.
+    Grid,
+    /// One page below the other, as in the reader.
+    Column,
 }
 
 struct Protected {
@@ -73,6 +88,7 @@ struct Leaving {
 }
 
 enum Next {
+    New,
     Open(PathBuf),
     Close,
 }
@@ -84,6 +100,8 @@ enum Message {
 
 impl Editor {
     pub fn new(ctx: &Context) -> Self {
+        // Ctrl with + and - changes the size of the pages, not of the controls.
+        ctx.options_mut(|options| options.zoom_with_keyboard = false);
         let ctx = ctx.clone();
         let (commands, events) = worker::start(move || ctx.request_repaint());
         Self {
@@ -98,6 +116,8 @@ impl Editor {
             later: Vec::new(),
             leaving: None,
             carried: None,
+            view: View::Grid,
+            column: Column::default(),
             reveal: None,
             busy: 0,
             message: None,
@@ -111,6 +131,15 @@ impl Editor {
             self.leaving = Some(Leaving { next: Next::Open(path), saving: false });
         } else {
             self.open_now(path);
+        }
+    }
+
+    /// Starts again with nothing. Asks first if that would lose work.
+    pub fn new_project(&mut self) {
+        if self.needs_saving() {
+            self.leaving = Some(Leaving { next: Next::New, saving: false });
+        } else {
+            self.clear();
         }
     }
 
@@ -177,8 +206,8 @@ impl Editor {
             .inner;
         self.source_action(ui, action);
         egui::Panel::top("final").show(ui, |ui| self.final_controls(ui));
-        let background = Frame::new().fill(style::page_background(ui.visuals()));
-        egui::CentralPanel::default().frame(background).show(ui, |ui| self.grid(ui));
+        self.final_view(ui);
+        self.carried_page(ui);
 
         self.files.request(ui.ctx(), &self.commands);
         self.ask_password(ui.ctx());
@@ -196,6 +225,18 @@ impl Editor {
     /// Whether a question is open, so that keys are not for the pages behind it.
     fn asking(&self) -> bool {
         !self.prompts.is_empty() || self.leaving.is_some()
+    }
+
+    fn clear(&mut self) {
+        let old = std::mem::take(&mut self.files);
+        self.send(Command::Detach(old.list.into_keys().collect()));
+        self.pages = Pages::default();
+        self.column.go_to(0);
+        self.project = None;
+        self.opened = None;
+        self.saved = Work::default();
+        self.carried = None;
+        self.message = None;
     }
 
     fn open_now(&mut self, path: PathBuf) {
@@ -223,12 +264,10 @@ impl Editor {
             match event {
                 Event::Loaded { load, path, sources, pages } => {
                     if load != Load::Attach {
-                        let old = std::mem::take(&mut self.files);
-                        self.send(Command::Detach(old.list.into_keys().collect()));
+                        self.clear();
                         self.pages = Pages::new(pages);
                         self.opened = Some(file_name(&path));
                         self.project = (load == Load::Project).then_some(path);
-                        self.carried = None;
                     }
                     for source in sources {
                         let open = load == Load::Attach;
@@ -243,10 +282,12 @@ impl Editor {
                     let prompt = PasswordPrompt::new(name, wrong);
                     self.prompts.push_front(Protected { load, path, passwords, prompt });
                 }
-                Event::Drawn { page, image } => self.files.drawn(ctx, page, image),
+                Event::Drawn { drawing, image } => self.files.drawn(ctx, drawing, image),
                 Event::ProjectSaved { path, work } => {
-                    self.message =
-                        Some(Message::Done(format!("Proyecto guardado: {}", path.display())));
+                    self.message = Some(Message::Done(fill(
+                        &texts().project_saved,
+                        &[("path", &path.display())],
+                    )));
                     self.project = Some(path);
                     self.saved = work;
                     if let Some(leaving) = self.leaving.take_if(|leaving| leaving.saving) {
@@ -277,7 +318,7 @@ impl Editor {
         let title = format!(
             "{}{} - Free PDF Editor",
             if changed { "* " } else { "" },
-            name.as_deref().unwrap_or("Documento nuevo")
+            name.as_deref().unwrap_or(&texts().new_document)
         );
         if title != self.title {
             ctx.send_viewport_cmd(ViewportCommand::Title(title.clone()));
@@ -291,6 +332,7 @@ impl Editor {
 
     fn leave(&mut self, ctx: &Context, next: Next) {
         match next {
+            Next::New => self.clear(),
             Next::Open(path) => self.open_now(path),
             Next::Close => {
                 self.saved = self.work();
@@ -320,13 +362,13 @@ impl Editor {
         }
         let (mut save, mut discard, mut cancel) = (false, false, false);
         let modal = egui::Modal::new(Id::unique("leaving")).show(ctx, |ui| {
-            ui.heading("Hay cambios sin guardar");
-            ui.label("Guarda el proyecto para seguir editándolo otro día.");
+            ui.heading(&texts().unsaved);
+            ui.label(&texts().unsaved_question);
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                save = ui.button("Guardar y seguir").clicked();
-                discard = ui.button("Descartar los cambios").clicked();
-                cancel = ui.button("Cancelar").clicked();
+                save = ui.button(&texts().save_and_continue).clicked();
+                discard = ui.button(&texts().discard).clicked();
+                cancel = ui.button(&texts().cancel).clicked();
             });
         });
         if save {
@@ -350,8 +392,12 @@ impl Editor {
     fn choose_and_save_project(&mut self, elsewhere: bool) -> bool {
         let path = self.project.clone().filter(|_| !elsewhere).or_else(|| {
             rfd::FileDialog::new()
-                .add_filter("Proyecto de Free PDF Editor", &[project::EXTENSION])
-                .set_file_name(format!("{}.{}", self.stem("proyecto"), project::EXTENSION))
+                .add_filter(&texts().project_type, &[project::EXTENSION])
+                .set_file_name(format!(
+                    "{}.{}",
+                    self.stem(&texts().file_project),
+                    project::EXTENSION
+                ))
                 .save_file()
         });
         let chosen = path.is_some();
@@ -372,9 +418,8 @@ impl Editor {
             |ui: &Ui, shortcut| keys && ui.input_mut(|input| input.consume_shortcut(shortcut));
         let pdf = || rfd::FileDialog::new().add_filter("PDF", &["pdf"]);
 
-        let open = ui
-            .button("Abrir PDF")
-            .on_hover_text("Empezar un documento nuevo a partir de un PDF (Ctrl O)");
+        let open =
+            ui.button(&texts().open_pdf).on_hover_text(with_ctrl(&texts().open_pdf_hint, "O"));
         if (open.clicked() || pressed(ui, &OPEN))
             && let Some(path) = pdf().pick_file()
         {
@@ -384,26 +429,30 @@ impl Editor {
             self.choose_and_attach();
         }
         ui.separator();
-        let open_project = ui
-            .button("Abrir proyecto")
-            .on_hover_text("Seguir con un proyecto guardado, con todos sus cambios editables");
+        let any = !self.files.list.is_empty();
+        let new_project = ui
+            .add_enabled(any || self.project.is_some(), Button::new(&texts().new_project))
+            .on_hover_text(with_ctrl(&texts().new_project_hint, "N"));
+        if new_project.clicked() || pressed(ui, &NEW) {
+            self.new_project();
+        }
+        let open_project =
+            ui.button(&texts().open_project).on_hover_text(&texts().open_project_hint);
         if open_project.clicked()
             && let Some(path) = rfd::FileDialog::new()
-                .add_filter("Proyecto de Free PDF Editor", &[project::EXTENSION])
+                .add_filter(&texts().project_type, &[project::EXTENSION])
                 .pick_file()
         {
             self.open(path);
         }
-        let any = !self.files.list.is_empty();
         let save = ui
-            .add_enabled(any, Button::new("Guardar proyecto"))
-            .on_hover_text("Guardar los documentos y los cambios para seguir otro día (Ctrl S)");
+            .add_enabled(any, Button::new(&texts().save_project))
+            .on_hover_text(with_ctrl(&texts().save_project_hint, "S"));
         if save.clicked() || (any && pressed(ui, &SAVE)) {
             self.choose_and_save_project(false);
         }
-        let save_as = ui
-            .add_enabled(any && self.project.is_some(), Button::new("Guardar proyecto como"))
-            .on_hover_text("Guardar el proyecto en otro archivo");
+        let save_as =
+            ui.add_enabled(any && self.project.is_some(), Button::new(&texts().save_project_as));
         if save_as.clicked() {
             self.choose_and_save_project(true);
         }
@@ -431,16 +480,25 @@ impl Editor {
     fn insert(&mut self, index: usize, pages: &[PageId]) {
         self.pages.insert(index, pages);
         self.reveal = Some(index);
+        self.column.go_to(index);
     }
 
     fn final_controls(&mut self, ui: &mut Ui) {
-        let keys = !self.asking();
+        // Ctrl A and Delete are for the page number while the user types it.
+        let keys = !self.asking() && !ui.ctx().text_edit_focused();
         let count = self.pages.items().len();
         let selected = self.pages.selected().len();
         ui.add_space(4.0);
         ui.horizontal_wrapped(|ui| {
-            ui.heading("Documento final");
-            ui.label(format!("{count} páginas, {selected} seleccionadas"));
+            ui.heading(&texts().final_document);
+            ui.label(fill(&texts().final_pages, &[("count", &count), ("selected", &selected)]));
+            ui.separator();
+            ui.selectable_value(&mut self.view, View::Grid, &texts().view_grid);
+            ui.selectable_value(&mut self.view, View::Column, &texts().view_column);
+            if self.view == View::Column && count > 0 {
+                ui.separator();
+                self.column.zoom.show(ui);
+            }
         });
         ui.horizontal_wrapped(|ui| {
             self.page_controls(ui, keys, count > 0, selected > 0);
@@ -451,24 +509,26 @@ impl Editor {
     }
 
     fn page_controls(&mut self, ui: &mut Ui, keys: bool, any: bool, selected: bool) {
-        let select_all = ui.add_enabled(any, Button::new("Seleccionar todo"));
+        let select_all = ui.add_enabled(any, Button::new(&texts().select_all));
         let select_all_keys = keys && ui.input_mut(|input| input.consume_shortcut(&SELECT_ALL));
-        if select_all.on_hover_text("Ctrl A").clicked() || select_all_keys {
+        if select_all.on_hover_text(format!("{} A", texts().ctrl)).clicked() || select_all_keys {
             self.pages.select_all();
         }
-        if icon_button(ui, selected, Icon::Previous, "Mover antes").clicked() {
+        if icon_button(ui, selected, Icon::Previous, &texts().move_back).clicked() {
             self.pages.move_selected_back();
         }
-        if icon_button(ui, selected, Icon::Next, "Mover después").clicked() {
+        if icon_button(ui, selected, Icon::Next, &texts().move_forward).clicked() {
             self.pages.move_selected_forward();
         }
-        let turn = ui.add_enabled(selected, Button::new("Girar"));
-        if turn.on_hover_text("Girar a la derecha").clicked() {
+        let turn = ui.add_enabled(selected, Button::new(&texts().rotate));
+        if turn.on_hover_text(&texts().rotate_hint).clicked() {
             self.pages.turn_selected();
         }
-        let remove = ui.add_enabled(selected, Button::new("Quitar"));
+        let remove = ui.add_enabled(selected, Button::new(&texts().remove));
         let delete = keys && ui.input(|input| input.key_pressed(Key::Delete));
-        if remove.on_hover_text("Quitar del documento final (Supr)").clicked() || delete {
+        if remove.on_hover_text(format!("{} ({})", texts().remove_hint, texts().delete)).clicked()
+            || delete
+        {
             self.pages.remove_selected();
         }
     }
@@ -476,26 +536,27 @@ impl Editor {
     fn export_controls(&mut self, ui: &mut Ui, keys: bool, any: bool, selected: bool) {
         let dialog = || rfd::FileDialog::new().add_filter("PDF", &["pdf"]);
         let export = ui
-            .add_enabled(any, Button::new("Exportar PDF"))
-            .on_hover_text("Crear el PDF final con todas estas páginas (Ctrl E)");
+            .add_enabled(any, Button::new(&texts().export_pdf))
+            .on_hover_text(with_ctrl(&texts().export_pdf_hint, "E"));
         let export_keys = keys && any && ui.input_mut(|input| input.consume_shortcut(&EXPORT));
-        let name = |editor: &Self, end| format!("{} - {end}.pdf", editor.stem("documento"));
+        let name = |editor: &Self, end: &str| {
+            format!("{} - {end}.pdf", editor.stem(&texts().file_document))
+        };
         if (export.clicked() || export_keys)
-            && let Some(path) = dialog().set_file_name(name(self, "editado")).save_file()
+            && let Some(path) = dialog().set_file_name(name(self, &texts().file_edited)).save_file()
         {
             self.export(path);
         }
         let export_selected = ui
-            .add_enabled(selected, Button::new("Exportar selección"))
-            .on_hover_text("Crear un PDF aparte solo con las páginas seleccionadas");
+            .add_enabled(selected, Button::new(&texts().export_selected))
+            .on_hover_text(&texts().export_selected_hint);
         if export_selected.clicked()
-            && let Some(path) = dialog().set_file_name(name(self, "páginas")).save_file()
+            && let Some(path) = dialog().set_file_name(name(self, &texts().file_pages)).save_file()
         {
             self.export_selected(path);
         }
-        let split = ui
-            .add_enabled(any, Button::new("Separar páginas"))
-            .on_hover_text("Crear un PDF por página: de las seleccionadas, o de todas");
+        let split =
+            ui.add_enabled(any, Button::new(&texts().split)).on_hover_text(&texts().split_hint);
         if split.clicked()
             && let Some(folder) = rfd::FileDialog::new().pick_folder()
         {
@@ -511,135 +572,103 @@ impl Editor {
             match &self.message {
                 Some(Message::Done(text)) => ui.label(text),
                 Some(Message::Failed(text)) => ui.colored_label(ui.visuals().error_fg_color, text),
-                None if self.needs_saving() => ui.label("Hay cambios sin guardar"),
+                None if self.needs_saving() => ui.label(&texts().unsaved),
                 None => ui.label(""),
             };
         });
     }
 
-    fn grid(&mut self, ui: &mut Ui) {
+    /// The final document, in the way that the user chose.
+    fn final_view(&mut self, ui: &mut Ui) {
         let count = self.pages.items().len();
-        let place = ui.max_rect();
-        let bar = ui.spacing().scroll.allocated_width();
-        let columns = ((ui.available_width() - bar) / CELL.x).max(1.0) as usize;
-        let rows = count.div_ceil(columns);
-        let output = ScrollArea::vertical().auto_shrink(false).show_viewport(ui, |ui, viewport| {
-            let size = vec2(ui.available_width(), rows as f32 * CELL.y);
-            let (area, _) = ui.allocate_exact_size(size, Sense::hover());
-            let first = (viewport.top() / CELL.y).max(0.0) as usize;
-            let last = ((viewport.bottom() / CELL.y).ceil().max(0.0) as usize).min(rows);
-            let grid = Grid { origin: area.min, columns, count };
-            for index in first * columns..(last * columns).min(count) {
-                self.cell(ui, index, &grid);
+        let background = Frame::new().fill(style::page_background(ui.visuals()));
+        if self.view == View::Column && count > 0 {
+            let width = NAVIGATOR_SIDE + 24.0 + ui.spacing().scroll.allocated_width() + 4.0;
+            egui::Panel::right("navigator")
+                .resizable(false)
+                .exact_size(width)
+                .frame(background)
+                .show(ui, |ui| self.grid(ui, NAVIGATOR_SIDE, Some(self.column.current)));
+            // The thumbnails can only move pages, so there are still as many.
+            egui::Panel::bottom("pages").show(ui, |ui| {
+                if let Some(page) = self.column.bar.show(ui, self.column.current, count) {
+                    self.column.go_to(page);
+                }
+            });
+        }
+        egui::CentralPanel::default().frame(background).show(ui, |ui| {
+            // A page may have been dropped on the thumbnails, but none can have gone.
+            if self.view == View::Column && count > 0 {
+                self.column(ui);
+                return;
             }
-            if let Some(index) = self.reveal.take() {
-                ui.scroll_to_rect(grid.cell(index), None);
+            let place = ui.max_rect();
+            self.grid(ui, THUMBNAIL_SIDE, None);
+            if count == 0 {
+                let text = if self.files.list.is_empty() {
+                    &texts().drop_here
+                } else {
+                    &texts().empty_final
+                };
+                ui.painter().text(
+                    place.center(),
+                    Align2::CENTER_CENTER,
+                    text,
+                    FontId::proportional(18.0),
+                    style::page_caption(ui.visuals()),
+                );
             }
-            self.carry(ui, place, &grid);
-            first..last
         });
-        if count == 0 {
-            let text = if self.files.list.is_empty() {
-                "Abre un PDF o arrástralo aquí"
-            } else {
-                "Añade páginas desde los documentos de origen, o arrástralas aquí"
-            };
-            ui.painter().text(
-                place.center(),
-                Align2::CENTER_CENTER,
-                text,
-                FontId::proportional(18.0),
-                style::page_caption(ui.visuals()),
-            );
-        }
-
-        let rows = output.inner;
-        let near = rows.start.saturating_sub(ROWS_AHEAD) * columns
-            ..((rows.end + ROWS_AHEAD) * columns).min(self.pages.items().len());
-        // Removing pages can leave the rows of this frame past the end.
-        let near = near.start.min(near.end)..near.end;
-        for item in &self.pages.items()[near] {
-            self.files.want((item.choice.source, item.choice.page));
-        }
     }
 
-    fn cell(&mut self, ui: &mut Ui, index: usize, grid: &Grid) {
-        // A click on an earlier cell can't change how many pages there are, so the index is valid.
-        let item = self.pages.items()[index];
-        let rect = grid.cell(index);
-        let id = ui.scope_id().with(("page", index));
-        let response = ui.interact(rect.shrink(4.0), id, Sense::click_and_drag());
-        let page = (item.choice.source, item.choice.page);
-        let description = self.files.describe(page);
-        response.widget_info(|| {
-            egui::WidgetInfo::selected(egui::Role::CheckBox, true, item.selected, &description)
-        });
-
-        if item.selected {
-            ui.painter().rect_filled(rect.shrink(4.0), 4.0, ui.visuals().selection.bg_fill);
-        }
-        let square = Rect::from_center_size(
-            rect.center_top() + vec2(0.0, 12.0 + THUMBNAIL_SIDE / 2.0),
-            Vec2::splat(THUMBNAIL_SIDE),
-        );
-        self.files.paint(ui.painter(), page, item.choice.quarter_turns, square);
-        ui.painter().text(
-            rect.center_bottom() - vec2(0.0, 8.0),
-            Align2::CENTER_BOTTOM,
-            index + 1,
-            FontId::proportional(14.0),
-            style::page_caption(ui.visuals()),
-        );
-
-        if response.clicked() {
-            let modifiers = ui.input(|input| input.modifiers);
-            if modifiers.shift {
-                self.pages.select_to(index);
-            } else if modifiers.command {
-                self.pages.toggle(index);
-            } else {
-                self.pages.select_only(index);
-            }
-        }
-        if response.drag_started() && !item.selected {
+    /// Selects a page, or several with Ctrl and Shift.
+    fn click(&mut self, ui: &Ui, index: usize) {
+        let modifiers = ui.input(|input| input.modifiers);
+        if modifiers.shift {
+            self.pages.select_to(index);
+        } else if modifiers.command {
+            self.pages.toggle(index);
+        } else {
             self.pages.select_only(index);
         }
-        if let Some(pointer) = response.interact_pointer_pos()
-            && (response.dragged() || response.drag_stopped())
-        {
-            let target = grid.gap_at(pointer);
-            if response.drag_stopped() {
-                self.pages.move_selected(target);
-            } else {
-                show_target(ui, grid, target, pointer);
-            }
-        }
-        response.on_hover_text(description);
     }
 
-    /// Follows a page that is dragged from the sources, and puts it where it is dropped.
-    fn carry(&mut self, ui: &Ui, place: Rect, grid: &Grid) {
+    /// Shows where a page that is dragged from the sources would go, and puts it there when it is
+    /// dropped on this place.
+    fn carry(&mut self, ui: &Ui, place: Rect, places: &impl Places) {
         let Some(page) = self.carried else { return };
         let (pointer, down) =
             ui.input(|input| (input.pointer.latest_pos(), input.pointer.primary_down()));
-        let target = pointer
-            .filter(|pointer| place.contains(*pointer))
-            .map(|pointer| (grid.gap_at(pointer), pointer));
+        let Some(pointer) = pointer.filter(|pointer| place.contains(*pointer)) else { return };
+        let index = places.gap_at(pointer);
+        if down {
+            show_target(ui, places, index, pointer);
+        } else {
+            self.carried = None;
+            self.insert(index, &[page]);
+        }
+    }
+
+    /// Paints the dragged page at the pointer, until it is dropped anywhere.
+    fn carried_page(&mut self, ui: &Ui) {
+        let Some(page) = self.carried else { return };
+        let (pointer, down) =
+            ui.input(|input| (input.pointer.latest_pos(), input.pointer.primary_down()));
         if !down {
             self.carried = None;
-            if let Some((index, _)) = target {
-                self.insert(index, &[page]);
-            }
-            return;
-        }
-        if let Some((index, pointer)) = target {
-            show_target(ui, grid, index, pointer);
-        }
-        if let Some(pointer) = pointer {
+        } else if let Some(pointer) = pointer {
             let square = Rect::from_center_size(pointer, Vec2::splat(70.0));
             self.files.paint(&foreground(ui), page, 0, square);
         }
     }
+}
+
+/// Where pages are on the screen, to put others between them.
+trait Places {
+    /// The place between two pages that is nearest to a point, as the index of the second one.
+    fn gap_at(&self, point: Pos2) -> usize;
+    /// A line for a gap.
+    fn gap(&self, index: usize, pointer: Pos2) -> [Pos2; 2];
 }
 
 fn is_project(path: &Path) -> bool {
@@ -656,44 +685,12 @@ fn foreground(ui: &Ui) -> egui::Painter {
 }
 
 /// Marks where dragged pages would go, and scrolls near the edges.
-fn show_target(ui: &Ui, grid: &Grid, index: usize, pointer: Pos2) {
+fn show_target(ui: &Ui, places: &impl Places, index: usize, pointer: Pos2) {
     ui.ctx().set_cursor_icon(CursorIcon::Grabbing);
     ui.scroll_to_rect(Rect::from_center_size(pointer, vec2(1.0, 60.0)), None);
     let stroke = Stroke::new(3.0, style::page_caption(ui.visuals()));
-    foreground(ui).line_segment(grid.gap(index, pointer), stroke);
-}
-
-/// Where the cells are on the screen.
-struct Grid {
-    origin: Pos2,
-    columns: usize,
-    count: usize,
-}
-
-impl Grid {
-    fn cell(&self, index: usize) -> Rect {
-        let place = vec2((index % self.columns) as f32, (index / self.columns) as f32);
-        Rect::from_min_size(self.origin + place * CELL, CELL)
-    }
-
-    /// The place between two pages that is nearest to a point, as the index of the second one.
-    fn gap_at(&self, point: Pos2) -> usize {
-        let place = (point - self.origin) / CELL;
-        let row = place.y.max(0.0) as usize;
-        let column = (place.x.max(0.0).round() as usize).min(self.columns);
-        (row * self.columns + column).min(self.count)
-    }
-
-    /// A line for a gap. At the end of a row it can also be at the start of the next one, so this
-    /// takes the side where the pointer is.
-    fn gap(&self, index: usize, pointer: Pos2) -> [Pos2; 2] {
-        let after = index > 0 && (index == self.count || pointer.y < self.cell(index).top());
-        if after {
-            let cell = self.cell(index - 1);
-            [cell.right_top(), cell.right_bottom()]
-        } else {
-            let cell = self.cell(index);
-            [cell.left_top(), cell.left_bottom()]
-        }
-    }
+    // A gap out of view is marked at the edge that is nearest to it.
+    let view = ui.clip_rect().shrink(2.0);
+    let line = places.gap(index, pointer).map(|point| view.clamp(point));
+    foreground(ui).line_segment(line, stroke);
 }

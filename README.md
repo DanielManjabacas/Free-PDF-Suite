@@ -7,7 +7,7 @@ A free and open source PDF suite, written in Rust. It is made of two separate ap
 - **Reader** (`free-pdf-reader`): opens, shows and searches PDFs.
 - **Editor** (`free-pdf-editor`): merges and splits PDFs. Adding text, notes and hand-drawn or image signatures comes next.
 
-Windows comes first. The apps are in Spanish for now.
+Windows comes first. The apps use the language of Windows: see [Languages](#languages).
 
 ## Reader
 
@@ -35,6 +35,7 @@ Windows comes first. The apps are in Spanish for now.
 
 - **Open PDF** starts a new document from a PDF. **Attach PDF** adds another PDF to the ones you can take pages from, without closing anything.
 - The source documents are on the left and the final document is on the right. Add all the pages of a source, or drag single ones to their place.
+- See the final document as thumbnails, or from top to bottom as in the reader, with zoom, a page counter and a side bar to move through it.
 - Drag pages to reorder them. Turn them or leave them out.
 - Save your work as a project (`.fpdfproj`) and go on editing another day. A project has its own copy of the PDFs, so you can move it or send it alone. PDFs with a password stay protected inside it.
 - Export the final document as one PDF, export only the selected pages, or make a PDF of each page.
@@ -44,13 +45,28 @@ New files don't keep the bookmarks, the password or the validity of digital sign
 
 | Key | Action |
 | --- | --- |
+| Ctrl N | Start an empty project |
 | Ctrl O | Open a PDF |
 | Ctrl D | Attach PDFs |
 | Ctrl S | Save the project |
 | Ctrl E | Export the final document as a PDF |
+| Ctrl G | Type a page number to go to, in the document view |
+| Ctrl +, Ctrl -, Ctrl 0, Ctrl wheel | Zoom, in the document view |
 | Click, Ctrl click, Shift click | Select one page, several, or a range |
 | Ctrl A | Select all pages |
 | Delete | Leave out the selected pages |
+
+## Languages
+
+The apps come in the 24 official languages of the European Union, and choose the first of the languages of Windows that they have. If they have none of them, they use English. The translations were made with AI, so corrections are welcome.
+
+A language pack adds a language or changes texts, without building anything:
+
+1. Copy [en.lang](crates/language/languages/en.lang), or the language that is closest to yours.
+2. Name the copy with the code of your language, such as `ca.lang` or `pt-BR.lang`, and translate the text after each `=`. Lines that you leave out stay as they were.
+3. Put it in a folder called `languages`, next to the apps, and open them again.
+
+To try a language without changing Windows, set the environment variable `FREE_PDF_LANGUAGE` to its code before you start the app. The font of the apps has Latin, Greek and Cyrillic letters, so languages with other scripts can't be shown yet.
 
 ## Download
 
@@ -70,6 +86,7 @@ cargo test --workspace
 
 - `crates/engine`: opens, draws and searches PDFs. Only this crate knows the [hayro](https://github.com/LaurenzV/hayro) library, so that it can be replaced with our own code.
 - `crates/assembler`: builds new PDFs out of pages of others. Only this crate knows the [lopdf](https://github.com/J-F-Liu/lopdf) library.
+- `crates/language`: the texts of the apps in every language.
 - `crates/viewer`: the document view of the reader, and the password prompt that both apps share.
 - `apps/reader` and `apps/editor`: the apps.
 
@@ -90,7 +107,7 @@ Suite de PDF gratuita y de código abierto, escrita en Rust. Son dos aplicacione
 - **Lector** (`free-pdf-reader`): abre, muestra y busca en los PDF.
 - **Editor** (`free-pdf-editor`): une y separa PDF. Lo siguiente será añadir texto, notas y firmas dibujadas a mano o en imagen.
 
-Primero para Windows. Por ahora, las aplicaciones están en español.
+Primero para Windows. Las aplicaciones usan el idioma de Windows: mira [Idiomas](#idiomas).
 
 ## Lector
 
@@ -118,6 +135,7 @@ Primero para Windows. Por ahora, las aplicaciones están en español.
 
 - **Abrir PDF** empieza un documento nuevo a partir de un PDF. **Adjuntar PDF** añade otro PDF del que sacar páginas, sin cerrar nada.
 - A la izquierda están los documentos de origen y a la derecha el documento final. Añade todas las páginas de un origen o arrastra solo algunas a su sitio.
+- Mira el documento final en mosaico, o de arriba abajo como en el lector, con zoom, contador de páginas y una barra lateral para moverte por él.
 - Arrastra las páginas para ordenarlas. Gíralas o quítalas.
 - Guarda el trabajo como proyecto (`.fpdfproj`) y sigue editando otro día. El proyecto lleva su propia copia de los PDF, así que puedes moverlo o enviarlo solo. Los PDF con contraseña siguen protegidos dentro.
 - Exporta el documento final a un PDF, solo las páginas seleccionadas, o un PDF por página.
@@ -127,13 +145,28 @@ Los archivos nuevos no conservan los marcadores, la contraseña ni la validez de
 
 | Tecla | Acción |
 | --- | --- |
+| Ctrl N | Empezar un proyecto vacío |
 | Ctrl O | Abrir un PDF |
 | Ctrl D | Adjuntar PDF |
 | Ctrl S | Guardar el proyecto |
 | Ctrl E | Exportar el documento final a PDF |
+| Ctrl G | Escribir la página a la que ir, en la vista de documento |
+| Ctrl +, Ctrl -, Ctrl 0, Ctrl rueda | Zoom, en la vista de documento |
 | Clic, Ctrl clic, Mayús clic | Seleccionar una página, varias o un rango |
 | Ctrl A | Seleccionar todas las páginas |
 | Supr | Quitar las páginas seleccionadas |
+
+## Idiomas
+
+Las aplicaciones vienen en los 24 idiomas oficiales de la Unión Europea y eligen el primero de los idiomas de Windows que tengan. Si no tienen ninguno, usan el inglés. Las traducciones se hicieron con IA, así que las correcciones son bienvenidas.
+
+Un paquete de idioma añade un idioma o cambia textos, sin compilar nada:
+
+1. Copia [en.lang](crates/language/languages/en.lang) o el idioma más parecido al tuyo.
+2. Ponle a la copia el código de tu idioma, como `ca.lang` o `pt-BR.lang`, y traduce el texto que va después de cada `=`. Las líneas que quites se quedan como estaban.
+3. Ponla en una carpeta llamada `languages`, junto a las aplicaciones, y ábrelas de nuevo.
+
+Para probar un idioma sin cambiar Windows, pon su código en la variable de entorno `FREE_PDF_LANGUAGE` antes de abrir la aplicación. El tipo de letra tiene letras latinas, griegas y cirílicas, así que todavía no se pueden mostrar idiomas con otras escrituras.
 
 ## Descargar
 
@@ -153,6 +186,7 @@ cargo test --workspace
 
 - `crates/engine`: abre, dibuja y busca en los PDF. Solo él conoce la librería [hayro](https://github.com/LaurenzV/hayro), para poder sustituirla por código propio.
 - `crates/assembler`: crea PDF nuevos con páginas de otros. Solo él conoce la librería [lopdf](https://github.com/J-F-Liu/lopdf).
+- `crates/language`: los textos de las aplicaciones en cada idioma.
 - `crates/viewer`: la vista de documento del lector y la petición de contraseña que comparten las dos aplicaciones.
 - `apps/reader` y `apps/editor`: las aplicaciones.
 

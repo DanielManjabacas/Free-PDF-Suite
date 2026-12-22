@@ -1,4 +1,5 @@
 use egui::{Context, Key};
+use language::texts;
 
 /// Asks for the password of a protected PDF.
 pub struct PasswordPrompt {
@@ -23,9 +24,9 @@ impl PasswordPrompt {
     pub fn show(&mut self, ctx: &Context) -> Option<PasswordAnswer> {
         let (mut accepted, mut cancelled) = (false, false);
         let modal = egui::Modal::new(egui::Id::unique("password")).show(ctx, |ui| {
-            ui.heading("PDF protegido");
+            ui.heading(&texts().protected_pdf);
             ui.label(&self.name);
-            let label = ui.label("Escribe la contraseña para abrirlo:");
+            let label = ui.label(&texts().password_question);
             let input = ui
                 .add(egui::TextEdit::singleline(&mut self.input).password(true))
                 .labelled_by(label.id);
@@ -35,11 +36,11 @@ impl PasswordPrompt {
                 input.request_focus();
             }
             if self.wrong {
-                ui.colored_label(ui.visuals().error_fg_color, "La contraseña no es correcta.");
+                ui.colored_label(ui.visuals().error_fg_color, &texts().password_wrong);
             }
             ui.horizontal(|ui| {
-                accepted |= ui.button("Aceptar").clicked();
-                cancelled = ui.button("Cancelar").clicked();
+                accepted |= ui.button(&texts().accept).clicked();
+                cancelled = ui.button(&texts().cancel).clicked();
             });
         });
         if accepted {

@@ -2,6 +2,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use eframe::egui::{self, Key, KeyboardShortcut, Modifiers};
+use language::{texts, with_ctrl};
 use viewer::Viewer;
 
 const APP_NAME: &str = "Free PDF Reader";
@@ -43,7 +44,10 @@ impl eframe::App for Reader {
 
         egui::Panel::top("toolbar").show(ui, |ui| {
             ui.horizontal_wrapped(|ui| {
-                let clicked = ui.button("Abrir").on_hover_text("Abrir un PDF (Ctrl O)").clicked();
+                let clicked = ui
+                    .button(&texts().open)
+                    .on_hover_text(with_ctrl(&texts().open_hint, "O"))
+                    .clicked();
                 if clicked || ui.input_mut(|input| input.consume_shortcut(&OPEN)) {
                     let dialog = rfd::FileDialog::new().add_filter("PDF", &["pdf"]);
                     if let Some(path) = dialog.pick_file() {

@@ -1,0 +1,119 @@
+# The texts of the apps, one per line. Words in braces, such as {name}, are replaced by the apps and
+# must stay as they are. To make a language pack, see "Languages" in the README.
+
+language = English
+
+# Names of keys on the keyboard
+ctrl = Ctrl
+delete = Del
+
+# Both apps
+open = Open
+open_hint = Open a PDF
+drop_here = Open a PDF or drop it here
+accept = OK
+cancel = Cancel
+select_all = Select all
+page = Page
+page_number = Page {number}
+protected_pdf = Protected PDF
+password_question = Type the password to open it:
+password_wrong = The password is not correct.
+cannot_read = Could not read “{name}”: {error}
+unsupported_encryption = “{name}” uses a kind of encryption that can't be opened yet.
+invalid_pdf = “{name}” is not a valid PDF or is damaged.
+
+# Reader
+first_page = First page
+previous_page = Previous page
+next_page = Next page
+last_page = Last page
+go_to_page_hint = Type a number and press Enter to go to that page
+outline = Contents
+outline_hint = Show or hide the chapters
+no_outline = This PDF has no chapters
+untitled = (untitled)
+expand = Expand
+collapse = Collapse
+zoom_in = Zoom in
+zoom_out = Zoom out
+actual_size = Actual size
+fit_width = Fit width
+search = Search
+previous = Previous
+next = Next
+searching = Searching...
+no_results = No results
+copy = Copy
+page_failed = This page could not be shown
+
+# Editor: files and projects
+open_pdf = Open PDF
+open_pdf_hint = Start a new document from a PDF
+attach_pdf = Attach PDF
+attach_pdf_hint = Add documents to this project, without closing anything
+new_project = New project
+new_project_hint = Start an empty project
+open_project = Open project
+open_project_hint = Go on with a saved project, with all its changes still editable
+save_project = Save project
+save_project_hint = Save the documents and the changes to go on another day
+save_project_as = Save project as
+project_type = Free PDF Editor project
+new_document = New document
+unsaved = There are unsaved changes
+unsaved_question = Save the project to go on editing it another day.
+save_and_continue = Save and continue
+discard = Discard the changes
+
+# Editor: source documents
+sources = Source documents
+sources_hint = Pages come from here. The originals never change.
+source_pages = Pages: {count}, in use: {used}
+add_all = Add all
+add_hint = Add at the end of the final document
+add_page = Add {page}
+page_of_file = {name}, page {number}
+page_in_use = {number}, in use
+drag_hint = Drag it to the final document
+remove_source = Remove from project
+source_in_use = First remove its pages from the final document
+no_preview = No preview
+
+# Editor: final document
+final_document = Final document
+final_pages = Pages: {count}, selected: {selected}
+view_grid = Thumbnails
+view_column = Document
+empty_final = Add pages from the source documents, or drag them here
+move_back = Move back
+move_forward = Move forward
+rotate = Rotate
+rotate_hint = Rotate clockwise
+remove = Remove
+remove_hint = Remove from the final document
+export_pdf = Export PDF
+export_pdf_hint = Create the final PDF with all these pages
+export_selected = Export selection
+export_selected_hint = Create a separate PDF with only the selected pages
+split = Split pages
+split_hint = Create one PDF per page: of the selected pages, or of all of them
+
+# Editor: results
+project_saved = Project saved: {path}
+pdf_created = PDF created: {path}
+pdfs_created = PDFs created: {count}, in {path}
+split_stopped = PDFs created: {count} of {total}. “{name}” failed: {error}
+cannot_save = Could not save “{name}”: {error}
+is_original = Choose another name: that file is one of the originals, which are never changed.
+not_editable = “{name}” can be read, but it is damaged and can't be edited.
+invalid_project = “{name}” is not a project or is damaged.
+newer_project = “{name}” was made with a newer version of this app.
+damaged_page = one of the pages is damaged
+
+# Suggested names for new files
+file_document = document
+file_project = project
+file_edited = edited
+file_pages = pages
+file_page = page {number}
