@@ -19,6 +19,8 @@ jobs:
       - run: rustup toolchain install stable --profile minimal
       - run: cargo test --workspace --locked
       - run: cargo build --release --locked --package reader --package editor
-      - run: gh release create $env:GITHUB_REF_NAME target/release/free-pdf-reader.exe target/release/free-pdf-editor.exe --title $env:GITHUB_REF_NAME --generate-notes
+      - run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp installer\setup.iss'
+      - run: ./installer/test.ps1
+      - run: gh release create $env:GITHUB_REF_NAME target/installer/free-pdf-suite-setup.exe target/release/free-pdf-reader.exe target/release/free-pdf-editor.exe --title $env:GITHUB_REF_NAME --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

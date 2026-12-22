@@ -59,6 +59,7 @@ searching = Ieškoma...
 no_results = Rezultatų nėra
 copy = Kopijuoti
 page_failed = Nepavyko parodyti šio puslapio
+make_default = Naudoti kaip numatytąją PDF skaityklę
 
 # Editor: files and projects
 open_pdf_hint = Pradėti naują dokumentą iš PDF
@@ -141,6 +142,21 @@ image = Paveikslėlis
 drawing = Piešinys
 images = Paveikslėliai
 invalid_image = „{name}“ nėra PNG arba JPEG paveikslėlis.
+
+# Editor: blank pages and watermarks
+blank_page = Tuščias puslapis
+blank_page_hint = Įterpti tuščią puslapį po pasirinkto arba pradėti dokumentą nuo nulio
+watermark = Vandenženklis
+watermark_hint = Tekstas arba paveikslėlis ant puslapių, pavyzdžiui, „Juodraštis“ arba logotipas
+text = Tekstas
+size = Dydis
+opacity = Nepermatomumas
+angle = Kampas
+all_pages = Visi puslapiai
+selected_pages = Tik pasirinkti puslapiai
+choose_image = Pasirinkti paveikslėlį
+apply = Taikyti
+remove_watermark = Pašalinti vandenženklį
 
 # Editor: results
 project_saved = Projektas įrašytas: {path}

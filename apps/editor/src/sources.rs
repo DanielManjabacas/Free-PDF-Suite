@@ -8,6 +8,8 @@ use language::{fill, texts};
 use viewer::icons::{Icon, ToolButton, icon_button};
 use viewer::style::{self, MEDIUM, family};
 
+use assembler::PageOrigin;
+
 use crate::files::{Files, PageId};
 use crate::pages::Pages;
 
@@ -72,7 +74,9 @@ fn document(ui: &mut Ui, files: &mut Files, pages: &Pages, source: usize) -> Opt
             let add = ToolButton::icon(Icon::AddAll, &texts().add_all).show(ui);
             let hint = format!("{}: {}", texts().add_all, texts().add_hint);
             if add.on_hover_text(hint).clicked() {
-                action = Some(Action::Add((0..count).map(|page| (source, page)).collect()));
+                action = Some(Action::Add(
+                    (0..count).map(|page| PageOrigin::Source { source, page }).collect(),
+                ));
             }
             ui.with_layout(Layout::top_down(Align::Min), |ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
@@ -107,11 +111,12 @@ fn page_cell(
     ui: &mut Ui,
     files: &mut Files,
     pages: &Pages,
-    page: PageId,
+    (source, index): (usize, usize),
     cell: Rect,
 ) -> Option<Action> {
+    let page = PageOrigin::Source { source, page: index };
     let description = files.describe(page);
-    let id = ui.scope_id().with(("page", page.1));
+    let id = ui.scope_id().with(("page", index));
     let response = ui
         .interact(cell.shrink(2.0), id, Sense::click_and_drag())
         .on_hover_cursor(CursorIcon::Grab)
@@ -125,9 +130,9 @@ fn page_cell(
 
     let used = pages.contains(page);
     let caption = if used {
-        fill(&texts().page_in_use, &[("number", &(page.1 + 1))])
+        fill(&texts().page_in_use, &[("number", &(index + 1))])
     } else {
-        (page.1 + 1).to_string()
+        (index + 1).to_string()
     };
     if used {
         let (accent, on_accent) = style::accent(ui.visuals());

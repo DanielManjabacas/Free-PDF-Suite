@@ -59,6 +59,7 @@ searching = Zoeken...
 no_results = Geen resultaten
 copy = Kopiëren
 page_failed = Deze pagina kan niet worden getoond
+make_default = Als standaard-pdf-lezer gebruiken
 
 # Editor: files and projects
 open_pdf_hint = Een nieuw document beginnen vanuit een PDF
@@ -141,6 +142,21 @@ image = Afbeelding
 drawing = Tekening
 images = Afbeeldingen
 invalid_image = ‘{name}’ is geen PNG- of JPEG-afbeelding.
+
+# Editor: blank pages and watermarks
+blank_page = Lege pagina
+blank_page_hint = Een lege pagina invoegen na de geselecteerde, of een document vanaf nul beginnen
+watermark = Watermerk
+watermark_hint = Een tekst of afbeelding over de pagina's, zoals ‘Concept’ of een logo
+text = Tekst
+size = Grootte
+opacity = Dekking
+angle = Hoek
+all_pages = Alle pagina's
+selected_pages = Alleen de geselecteerde pagina's
+choose_image = Afbeelding kiezen
+apply = Toepassen
+remove_watermark = Watermerk verwijderen
 
 # Editor: results
 project_saved = Project opgeslagen: {path}

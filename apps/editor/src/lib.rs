@@ -10,13 +10,14 @@ mod page_view;
 mod pages;
 mod project;
 mod sources;
+mod watermarking;
 mod worker;
 
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender};
 
-use assembler::PageChoice;
+use assembler::{PageChoice, PageOrigin};
 use eframe::egui::{
     self, Align, Align2, Context, CursorIcon, FontId, Frame, Id, Layout, Pos2, Rect, RichText,
     Sense, Stroke, Ui, Vec2, ViewportCommand, vec2,
@@ -34,6 +35,7 @@ use marking::Marking;
 pub use marking::Tool;
 use menus::Action;
 use pages::Pages;
+use watermarking::WatermarkOptions;
 use worker::{Command, Event, Load, THUMBNAIL_SIDE, Work};
 
 /// The size of the thumbnails next to the column of pages.
@@ -47,6 +49,8 @@ pub struct Editor {
     pages: Pages,
     history: History,
     marking: Marking,
+    /// The options of the watermark, while they are open.
+    watermark: Option<WatermarkOptions>,
     /// The project file, once there is one.
     project: Option<PathBuf>,
     /// The name of the PDF that was opened, if this did not start with a project.
@@ -122,6 +126,7 @@ impl Editor {
             pages: Pages::default(),
             history: History::default(),
             marking: Marking::default(),
+            watermark: None,
             project: None,
             opened: None,
             saved: Work::default(),
@@ -167,7 +172,8 @@ impl Editor {
     /// nothing yet. The others are attached.
     pub fn receive_files(&mut self, mut paths: Vec<PathBuf>) {
         let project = paths.iter().position(|path| is_project(path));
-        let empty = self.files.list.is_empty() && self.busy == 0 && !paths.is_empty();
+        let nothing = self.files.list.is_empty() && self.pages.items().is_empty();
+        let empty = nothing && self.busy == 0 && !paths.is_empty();
         if let Some(index) = project.or(empty.then_some(0)) {
             let path = paths.remove(index);
             self.open(path);
@@ -237,6 +243,7 @@ impl Editor {
         self.final_view(ui);
         self.carried_page(ui);
         self.signature(ui.ctx());
+        self.ask_watermark(ui.ctx());
         self.record(ui.ctx());
 
         self.files.request(ui.ctx(), &self.commands);
@@ -258,6 +265,7 @@ impl Editor {
             || self.leaving.is_some()
             || self.language.asking()
             || self.marking.asking()
+            || self.watermark.is_some()
     }
 
     fn clear(&mut self) {
@@ -266,6 +274,7 @@ impl Editor {
         self.pages = Pages::default();
         self.history = History::default();
         self.marking.reset();
+        self.watermark = None;
         self.column.go_to(0);
         self.project = None;
         self.opened = None;
@@ -450,11 +459,13 @@ impl Editor {
 
     /// Whether there is something to do it with.
     fn can(&self, action: Action) -> bool {
+        let any = !self.files.list.is_empty() || !self.pages.items().is_empty();
         match action {
             Action::OpenPdf | Action::OpenProject | Action::Attach | Action::Quit => true,
-            Action::New => !self.files.list.is_empty() || self.project.is_some(),
-            Action::Save => !self.files.list.is_empty(),
-            Action::SaveAs => !self.files.list.is_empty() && self.project.is_some(),
+            Action::BlankPage => true,
+            Action::New => any || self.project.is_some(),
+            Action::Save => any,
+            Action::SaveAs => any && self.project.is_some(),
             Action::Export | Action::Split | Action::SelectAll => !self.pages.items().is_empty(),
             Action::ExportSelected | Action::MoveBack | Action::MoveForward | Action::Turn => {
                 self.pages.any_selected()
@@ -467,7 +478,9 @@ impl Editor {
             | Action::Draw
             | Action::Sign
             | Action::AddImage
-            | Action::SignatureImage => !self.pages.items().is_empty(),
+            | Action::SignatureImage
+            | Action::Watermark
+            | Action::WatermarkImage => !self.pages.items().is_empty(),
         }
     }
 
@@ -518,6 +531,9 @@ impl Editor {
             Action::Sign => self.ask_signature(),
             Action::AddImage => self.choose_image(false),
             Action::SignatureImage => self.choose_image(true),
+            Action::BlankPage => self.insert_blank_page(),
+            Action::Watermark => self.open_watermark(),
+            Action::WatermarkImage => self.choose_watermark_image(),
             Action::SelectAll => {
                 self.leave_mark();
                 self.pages.select_all();
@@ -560,6 +576,26 @@ impl Editor {
         }
     }
 
+    /// Puts an empty page after the selected ones, or else after the current one. It is as big as the
+    /// page before it.
+    fn insert_blank_page(&mut self) {
+        const A4: PageOrigin = PageOrigin::Blank { width: 595, height: 842 };
+
+        let items = self.pages.items();
+        let selected = items.iter().rposition(|item| item.selected);
+        let last = items.len().checked_sub(1);
+        let current = (self.view == View::Column).then_some(self.column.current);
+        let before =
+            selected.or(current).or(last).and_then(|index| Some((index, items.get(index)?)));
+        let (index, page) = before.map_or((0, A4), |(index, item)| {
+            let choice = &item.choice;
+            let (width, height) = self.files.size(choice.origin, choice.quarter_turns);
+            let [width, height] = [width, height].map(|side| side.round().max(1.0) as u32);
+            (index + 1, PageOrigin::Blank { width, height })
+        });
+        self.insert(index, &[page]);
+    }
+
     fn insert(&mut self, index: usize, pages: &[PageId]) {
         self.leave_mark();
         self.pages.insert(index, pages);
@@ -579,16 +615,18 @@ impl Editor {
         with_end(ui, self, end, |ui, editor| {
             editor.button(ui, Action::OpenPdf, Icon::OpenFile, true);
             editor.button(ui, Action::Attach, Icon::Attach, true);
+            editor.button(ui, Action::BlankPage, Icon::Blank, true);
             editor.button(ui, Action::Save, Icon::Save, false);
             ui.separator();
             editor.button(ui, Action::Undo, Icon::Undo, false);
             editor.button(ui, Action::Redo, Icon::Redo, false);
             ui.separator();
             editor.button(ui, Action::AddText, Icon::Text, true);
-            editor.button(ui, Action::AddNote, Icon::Note, true);
+            editor.button(ui, Action::AddNote, Icon::Note, false);
             editor.button(ui, Action::Sign, Icon::Sign, true);
             editor.button(ui, Action::Draw, Icon::Draw, false);
             editor.button(ui, Action::AddImage, Icon::Image, false);
+            editor.button(ui, Action::Watermark, Icon::Watermark, false);
             ui.separator();
             editor.button(ui, Action::SelectAll, Icon::SelectAll, false);
             editor.button(ui, Action::MoveBack, Icon::Back, false);

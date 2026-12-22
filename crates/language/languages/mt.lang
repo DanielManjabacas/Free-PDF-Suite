@@ -59,6 +59,7 @@ searching = Qed infittxu...
 no_results = L-ebda riżultat
 copy = Ikkopja
 page_failed = Din il-paġna ma setgħetx tintwera
+make_default = Użah bħala l-qarrej tal-PDF awtomatiku
 
 # Editor: files and projects
 open_pdf_hint = Ibda dokument ġdid minn PDF
@@ -141,6 +142,21 @@ image = Immaġni
 drawing = Tpinġija
 images = Immaġnijiet
 invalid_image = “{name}” mhijiex immaġni PNG jew JPEG.
+
+# Editor: blank pages and watermarks
+blank_page = Paġna vojta
+blank_page_hint = Daħħal paġna vojta wara dik magħżula, jew ibda dokument mill-bidu
+watermark = Watermark
+watermark_hint = Test jew immaġni fuq il-paġni, bħal “Abbozz” jew logo
+text = Test
+size = Daqs
+opacity = Opaċità
+angle = Angolu
+all_pages = Il-paġni kollha
+selected_pages = Il-paġni magħżula biss
+choose_image = Agħżel immaġni
+apply = Applika
+remove_watermark = Neħħi l-watermark
 
 # Editor: results
 project_saved = Il-proġett ġie ssejvjat: {path}

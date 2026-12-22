@@ -59,6 +59,7 @@ searching = Etsitään...
 no_results = Ei tuloksia
 copy = Kopioi
 page_failed = Tätä sivua ei voitu näyttää
+make_default = Käytä oletusarvoisena PDF-lukijana
 
 # Editor: files and projects
 open_pdf_hint = Aloita uusi asiakirja PDF:n pohjalta
@@ -141,6 +142,21 @@ image = Kuva
 drawing = Piirros
 images = Kuvat
 invalid_image = ”{name}” ei ole PNG- tai JPEG-kuva.
+
+# Editor: blank pages and watermarks
+blank_page = Tyhjä sivu
+blank_page_hint = Lisää tyhjä sivu valitun jälkeen tai aloita asiakirja tyhjästä
+watermark = Vesileima
+watermark_hint = Teksti tai kuva sivujen päällä, esimerkiksi ”Luonnos” tai logo
+text = Teksti
+size = Koko
+opacity = Peittävyys
+angle = Kulma
+all_pages = Kaikki sivut
+selected_pages = Vain valitut sivut
+choose_image = Valitse kuva
+apply = Käytä
+remove_watermark = Poista vesileima
 
 # Editor: results
 project_saved = Projekti tallennettu: {path}

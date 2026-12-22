@@ -59,6 +59,7 @@ searching = Keresés folyamatban...
 no_results = Nincs találat
 copy = Másolás
 page_failed = Ezt az oldalt nem sikerült megjeleníteni
+make_default = Használat alapértelmezett PDF-olvasóként
 
 # Editor: files and projects
 open_pdf_hint = Új dokumentum kezdése egy PDF-ből
@@ -141,6 +142,21 @@ image = Kép
 drawing = Rajz
 images = Képek
 invalid_image = A(z) „{name}” nem PNG- vagy JPEG-kép.
+
+# Editor: blank pages and watermarks
+blank_page = Üres oldal
+blank_page_hint = Üres oldal beszúrása a kijelölt után, vagy új dokumentum kezdése a semmiből
+watermark = Vízjel
+watermark_hint = Szöveg vagy kép az oldalakon keresztben, például „Vázlat” vagy egy logó
+text = Szöveg
+size = Méret
+opacity = Átlátszatlanság
+angle = Szög
+all_pages = Minden oldal
+selected_pages = Csak a kijelölt oldalak
+choose_image = Kép kiválasztása
+apply = Alkalmaz
+remove_watermark = Vízjel eltávolítása
 
 # Editor: results
 project_saved = Projekt mentve: {path}

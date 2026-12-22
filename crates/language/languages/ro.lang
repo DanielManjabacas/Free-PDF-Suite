@@ -59,6 +59,7 @@ searching = Se caută...
 no_results = Niciun rezultat
 copy = Copiază
 page_failed = Această pagină nu a putut fi afișată
+make_default = Folosește ca cititor PDF implicit
 
 # Editor: files and projects
 open_pdf_hint = Începe un document nou pornind de la un PDF
@@ -141,6 +142,21 @@ image = Imagine
 drawing = Desen
 images = Imagini
 invalid_image = „{name}” nu este o imagine PNG sau JPEG.
+
+# Editor: blank pages and watermarks
+blank_page = Pagină goală
+blank_page_hint = Inserează o pagină goală după cea selectată sau începe un document de la zero
+watermark = Filigran
+watermark_hint = Un text sau o imagine peste pagini, de exemplu „Ciornă” sau o siglă
+text = Text
+size = Dimensiune
+opacity = Opacitate
+angle = Unghi
+all_pages = Toate paginile
+selected_pages = Doar paginile selectate
+choose_image = Alege imaginea
+apply = Aplică
+remove_watermark = Elimină filigranul
 
 # Editor: results
 project_saved = Proiect salvat: {path}

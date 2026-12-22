@@ -59,6 +59,7 @@ searching = Търси се...
 no_results = Няма резултати
 copy = Копиране
 page_failed = Тази страница не може да се покаже
+make_default = Използване като четец на PDF по подразбиране
 
 # Editor: files and projects
 open_pdf_hint = Започване на нов документ от PDF
@@ -141,6 +142,21 @@ image = Изображение
 drawing = Рисунка
 images = Изображения
 invalid_image = „{name}“ не е изображение PNG или JPEG.
+
+# Editor: blank pages and watermarks
+blank_page = Празна страница
+blank_page_hint = Вмъкване на празна страница след избраната или започване на документ от нулата
+watermark = Воден знак
+watermark_hint = Текст или изображение върху страниците, например „Чернова“ или лого
+text = Текст
+size = Размер
+opacity = Непрозрачност
+angle = Ъгъл
+all_pages = Всички страници
+selected_pages = Само избраните страници
+choose_image = Избор на изображение
+apply = Прилагане
+remove_watermark = Премахване на водния знак
 
 # Editor: results
 project_saved = Проектът е запазен: {path}

@@ -59,6 +59,7 @@ searching = Szukanie...
 no_results = Brak wyników
 copy = Kopiuj
 page_failed = Nie udało się wyświetlić tej strony
+make_default = Używaj jako domyślnego czytnika PDF
 
 # Editor: files and projects
 open_pdf_hint = Zacznij nowy dokument od pliku PDF
@@ -141,6 +142,21 @@ image = Obraz
 drawing = Rysunek
 images = Obrazy
 invalid_image = „{name}” nie jest obrazem PNG ani JPEG.
+
+# Editor: blank pages and watermarks
+blank_page = Pusta strona
+blank_page_hint = Wstaw pustą stronę po zaznaczonej lub zacznij dokument od zera
+watermark = Znak wodny
+watermark_hint = Tekst lub obraz na stronach, na przykład „Szkic” albo logo
+text = Tekst
+size = Rozmiar
+opacity = Krycie
+angle = Kąt
+all_pages = Wszystkie strony
+selected_pages = Tylko zaznaczone strony
+choose_image = Wybierz obraz
+apply = Zastosuj
+remove_watermark = Usuń znak wodny
 
 # Editor: results
 project_saved = Projekt zapisany: {path}

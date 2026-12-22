@@ -59,6 +59,7 @@ searching = Αναζήτηση...
 no_results = Κανένα αποτέλεσμα
 copy = Αντιγραφή
 page_failed = Δεν ήταν δυνατή η εμφάνιση αυτής της σελίδας
+make_default = Χρήση ως προεπιλεγμένο πρόγραμμα ανάγνωσης PDF
 
 # Editor: files and projects
 open_pdf_hint = Έναρξη νέου εγγράφου από ένα PDF
@@ -141,6 +142,21 @@ image = Εικόνα
 drawing = Σχέδιο
 images = Εικόνες
 invalid_image = Το «{name}» δεν είναι εικόνα PNG ή JPEG.
+
+# Editor: blank pages and watermarks
+blank_page = Κενή σελίδα
+blank_page_hint = Εισαγωγή κενής σελίδας μετά την επιλεγμένη ή έναρξη εγγράφου από την αρχή
+watermark = Υδατογράφημα
+watermark_hint = Κείμενο ή εικόνα πάνω στις σελίδες, όπως «Πρόχειρο» ή ένα λογότυπο
+text = Κείμενο
+size = Μέγεθος
+opacity = Αδιαφάνεια
+angle = Γωνία
+all_pages = Όλες οι σελίδες
+selected_pages = Μόνο οι επιλεγμένες σελίδες
+choose_image = Επιλογή εικόνας
+apply = Εφαρμογή
+remove_watermark = Αφαίρεση υδατογραφήματος
 
 # Editor: results
 project_saved = Το έργο αποθηκεύτηκε: {path}

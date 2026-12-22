@@ -59,6 +59,7 @@ searching = Hľadá sa...
 no_results = Žiadne výsledky
 copy = Kopírovať
 page_failed = Túto stranu sa nepodarilo zobraziť
+make_default = Používať ako predvolenú čítačku PDF
 
 # Editor: files and projects
 open_pdf_hint = Začať nový dokument z PDF
@@ -141,6 +142,21 @@ image = Obrázok
 drawing = Kresba
 images = Obrázky
 invalid_image = „{name}“ nie je obrázok PNG ani JPEG.
+
+# Editor: blank pages and watermarks
+blank_page = Prázdna strana
+blank_page_hint = Vložiť prázdnu stranu za vybranú alebo začať dokument od nuly
+watermark = Vodoznak
+watermark_hint = Text alebo obrázok cez strany, napríklad „Koncept“ alebo logo
+text = Text
+size = Veľkosť
+opacity = Krytie
+angle = Uhol
+all_pages = Všetky strany
+selected_pages = Len vybrané strany
+choose_image = Vybrať obrázok
+apply = Použiť
+remove_watermark = Odstrániť vodoznak
 
 # Editor: results
 project_saved = Projekt uložený: {path}

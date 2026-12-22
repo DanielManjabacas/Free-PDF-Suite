@@ -59,6 +59,7 @@ searching = Søger...
 no_results = Ingen resultater
 copy = Kopiér
 page_failed = Denne side kunne ikke vises
+make_default = Brug som standardlæser til PDF
 
 # Editor: files and projects
 open_pdf_hint = Begynd et nyt dokument ud fra en PDF
@@ -141,6 +142,21 @@ image = Billede
 drawing = Tegning
 images = Billeder
 invalid_image = “{name}” er ikke et PNG- eller JPEG-billede.
+
+# Editor: blank pages and watermarks
+blank_page = Tom side
+blank_page_hint = Indsæt en tom side efter den valgte, eller start et dokument fra bunden
+watermark = Vandmærke
+watermark_hint = En tekst eller et billede hen over siderne, f.eks. “Kladde” eller et logo
+text = Tekst
+size = Størrelse
+opacity = Opacitet
+angle = Vinkel
+all_pages = Alle sider
+selected_pages = Kun de valgte sider
+choose_image = Vælg billede
+apply = Anvend
+remove_watermark = Fjern vandmærke
 
 # Editor: results
 project_saved = Projekt gemt: {path}

@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use assembler::{Mark, PageChoice};
+use assembler::{Mark, PageChoice, PageOrigin, Watermark};
 
 use crate::files::PageId;
 
@@ -33,21 +33,19 @@ impl Pages {
     pub fn insert(&mut self, index: usize, pages: &[PageId]) {
         self.items.iter_mut().for_each(|item| item.selected = false);
         let index = index.min(self.items.len());
-        let new = pages.iter().map(|&(source, page)| Item {
-            choice: PageChoice { source, page, quarter_turns: 0, marks: Arc::default() },
-            selected: true,
-        });
+        let new = pages.iter().map(|&page| Item { choice: page.into(), selected: true });
         self.items.splice(index..index, new);
         self.anchor = index;
     }
 
     /// How many pages come from a source.
     pub fn count_from(&self, source: usize) -> usize {
-        self.items.iter().filter(|item| item.choice.source == source).count()
+        let is_from = |page| matches!(page, PageOrigin::Source { source: it, .. } if it == source);
+        self.items.iter().filter(|item| is_from(item.choice.origin)).count()
     }
 
-    pub fn contains(&self, (source, page): PageId) -> bool {
-        self.items.iter().any(|item| (item.choice.source, item.choice.page) == (source, page))
+    pub fn contains(&self, page: PageId) -> bool {
+        self.items.iter().any(|item| item.choice.origin == page)
     }
 
     pub fn all(&self) -> Vec<PageChoice> {
@@ -65,6 +63,13 @@ impl Pages {
     /// What is on top of a page, to change it.
     pub fn marks_mut(&mut self, index: usize) -> &mut Vec<Mark> {
         Arc::make_mut(&mut self.items[index].choice.marks)
+    }
+
+    /// Changes the watermark of all pages, or only of the selected ones.
+    pub fn set_watermark(&mut self, watermark: Option<Arc<Watermark>>, only_selected: bool) {
+        for item in self.items.iter_mut().filter(|item| item.selected || !only_selected) {
+            item.choice.watermark = watermark.clone();
+        }
     }
 
     pub fn select_none(&mut self) {
@@ -136,14 +141,21 @@ mod tests {
 
     fn pages(selected: &[usize]) -> Pages {
         let mut pages = Pages::default();
-        pages.insert(0, &[(0, 0), (0, 1), (0, 2), (0, 3), (0, 4)]);
+        pages.insert(0, &[0, 1, 2, 3, 4].map(|page| PageOrigin::Source { source: 0, page }));
         pages.items.iter_mut().for_each(|item| item.selected = false);
         selected.iter().for_each(|&index| pages.toggle(index));
         pages
     }
 
+    fn number(choice: &PageChoice) -> usize {
+        match choice.origin {
+            PageOrigin::Source { page, .. } => page,
+            PageOrigin::Blank { .. } => unreachable!("the tests have none"),
+        }
+    }
+
     fn order(pages: &Pages) -> Vec<usize> {
-        pages.items.iter().map(|item| item.choice.page).collect()
+        pages.items.iter().map(|item| number(&item.choice)).collect()
     }
 
     #[test]
@@ -160,12 +172,13 @@ mod tests {
     #[test]
     fn inserts_and_selects_the_new_pages() {
         let mut pages = pages(&[0]);
-        pages.insert(2, &[(1, 7), (1, 8)]);
+        pages.insert(2, &[7, 8].map(|page| PageOrigin::Source { source: 1, page }));
         assert_eq!(order(&pages), [0, 1, 7, 8, 2, 3, 4]);
-        let selected: Vec<_> = pages.selected().iter().map(|choice| choice.page).collect();
+        let selected: Vec<_> = pages.selected().iter().map(number).collect();
         assert_eq!(selected, [7, 8]);
         assert_eq!((pages.count_from(0), pages.count_from(1)), (5, 2));
-        assert!(pages.contains((1, 8)) && !pages.contains((0, 8)));
+        assert!(pages.contains(PageOrigin::Source { source: 1, page: 8 }));
+        assert!(!pages.contains(PageOrigin::Source { source: 0, page: 8 }));
     }
 
     #[test]
@@ -185,10 +198,10 @@ mod tests {
         let mut pages = pages(&[]);
         pages.select_only(3);
         pages.select_to(1);
-        let selected: Vec<_> = pages.selected().iter().map(|choice| choice.page).collect();
+        let selected: Vec<_> = pages.selected().iter().map(number).collect();
         assert_eq!(selected, [1, 2, 3]);
         pages.select_to(4);
-        let selected: Vec<_> = pages.selected().iter().map(|choice| choice.page).collect();
+        let selected: Vec<_> = pages.selected().iter().map(number).collect();
         assert_eq!(selected, [3, 4]);
     }
 

@@ -20,6 +20,7 @@ pub enum Icon {
     AddAll,
     Attach,
     Back,
+    Blank,
     Check,
     Closed,
     Column,
@@ -49,6 +50,7 @@ pub enum Icon {
     Turn,
     Undo,
     Up,
+    Watermark,
     ZoomIn,
     ZoomOut,
 }
@@ -60,6 +62,7 @@ impl Icon {
             Self::AddAll => '\u{e23f}',
             Self::Attach => '\u{e0ca}',
             Self::Back => '\u{e048}',
+            Self::Blank => '\u{e0c0}',
             Self::Check => '\u{e06c}',
             Self::Closed | Self::Next => '\u{e06f}',
             Self::Column => '\u{e0cc}',
@@ -87,6 +90,7 @@ impl Icon {
             Self::Turn => '\u{e149}',
             Self::Undo => '\u{e2a1}',
             Self::Up => '\u{e070}',
+            Self::Watermark => '\u{e3bb}',
             Self::ZoomIn => '\u{e1b6}',
             Self::ZoomOut => '\u{e1b7}',
         }

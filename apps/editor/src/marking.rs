@@ -133,30 +133,27 @@ impl Editor {
 
     /// Reads an image to put it on a page with the next click.
     pub fn place_image(&mut self, path: &std::path::Path, signature: bool) {
-        let name = path.file_name().unwrap_or_default().to_string_lossy();
-        match std::fs::read(path) {
-            Ok(file) => match Picture::read(file) {
-                Some(picture) => {
-                    let pixels = picture.dimensions().0 as f32;
-                    let width = if signature { PAD_ON_PAGE } else { (pixels * 0.75).min(300.0) };
-                    let picture = Arc::new(picture);
-                    self.choose_tool(Tool::Place(Content::Image { picture, width }));
-                }
-                None => {
-                    let text = fill(&texts().invalid_image, &[("name", &name)]);
-                    self.message = Some(Message::Failed(text));
-                }
-            },
-            Err(error) => {
-                let text = fill(&texts().cannot_read, &[("name", &name), ("error", &error)]);
-                self.message = Some(Message::Failed(text));
-            }
+        if let Some(picture) = self.read_image(path) {
+            let pixels = picture.dimensions().0 as f32;
+            let width = if signature { PAD_ON_PAGE } else { (pixels * 0.75).min(300.0) };
+            self.choose_tool(Tool::Place(Content::Image { picture, width }));
         }
     }
 
+    /// Reads an image, or says why it can't be read.
+    pub(crate) fn read_image(&mut self, path: &std::path::Path) -> Option<Arc<Picture>> {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        let text = match std::fs::read(path).map(Picture::read) {
+            Ok(Some(picture)) => return Some(Arc::new(picture)),
+            Ok(None) => fill(&texts().invalid_image, &[("name", &name)]),
+            Err(error) => fill(&texts().cannot_read, &[("name", &name), ("error", &error)]),
+        };
+        self.message = Some(Message::Failed(text));
+        None
+    }
+
     pub(crate) fn choose_image(&mut self, signature: bool) {
-        let dialog = rfd::FileDialog::new().add_filter(&texts().images, &["png", "jpg", "jpeg"]);
-        if let Some(path) = dialog.pick_file() {
+        if let Some(path) = ask_for_image() {
             self.place_image(&path, signature);
         }
     }
@@ -164,7 +161,7 @@ impl Editor {
     /// The page as it is on the screen, to put marks on it.
     pub(crate) fn page_view(&self, index: usize, rect: Rect) -> PageView {
         let choice = &self.pages.items()[index].choice;
-        let (width, height) = self.files.size((choice.source, choice.page), 0);
+        let (width, height) = self.files.size(choice.origin, 0);
         PageView { rect, size: vec2(width, height), quarter_turns: choice.quarter_turns }
     }
 
@@ -173,7 +170,7 @@ impl Editor {
     pub(crate) fn marks(&mut self, ui: &mut Ui, index: usize, rect: Rect, page: Id) -> bool {
         let view = self.page_view(index, rect);
         let marks = self.pages.items()[index].choice.marks.clone();
-        self.marking.painter.paint(ui.painter(), view, &marks);
+        self.marking.painter.paint(ui.painter(), view, &self.pages.items()[index].choice);
 
         if self.marking.tool == Tool::Select {
             for (number, mark) in marks.iter().enumerate() {
@@ -560,8 +557,12 @@ fn resize(mark: &mut Mark, point: [f32; 2]) {
     put_corner(mark, corner);
 }
 
+pub fn ask_for_image() -> Option<std::path::PathBuf> {
+    rfd::FileDialog::new().add_filter(&texts().images, &["png", "jpg", "jpeg"]).pick_file()
+}
+
 /// Buttons to choose a color.
-fn colors(ui: &mut Ui, chosen: &mut Color) {
+pub fn colors(ui: &mut Ui, chosen: &mut Color) {
     for color in COLORS {
         let (rect, response) = ui.allocate_exact_size(Vec2::splat(18.0), Sense::click());
         let selected = *chosen == color;

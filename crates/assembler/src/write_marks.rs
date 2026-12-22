@@ -7,6 +7,7 @@ use std::sync::Arc;
 use lopdf::{Dictionary, Document, Object, ObjectId, Stream, StringFormat, dictionary};
 use subsetter::GlyphRemapper;
 
+use crate::PageChoice;
 use crate::marks::{Color, Content, FACE, FONT, LINE_HEIGHT, Mark, NOTE_SIDE, Picture};
 use crate::marks::{advance, glyph};
 
@@ -32,19 +33,42 @@ impl MarkWriter {
         }
     }
 
-    /// Puts marks on a page. `rotation` is the one that it had in its source.
+    /// Puts the marks and the watermark on a page. `rotation` is the one that it had in its source.
     pub fn add(
         &mut self,
         page: &mut Dictionary,
         rotation: i64,
-        marks: &[Mark],
+        choice: &PageChoice,
         output: &mut Document,
     ) {
         let to_page = page_matrix(page, rotation, output);
         let mut content = format!("q {} cm\n", numbers(&to_page));
         let mut images = Dictionary::new();
+        let mut states = Dictionary::new();
         let mut notes = Vec::new();
-        for mark in marks {
+        if let Some(watermark) = &choice.watermark {
+            let [left, bottom, right, top] = page_box(page, output);
+            let mut size = [right - left, top - bottom];
+            if rotation.rem_euclid(180) == 90 {
+                size.reverse();
+            }
+            let middle = size.map(|side| side / 2.0);
+            if choice.quarter_turns % 2 == 1 {
+                size.reverse();
+            }
+            let stamp = watermark.content(size);
+            let turned = watermark.angle + 90.0 * f32::from(choice.quarter_turns);
+            let (sine, cosine) = (-turned).to_radians().sin_cos();
+            let matrix = [cosine, sine, -sine, cosine, middle[0], middle[1]];
+            let (width, height) = stamp.size();
+            let corner = [1.0, 0.0, 0.0, 1.0, -width / 2.0, -height / 2.0];
+            let _ = writeln!(content, "q /S gs {} cm {} cm", numbers(&matrix), numbers(&corner));
+            self.write(&stamp, &mut content, &mut images, output);
+            content.push_str("Q\n");
+            let opacity = Object::from(watermark.opacity);
+            states.set("S", dictionary! { "ca" => opacity.clone(), "CA" => opacity });
+        }
+        for mark in choice.marks.iter() {
             if let Content::Note(text) = &mark.content {
                 notes.push(add_note(mark, text, &to_page, output));
                 continue;
@@ -54,12 +78,12 @@ impl MarkWriter {
             let [c, d] = mark.to_page([0.0, 1.0]);
             let matrix = [a - x, b - y, c - x, d - y, x, y];
             let _ = writeln!(content, "q {} cm", numbers(&matrix));
-            self.write(mark, &mut content, &mut images, output);
+            self.write(&mark.content, &mut content, &mut images, output);
             content.push_str("Q\n");
         }
         content.push_str("Q\n");
 
-        if notes.len() < marks.len() {
+        if choice.watermark.is_some() || notes.len() < choice.marks.len() {
             let bounds = page_box(page, output);
             let form = output.add_object(Stream::new(
                 dictionary! {
@@ -69,6 +93,7 @@ impl MarkWriter {
                     "Resources" => dictionary! {
                         "Font" => dictionary! { "F" => self.font },
                         "XObject" => images,
+                        "ExtGState" => states,
                     },
                 },
                 content.into_bytes(),
@@ -84,16 +109,16 @@ impl MarkWriter {
         }
     }
 
-    /// Writes one mark, with its top left corner at 0, 0 and y going down.
+    /// Writes something, with its top left corner at 0, 0 and y going down.
     fn write(
         &mut self,
-        mark: &Mark,
+        what: &Content,
         content: &mut String,
         images: &mut Dictionary,
         output: &mut Document,
     ) {
-        let (width, height) = mark.content_size();
-        match &mark.content {
+        let (width, height) = what.size();
+        match what {
             Content::Text { text, size, color } => {
                 let ascent = f32::from(FACE.ascender()) / f32::from(FACE.units_per_em());
                 let _ = writeln!(content, "BT /F {} Tf {} rg", number(*size), color_of(*color));

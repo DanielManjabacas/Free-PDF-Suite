@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
-use assembler::{PageChoice, Source, assemble};
+use assembler::{PageChoice, PageOrigin, Source, assemble};
 use engine::{Document, OpenError, PageImage, PageSize};
 use language::{fill, texts};
 
@@ -160,7 +160,11 @@ fn run(commands: &Receiver<Command>, emit: impl Fn(Event)) {
         match command {
             Ok(Command::Load { load, path, passwords }) => match read(load, &path, &passwords) {
                 Ok((opened, mut pages)) => {
-                    pages.iter_mut().for_each(|choice| choice.source += next_number);
+                    for choice in &mut pages {
+                        if let PageOrigin::Source { source, .. } = &mut choice.origin {
+                            *source += next_number;
+                        }
+                    }
                     let mut sources = Vec::new();
                     for file in opened {
                         let (name, sizes) = (file.name.clone(), file.sizes.clone());
@@ -186,9 +190,10 @@ fn run(commands: &Receiver<Command>, emit: impl Fn(Event)) {
             Ok(Command::Split { folder, pages }) => emit(split(&files, &folder, &pages)),
             Err(mpsc::TryRecvError::Empty) => {
                 if let Some(drawing) = to_draw.pop_front()
-                    && let Some(file) = files.get(&drawing.page.0)
+                    && let PageOrigin::Source { source, page } = drawing.page
+                    && let Some(file) = files.get(&source)
                 {
-                    let image = draw(file, drawing);
+                    let image = draw(file, page, drawing.side);
                     emit(Event::Drawn { drawing, image });
                 }
             }
@@ -217,7 +222,7 @@ fn read(
         let mut file = read_pdf(name, Arc::new(data), &mut keys)?;
         file.path = Some(path.to_owned());
         let count = if load == Load::Open { file.sizes.len() } else { 0 };
-        let choice = |page| PageChoice { source: 0, page, quarter_turns: 0, marks: Arc::default() };
+        let choice = |page| PageOrigin::Source { source: 0, page }.into();
         return Ok((vec![file], (0..count).map(choice).collect()));
     }
 
@@ -232,8 +237,11 @@ fn read(
         .into_iter()
         .map(|source| read_pdf(source.name, source.data, &mut keys))
         .collect::<Result<Vec<_>, _>>()?;
-    let exists = |choice: &PageChoice| {
-        files.get(choice.source).is_some_and(|file| choice.page < file.sizes.len())
+    let exists = |choice: &PageChoice| match choice.origin {
+        PageOrigin::Source { source, page } => {
+            files.get(source).is_some_and(|file| page < file.sizes.len())
+        }
+        PageOrigin::Blank { .. } => true,
     };
     if !project.pages.iter().all(exists) {
         return Err(ReadError::Failed(fill(&texts().invalid_project, &[("name", &name)])));
@@ -285,11 +293,10 @@ fn read_pdf(name: String, data: Arc<Vec<u8>>, keys: &mut Keys) -> Result<OpenFil
     Err(ReadError::Password { name, wrong })
 }
 
-fn draw(file: &OpenFile, drawing: Drawing) -> Option<PageImage> {
-    let page = drawing.page.1;
+fn draw(file: &OpenFile, page: usize, side: u32) -> Option<PageImage> {
     let size = file.sizes[page];
-    let scale = drawing.side as f32 / size.width.max(size.height);
-    let side = drawing.side as usize;
+    let scale = side as f32 / size.width.max(size.height);
+    let side = side as usize;
     catch_unwind(AssertUnwindSafe(|| file.document.render(page, scale, side))).ok()
 }
 
@@ -299,11 +306,7 @@ fn save_project(files: &Files, path: PathBuf, work: Work) -> Event {
         name: files[number].name.clone(),
         data: files[number].data.clone(),
     });
-    let mut pages = work.pages.clone();
-    for choice in &mut pages {
-        let index = work.sources.iter().position(|number| *number == choice.source);
-        choice.source = index.expect("pages come from the sources");
-    }
+    let pages = renumber(&work.pages, work.sources.iter());
     let written = Project { sources: sources.collect(), pages }
         .write()
         .and_then(|data| replace_file(&path, &data));
@@ -328,11 +331,15 @@ fn export(files: &Files, path: &Path, pages: &[PageChoice], work: Option<Work>) 
 
 fn split(files: &Files, folder: &Path, pages: &[PageChoice]) -> Event {
     for (index, page) in pages.iter().enumerate() {
-        let original = Path::new(&files[&page.source].name);
+        let (name, number) = match page.origin {
+            PageOrigin::Source { source, page } => (&files[&source].name, page + 1),
+            PageOrigin::Blank { .. } => (&texts().file_document, index + 1),
+        };
+        let original = Path::new(name);
         // Names inside projects can have anything in them.
         let stem = original.file_stem().unwrap_or_default().to_string_lossy();
         let stem = stem.replace(|letter| r#"/\:*?"<>|"#.contains(letter), "_");
-        let number = fill(&texts().file_page, &[("number", &(page.page + 1))]);
+        let number = fill(&texts().file_page, &[("number", &number)]);
         let path = free_path(folder, &format!("{stem} - {number}"));
         if let Err(error) = write(files, &path, std::slice::from_ref(page)) {
             return Event::Failed(fill(
@@ -350,13 +357,24 @@ fn split(files: &Files, folder: &Path, pages: &[PageChoice]) -> Event {
     Event::Exported { text, work: None }
 }
 
-fn write(files: &Files, path: &Path, pages: &[PageChoice]) -> Result<(), String> {
-    let sources: Vec<&Source> = files.values().map(|file| &file.source).collect();
+/// Changes the numbers of the sources to their places in a list.
+fn renumber<'a>(
+    pages: &[PageChoice],
+    sources: impl Iterator<Item = &'a usize> + Clone,
+) -> Vec<PageChoice> {
     let mut pages = pages.to_vec();
     for choice in &mut pages {
-        let index = files.keys().position(|number| *number == choice.source);
-        choice.source = index.expect("pages come from the sources");
+        if let PageOrigin::Source { source, .. } = &mut choice.origin {
+            let index = sources.clone().position(|number| number == source);
+            *source = index.expect("pages come from the sources");
+        }
     }
+    pages
+}
+
+fn write(files: &Files, path: &Path, pages: &[PageChoice]) -> Result<(), String> {
+    let sources: Vec<&Source> = files.values().map(|file| &file.source).collect();
+    let pages = renumber(pages, files.keys());
     let data = catch_unwind(AssertUnwindSafe(|| assemble(&sources, &pages)))
         .ok()
         .and_then(Result::ok)

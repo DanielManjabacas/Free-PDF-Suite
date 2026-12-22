@@ -3,7 +3,8 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use assembler::{Color, Content, LINE_HEIGHT, Mark, NOTE_SIDE, Picture};
+use assembler::{Color, Content, LINE_HEIGHT, Mark, NOTE_SIDE, PageChoice, Picture, Watermark};
+use eframe::egui::emath::{Rot2, TSTransform};
 use eframe::egui::epaint::text::{FontInsert, FontPriority, InsertFontFamily};
 use eframe::egui::epaint::{TextShape, Vertex};
 use eframe::egui::{
@@ -100,12 +101,13 @@ pub struct MarkPainter {
 }
 
 impl MarkPainter {
-    pub fn paint(&mut self, painter: &Painter, view: PageView, marks: &[Mark]) {
-        if marks.is_empty() {
-            return;
-        }
+    /// Paints all that is on top of a page.
+    pub fn paint(&mut self, painter: &Painter, view: PageView, page: &PageChoice) {
         let painter = painter.with_clip_rect(painter.clip_rect().intersect(view.rect));
-        for mark in marks {
+        if let Some(watermark) = &page.watermark {
+            self.paint_watermark(&painter, view.rect, view.scale(), watermark);
+        }
+        for mark in page.marks.iter() {
             self.paint_mark(&painter, view, mark, 1.0);
         }
     }
@@ -123,9 +125,8 @@ impl MarkPainter {
                 for (index, line) in text.split('\n').enumerate() {
                     let start = place([0.0, index as f32 * LINE_HEIGHT * size]);
                     let color = color_of(*color).gamma_multiply(opacity);
-                    let galley = painter.layout_no_wrap(line.to_owned(), font(size * scale), color);
                     let angle = f32::from(turns) * std::f32::consts::FRAC_PI_2;
-                    painter.add(TextShape::new(start, galley, color).with_angle(angle));
+                    painter.add(line_shape(painter, line, size * scale, color, start, angle));
                 }
             }
             Content::Note(_) => {
@@ -160,6 +161,39 @@ impl MarkPainter {
         }
     }
 
+    /// Paints a watermark on a page that is in this place, with this many points of the screen in
+    /// one of the page.
+    pub fn paint_watermark(
+        &mut self,
+        painter: &Painter,
+        rect: Rect,
+        scale: f32,
+        watermark: &Watermark,
+    ) {
+        let content = watermark.content((rect.size() / scale).into());
+        let (width, height) = content.size();
+        let size = vec2(width, height) * scale;
+        let angle = -watermark.angle.to_radians();
+        let turn = Rot2::from_angle(angle);
+        match &content {
+            Content::Text { text, size: letters, color } => {
+                let color = color_of(*color).gamma_multiply(watermark.opacity);
+                let start = rect.center() - turn * (size / 2.0);
+                painter.add(line_shape(painter, text, letters * scale, color, start, angle));
+            }
+            Content::Image { picture, .. } => {
+                let texture = self.image(painter.ctx(), picture);
+                let tint = Color32::WHITE.gamma_multiply(watermark.opacity);
+                let mut mesh = Mesh::with_texture(texture.id());
+                let whole = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+                mesh.add_rect_with_uv(Rect::from_center_size(rect.center(), size), whole, tint);
+                mesh.rotate(turn, rect.center());
+                painter.add(Shape::mesh(mesh));
+            }
+            Content::Note(_) | Content::Drawing { .. } => {}
+        }
+    }
+
     fn image(&mut self, ctx: &Context, picture: &Arc<Picture>) -> &TextureHandle {
         // More would not be seen, and big textures take a lot of memory.
         const MAX_SIDE: u32 = 2048;
@@ -173,6 +207,28 @@ impl MarkPainter {
         });
         texture
     }
+}
+
+/// Lays out a line of text turned around its start, in radians.
+fn line_shape(
+    painter: &Painter,
+    line: &str,
+    size: f32,
+    color: Color32,
+    start: Pos2,
+    angle: f32,
+) -> TextShape {
+    // Letters go in a texture, and bigger ones would not fit. They are painted a little blurry.
+    const MAX_SIZE: f32 = 300.0;
+
+    let laid_out = size.min(MAX_SIZE);
+    let galley = painter.layout_no_wrap(line.to_owned(), font(laid_out), color);
+    let mut shape = TextShape::new(Pos2::ZERO, galley, color).with_angle(angle);
+    if laid_out < size {
+        shape.transform(TSTransform::from_scaling(size / laid_out));
+    }
+    shape.pos = start;
+    shape
 }
 
 /// Paints a line drawn by hand, with round ends.

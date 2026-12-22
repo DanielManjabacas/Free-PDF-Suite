@@ -136,7 +136,7 @@ checksum = "175571dd1d178ced59193a6fc02dde1b972eb0bc56c892cde9beeceac5bf0f6b"
 
 [[package]]
 name = "assembler"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "engine",
  "image",
@@ -579,7 +579,7 @@ dependencies = [
 
 [[package]]
 name = "editor"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "assembler",
  "eframe",
@@ -749,7 +749,7 @@ dependencies = [
 
 [[package]]
 name = "engine"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "hayro",
 ]
@@ -1422,7 +1422,7 @@ dependencies = [
 
 [[package]]
 name = "language"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "sys-locale",
 ]
@@ -2347,12 +2347,13 @@ dependencies = [
 
 [[package]]
 name = "reader"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "eframe",
  "language",
  "rfd",
  "viewer",
+ "windows-registry",
  "winresource",
 ]
 
@@ -3029,7 +3030,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "viewer"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "egui",
  "egui_kittest",
@@ -3370,6 +3371,35 @@ name = "windows-link"
 version = "0.101.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f4e57b2aae53a240c62b65069a63eaf8d5fa747f5d0d8e670c5210a98847bce4"
+
+[[package]]
+name = "windows-registry"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "12fbe4d85e19fcacc2735a3585205c4fb144b6a434db14d4c17919f2caca2ae7"
+dependencies = [
+ "windows-link 0.101.0",
+ "windows-result",
+ "windows-strings",
+]
+
+[[package]]
+name = "windows-result"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a02baed928b12dbc90e3a37d1504af179d275e13427510f6bcded0607c9251a7"
+dependencies = [
+ "windows-link 0.101.0",
+]
+
+[[package]]
+name = "windows-strings"
+version = "0.101.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3301e29c2a308301e0e84fe4242684b1310864f3e15aba65b4ae41f1a44f7f95"
+dependencies = [
+ "windows-link 0.101.0",
+]
 
 [[package]]
 name = "windows-sys"

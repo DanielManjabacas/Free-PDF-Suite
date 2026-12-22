@@ -59,6 +59,7 @@ searching = Ag cuardach...
 no_results = Gan torthaí
 copy = Cóipeáil
 page_failed = Níorbh fhéidir an leathanach seo a thaispeáint
+make_default = Úsáid mar léitheoir réamhshocraithe PDF
 
 # Editor: files and projects
 open_pdf_hint = Tosaigh doiciméad nua ó PDF
@@ -141,6 +142,21 @@ image = Íomhá
 drawing = Líníocht
 images = Íomhánna
 invalid_image = Ní íomhá PNG ná JPEG é “{name}”.
+
+# Editor: blank pages and watermarks
+blank_page = Leathanach bán
+blank_page_hint = Ionsáigh leathanach folamh i ndiaidh an chinn roghnaithe, nó tosaigh doiciméad ón tús
+watermark = Comhartha uisce
+watermark_hint = Téacs nó íomhá trasna na leathanach, mar shampla “Dréacht” nó lógó
+text = Téacs
+size = Méid
+opacity = Teimhneacht
+angle = Uillinn
+all_pages = Gach leathanach
+selected_pages = Na leathanaigh roghnaithe amháin
+choose_image = Roghnaigh íomhá
+apply = Cuir i bhfeidhm
+remove_watermark = Bain an comhartha uisce
 
 # Editor: results
 project_saved = Sábháladh an tionscadal: {path}

@@ -1,6 +1,6 @@
 //! Undo and redo.
 
-use assembler::PageChoice;
+use assembler::{PageChoice, PageOrigin};
 
 /// How many changes can be undone. Pages are small and share their marks.
 const MAX_CHANGES: usize = 200;
@@ -51,7 +51,8 @@ impl History {
 
     /// Forgets the changes with pages of a source, which is gone.
     pub fn forget(&mut self, source: usize) {
-        let uses = |pages: &Vec<PageChoice>| pages.iter().any(|page| page.source == source);
+        let is_from = |page: &PageChoice| matches!(page.origin, PageOrigin::Source { source: it, .. } if it == source);
+        let uses = |pages: &Vec<PageChoice>| pages.iter().any(is_from);
         for list in [&mut self.before, &mut self.after] {
             // What is beyond such a change can't be reached any more.
             let last = list.iter().rposition(uses);

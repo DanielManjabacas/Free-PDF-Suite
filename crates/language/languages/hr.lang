@@ -59,6 +59,7 @@ searching = Traženje...
 no_results = Nema rezultata
 copy = Kopiraj
 page_failed = Ovu stranicu nije moguće prikazati
+make_default = Koristi kao zadani čitač PDF-a
 
 # Editor: files and projects
 open_pdf_hint = Započni novi dokument iz PDF-a
@@ -141,6 +142,21 @@ image = Slika
 drawing = Crtež
 images = Slike
 invalid_image = „{name}” nije slika PNG ili JPEG.
+
+# Editor: blank pages and watermarks
+blank_page = Prazna stranica
+blank_page_hint = Umetni praznu stranicu nakon odabrane ili započni dokument od početka
+watermark = Vodeni žig
+watermark_hint = Tekst ili slika preko stranica, na primjer „Skica” ili logotip
+text = Tekst
+size = Veličina
+opacity = Neprozirnost
+angle = Kut
+all_pages = Sve stranice
+selected_pages = Samo odabrane stranice
+choose_image = Odaberi sliku
+apply = Primijeni
+remove_watermark = Ukloni vodeni žig
 
 # Editor: results
 project_saved = Projekt spremljen: {path}
