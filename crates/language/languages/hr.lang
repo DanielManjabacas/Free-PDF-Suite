@@ -8,8 +8,13 @@ ctrl = Ctrl
 delete = Del
 
 # Both apps
-open = Otvori
-open_hint = Otvori PDF
+menu_file = Datoteka
+menu_edit = Uređivanje
+menu_view = Prikaz
+menu_tools = Alati
+quit = Izlaz
+go_to_page = Idi na stranicu
+open_pdf = Otvori PDF
 drop_here = Otvorite PDF ili ga povucite ovamo
 accept = U redu
 cancel = Odustani
@@ -48,7 +53,6 @@ copy = Kopiraj
 page_failed = Ovu stranicu nije moguće prikazati
 
 # Editor: files and projects
-open_pdf = Otvori PDF
 open_pdf_hint = Započni novi dokument iz PDF-a
 attach_pdf = Priloži PDF
 attach_pdf_hint = Dodaj dokumente u ovaj projekt bez zatvaranja ičega

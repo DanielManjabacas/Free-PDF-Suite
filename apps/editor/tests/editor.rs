@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use editor::Editor;
 use eframe::egui::{Key, Modifiers, vec2};
 use egui_kittest::Harness;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 
 const FIRST: &str = "three-pages.pdf";
 
@@ -70,6 +70,14 @@ impl Test {
 
     fn click(&mut self, label: &str) {
         self.0.get_by_label(label).click();
+        self.0.run_steps(3);
+    }
+
+    /// Chooses an option of a menu.
+    fn choose(&mut self, menu: &str, option: &str) {
+        self.click(menu);
+        // The menu comes before the buttons that have the same name.
+        self.0.get_all_by_label(option).next().unwrap().click();
         self.0.run_steps(3);
     }
 
@@ -336,7 +344,7 @@ fn starts_an_empty_project() {
     test.wait_for("Páginas: 3, seleccionadas: 0");
     test.click("Seleccionar todo");
     test.click("Girar");
-    test.click("Proyecto nuevo");
+    test.choose("Archivo", "Proyecto nuevo");
     test.wait_for("Guardar y seguir");
     test.click("Cancelar");
     test.wait_for("Páginas: 3, seleccionadas: 3");
@@ -346,7 +354,7 @@ fn starts_an_empty_project() {
     let saved = fs::read(&project).unwrap();
 
     // Nothing is lost now, so there is no question.
-    test.click("Proyecto nuevo");
+    test.choose("Archivo", "Proyecto nuevo");
     test.wait_for("Páginas: 0, seleccionadas: 0");
     test.wait_for_no("en uso:");
     test.editor().attach(sample("chapters.pdf"));
@@ -412,4 +420,39 @@ fn typing_a_page_number_leaves_the_pages_alone() {
     test.0.key_press(Key::Delete);
     test.0.run_steps(2);
     test.wait_for("Páginas: 3, seleccionadas: 3");
+}
+
+#[test]
+fn has_the_options_in_menus() {
+    let mut test = Test::new(&[FIRST]);
+    test.wait_for("Páginas: 3, seleccionadas: 0");
+    let enabled = |test: &Test, option| !test.0.get_by_label(option).accesskit_node().is_disabled();
+    test.click("Archivo");
+    assert!(enabled(&test, "Abrir proyecto"));
+    assert!(!enabled(&test, "Exportar selección"));
+    // With a menu open, the pointer is enough to see another one.
+    test.0.get_by_label("Editar").hover();
+    test.0.run_steps(4);
+    assert!(test.0.query_by_label("Exportar selección").is_none());
+    test.0.get_all_by_label("Seleccionar todo").next().unwrap().click();
+    test.wait_for("Páginas: 3, seleccionadas: 3");
+    test.click("Archivo");
+    assert!(enabled(&test, "Exportar selección"));
+    test.0.key_press(Key::Escape);
+    test.0.run_steps(3);
+
+    test.choose("Ver", "Documento");
+    test.choose("Ver", "Tamaño real");
+    test.0.get_by_label("100 %");
+    test.choose("Ver", "Ir a la página");
+    test.0.event(eframe::egui::Event::Text("3".to_owned()));
+    test.0.run_steps(2);
+    test.0.key_press(Key::Enter);
+    test.0.run_steps(4);
+    let page = test.0.get_by_role_and_label(eframe::egui::Role::TextInput, "Página");
+    assert_eq!(page.value().unwrap(), "3");
+
+    test.click("Girar");
+    test.choose("Archivo", "Salir");
+    test.wait_for("Descartar los cambios");
 }

@@ -8,8 +8,13 @@ ctrl = Ctrl
 delete = Del
 
 # Both apps
-open = Otwórz
-open_hint = Otwórz plik PDF
+menu_file = Plik
+menu_edit = Edycja
+menu_view = Widok
+menu_tools = Narzędzia
+quit = Zakończ
+go_to_page = Przejdź do strony
+open_pdf = Otwórz PDF
 drop_here = Otwórz plik PDF lub przeciągnij go tutaj
 accept = OK
 cancel = Anuluj
@@ -48,7 +53,6 @@ copy = Kopiuj
 page_failed = Nie udało się wyświetlić tej strony
 
 # Editor: files and projects
-open_pdf = Otwórz PDF
 open_pdf_hint = Zacznij nowy dokument od pliku PDF
 attach_pdf = Dołącz PDF
 attach_pdf_hint = Dodaj dokumenty do tego projektu bez zamykania czegokolwiek

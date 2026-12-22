@@ -2,8 +2,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use eframe::egui::{self, Key, KeyboardShortcut, Modifiers};
-use language::{texts, with_ctrl};
+use language::texts;
 use viewer::Viewer;
+use viewer::menu::{self, Chosen, ctrl, item};
 
 const APP_NAME: &str = "Free PDF Reader";
 const OPEN: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::O);
@@ -24,7 +25,7 @@ fn main() -> eframe::Result {
             if let Some(path) = std::env::args_os().nth(1) {
                 viewer.open(path.into());
             }
-            Ok(Box::new(Reader { viewer, title: String::new() }))
+            Ok(Box::new(Reader { viewer, title: String::new(), open: Chosen::default() }))
         }),
     )
 }
@@ -32,6 +33,8 @@ fn main() -> eframe::Result {
 struct Reader {
     viewer: Viewer,
     title: String,
+    /// The user chose to open a file in the menu.
+    open: Chosen<()>,
 }
 
 impl eframe::App for Reader {
@@ -42,21 +45,20 @@ impl eframe::App for Reader {
             self.viewer.open(path);
         }
 
-        egui::Panel::top("toolbar").show(ui, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                let clicked = ui
-                    .button(&texts().open)
-                    .on_hover_text(with_ctrl(&texts().open_hint, "O"))
-                    .clicked();
-                if clicked || ui.input_mut(|input| input.consume_shortcut(&OPEN)) {
-                    let dialog = rfd::FileDialog::new().add_filter("PDF", &["pdf"]);
-                    if let Some(path) = dialog.pick_file() {
-                        self.viewer.open(path);
-                    }
-                }
-                self.viewer.toolbar(ui);
+        let open = self.open.take(ui.ctx()).is_some();
+        if open || ui.input_mut(|input| input.consume_shortcut(&OPEN)) {
+            let dialog = rfd::FileDialog::new().add_filter("PDF", &["pdf"]);
+            if let Some(path) = dialog.pick_file() {
+                self.viewer.open(path);
+            }
+        }
+        self.menus(ui);
+        self.viewer.receive(ui.ctx());
+        if self.viewer.has_document() {
+            egui::Panel::top("toolbar").show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| self.viewer.toolbar(ui));
             });
-        });
+        }
         egui::CentralPanel::default().frame(egui::Frame::NONE).show(ui, |ui| self.viewer.show(ui));
 
         self.update_title(ui.ctx());
@@ -64,6 +66,22 @@ impl eframe::App for Reader {
 }
 
 impl Reader {
+    fn menus(&mut self, ui: &mut egui::Ui) {
+        menu::bar(ui, |ui| {
+            ui.menu_button(&texts().menu_file, |ui| {
+                if item(ui, true, &texts().open_pdf, &ctrl("O")).clicked() {
+                    self.open.set(());
+                }
+                ui.separator();
+                if item(ui, true, &texts().quit, "Alt+F4").clicked() {
+                    ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+                }
+            });
+            ui.menu_button(&texts().menu_edit, |ui| self.viewer.edit_menu(ui));
+            ui.menu_button(&texts().menu_view, |ui| self.viewer.view_menu(ui));
+        });
+    }
+
     fn update_title(&mut self, ctx: &egui::Context) {
         let title = match self.viewer.path().and_then(|path| path.file_name()) {
             Some(name) => format!("{} - {APP_NAME}", name.to_string_lossy()),

@@ -8,8 +8,13 @@ ctrl = Ctrl
 delete = Del
 
 # Both apps
-open = Iftaħ
-open_hint = Iftaħ PDF
+menu_file = Fajl
+menu_edit = Editja
+menu_view = Ara
+menu_tools = Għodod
+quit = Oħroġ
+go_to_page = Mur fil-paġna
+open_pdf = Iftaħ PDF
 drop_here = Iftaħ PDF jew kaxkru hawn
 accept = OK
 cancel = Ikkanċella
@@ -48,7 +53,6 @@ copy = Ikkopja
 page_failed = Din il-paġna ma setgħetx tintwera
 
 # Editor: files and projects
-open_pdf = Iftaħ PDF
 open_pdf_hint = Ibda dokument ġdid minn PDF
 attach_pdf = Ehmeż PDF
 attach_pdf_hint = Żid dokumenti ma' dan il-proġett, mingħajr ma tagħlaq xejn

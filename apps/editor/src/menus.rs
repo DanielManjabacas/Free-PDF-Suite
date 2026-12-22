@@ -1,0 +1,170 @@
+//! What the user can do from the menus, the buttons and the keyboard.
+
+use eframe::egui::{Key, KeyboardShortcut, Modifiers, Response, Ui};
+use language::texts;
+use viewer::menu::{bar, ctrl, item, toggle};
+
+use crate::{Editor, View};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Action {
+    New,
+    OpenPdf,
+    OpenProject,
+    Attach,
+    Save,
+    SaveAs,
+    Export,
+    ExportSelected,
+    Split,
+    Quit,
+    SelectAll,
+    MoveBack,
+    MoveForward,
+    Turn,
+    Remove,
+}
+
+/// The actions with keys. Those of the second list are for the text while the user types it.
+const KEYS: [(Action, Key); 5] = [
+    (Action::New, Key::N),
+    (Action::OpenPdf, Key::O),
+    (Action::Attach, Key::D),
+    (Action::Save, Key::S),
+    (Action::Export, Key::E),
+];
+const PAGE_KEYS: [(Action, Modifiers, Key); 2] = [
+    (Action::SelectAll, Modifiers::COMMAND, Key::A),
+    (Action::Remove, Modifiers::NONE, Key::Delete),
+];
+
+impl Action {
+    pub fn name(self) -> &'static str {
+        let texts = texts();
+        match self {
+            Self::New => &texts.new_project,
+            Self::OpenPdf => &texts.open_pdf,
+            Self::OpenProject => &texts.open_project,
+            Self::Attach => &texts.attach_pdf,
+            Self::Save => &texts.save_project,
+            Self::SaveAs => &texts.save_project_as,
+            Self::Export => &texts.export_pdf,
+            Self::ExportSelected => &texts.export_selected,
+            Self::Split => &texts.split,
+            Self::Quit => &texts.quit,
+            Self::SelectAll => &texts.select_all,
+            Self::MoveBack => &texts.move_back,
+            Self::MoveForward => &texts.move_forward,
+            Self::Turn => &texts.rotate,
+            Self::Remove => &texts.remove,
+        }
+    }
+
+    /// More about what it does, if the name is not enough.
+    fn hint(self) -> Option<&'static str> {
+        let texts = texts();
+        Some(match self {
+            Self::New => &texts.new_project_hint,
+            Self::OpenPdf => &texts.open_pdf_hint,
+            Self::OpenProject => &texts.open_project_hint,
+            Self::Attach => &texts.attach_pdf_hint,
+            Self::Save => &texts.save_project_hint,
+            Self::Export => &texts.export_pdf_hint,
+            Self::ExportSelected => &texts.export_selected_hint,
+            Self::Split => &texts.split_hint,
+            Self::Turn => &texts.rotate_hint,
+            Self::Remove => &texts.remove_hint,
+            Self::SaveAs | Self::Quit | Self::SelectAll | Self::MoveBack | Self::MoveForward => {
+                return None;
+            }
+        })
+    }
+
+    fn keys(self) -> String {
+        match self {
+            Self::New => ctrl("N"),
+            Self::OpenPdf => ctrl("O"),
+            Self::Attach => ctrl("D"),
+            Self::Save => ctrl("S"),
+            Self::Export => ctrl("E"),
+            Self::SelectAll => ctrl("A"),
+            Self::Remove => texts().delete.clone(),
+            Self::Quit => "Alt+F4".to_owned(),
+            _ => String::new(),
+        }
+    }
+
+    /// Adds the hint and the keys to a button.
+    pub fn explain(self, button: Response) -> Response {
+        let (hint, keys) = (self.hint().unwrap_or(self.name()), self.keys());
+        let keys = if keys.is_empty() { keys } else { format!(" ({keys})") };
+        button.on_hover_text(format!("{hint}{keys}"))
+    }
+}
+
+impl Editor {
+    pub fn menus(&mut self, ui: &mut Ui) {
+        bar(ui, |ui| {
+            ui.menu_button(&texts().menu_file, |ui| {
+                self.options(ui, &[Action::New, Action::OpenProject]);
+                self.options(ui, &[Action::Save, Action::SaveAs]);
+                ui.separator();
+                self.options(ui, &[Action::OpenPdf, Action::Attach]);
+                ui.separator();
+                self.options(ui, &[Action::Export, Action::ExportSelected]);
+                ui.separator();
+                self.options(ui, &[Action::Quit]);
+            });
+            ui.menu_button(&texts().menu_edit, |ui| {
+                self.options(ui, &[Action::SelectAll]);
+                ui.separator();
+                self.options(ui, &[Action::MoveBack, Action::MoveForward]);
+                self.options(ui, &[Action::Turn, Action::Remove]);
+            });
+            ui.menu_button(&texts().menu_view, |ui| {
+                for (view, name) in
+                    [(View::Grid, &texts().view_grid), (View::Column, &texts().view_column)]
+                {
+                    if toggle(ui, true, self.view == view, name, "").clicked() {
+                        self.view = view;
+                    }
+                }
+                ui.separator();
+                let column = self.view == View::Column && !self.pages.items().is_empty();
+                self.column.zoom.menu(ui, column);
+                ui.separator();
+                self.column.bar.menu(ui, column);
+            });
+            ui.menu_button(&texts().menu_tools, |ui| self.options(ui, &[Action::Split]));
+        });
+    }
+
+    fn options(&mut self, ui: &mut Ui, actions: &[Action]) {
+        for &action in actions {
+            let option = item(ui, self.can(action), action.name(), &action.keys());
+            let option = match action.hint() {
+                Some(hint) => option.on_hover_text(hint),
+                None => option,
+            };
+            if option.clicked() {
+                self.chosen.set(action);
+            }
+        }
+    }
+
+    /// Does what the user asks for with the keyboard.
+    pub fn shortcuts(&mut self, ui: &Ui) {
+        if self.asking() {
+            return;
+        }
+        let typing = ui.ctx().text_edit_focused();
+        let actions = KEYS.map(|(action, key)| (action, Modifiers::COMMAND, key));
+        let page_actions = PAGE_KEYS.into_iter().filter(|_| !typing);
+        for (action, modifiers, key) in actions.into_iter().chain(page_actions) {
+            let shortcut = KeyboardShortcut::new(modifiers, key);
+            if self.can(action) && ui.input_mut(|input| input.consume_shortcut(&shortcut)) {
+                self.act(ui.ctx(), action);
+            }
+        }
+    }
+}

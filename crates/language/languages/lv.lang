@@ -8,8 +8,13 @@ ctrl = Ctrl
 delete = Del
 
 # Both apps
-open = Atvērt
-open_hint = Atvērt PDF
+menu_file = Fails
+menu_edit = Rediģēt
+menu_view = Skats
+menu_tools = Rīki
+quit = Iziet
+go_to_page = Pāriet uz lapu
+open_pdf = Atvērt PDF
 drop_here = Atveriet PDF vai ievelciet to šeit
 accept = Labi
 cancel = Atcelt
@@ -48,7 +53,6 @@ copy = Kopēt
 page_failed = Šo lapu neizdevās parādīt
 
 # Editor: files and projects
-open_pdf = Atvērt PDF
 open_pdf_hint = Sākt jaunu dokumentu no PDF
 attach_pdf = Pievienot PDF
 attach_pdf_hint = Pievienot dokumentus šim projektam, neko neaizverot

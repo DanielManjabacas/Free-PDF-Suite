@@ -8,8 +8,13 @@ ctrl = Ctrl
 delete = Del
 
 # Both apps
-open = Avaa
-open_hint = Avaa PDF
+menu_file = Tiedosto
+menu_edit = Muokkaa
+menu_view = Näytä
+menu_tools = Työkalut
+quit = Lopeta
+go_to_page = Siirry sivulle
+open_pdf = Avaa PDF
 drop_here = Avaa PDF tai vedä se tähän
 accept = OK
 cancel = Peruuta
@@ -48,7 +53,6 @@ copy = Kopioi
 page_failed = Tätä sivua ei voitu näyttää
 
 # Editor: files and projects
-open_pdf = Avaa PDF
 open_pdf_hint = Aloita uusi asiakirja PDF:n pohjalta
 attach_pdf = Liitä PDF
 attach_pdf_hint = Lisää asiakirjoja tähän projektiin sulkematta mitään

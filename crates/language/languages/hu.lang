@@ -8,8 +8,13 @@ ctrl = Ctrl
 delete = Del
 
 # Both apps
-open = Megnyitás
-open_hint = PDF megnyitása
+menu_file = Fájl
+menu_edit = Szerkesztés
+menu_view = Nézet
+menu_tools = Eszközök
+quit = Kilépés
+go_to_page = Ugrás oldalra
+open_pdf = PDF megnyitása
 drop_here = Nyisson meg egy PDF-et, vagy húzza ide
 accept = OK
 cancel = Mégse
@@ -48,7 +53,6 @@ copy = Másolás
 page_failed = Ezt az oldalt nem sikerült megjeleníteni
 
 # Editor: files and projects
-open_pdf = PDF megnyitása
 open_pdf_hint = Új dokumentum kezdése egy PDF-ből
 attach_pdf = PDF csatolása
 attach_pdf_hint = Dokumentumok hozzáadása a projekthez, bármi bezárása nélkül

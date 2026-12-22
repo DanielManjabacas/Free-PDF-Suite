@@ -3,6 +3,7 @@
 pub mod controls;
 pub mod icons;
 pub mod layout;
+pub mod menu;
 mod outline;
 mod password;
 pub mod style;
@@ -24,6 +25,7 @@ pub use password::{PasswordAnswer, PasswordPrompt};
 
 use controls::{PageBar, Zoom, scroll_with_keys};
 use layout::{Anchor, Layout, MARGIN};
+use menu::{ctrl, item, toggle};
 use outline::Outline;
 use worker::{Command, Event, TextPosition, glyphs_between};
 
@@ -65,6 +67,8 @@ struct DocumentView {
     outline: Outline,
     show_outline: bool,
     go_to: Option<Target>,
+    /// The user asked for a copy of the selected text in a menu.
+    copy: bool,
     search: Search,
 }
 
@@ -110,6 +114,8 @@ struct Search {
     pages_done: usize,
     matches: Vec<Match>,
     current: Option<usize>,
+    /// Whether to put the cursor in the box.
+    focus: bool,
 }
 
 struct Match {
@@ -150,9 +156,55 @@ impl Viewer {
         self.document.as_ref().map(|document| document.path.as_path())
     }
 
-    /// Shows the controls. Call it before `show`, also if there is no document.
+    /// Whether there is a document on display, so that `toolbar` has something to show.
+    pub fn has_document(&self) -> bool {
+        self.document.is_some()
+    }
+
+    /// Shows the options for the text of the document, for a menu.
+    pub fn edit_menu(&mut self, ui: &mut Ui) {
+        let mut document = self.document.as_mut();
+        let any = document.is_some();
+        let selected = document.as_ref().is_some_and(|document| document.any_selected());
+        let copy = item(ui, selected, &texts().copy, &ctrl("C")).clicked();
+        let select_all = item(ui, any, &texts().select_all, &ctrl("A")).clicked();
+        ui.separator();
+        let search = item(ui, any, &texts().search, &ctrl("F")).clicked();
+        if let Some(document) = &mut document {
+            document.copy |= copy;
+            document.search.focus |= search;
+            if select_all {
+                document.select_all();
+            }
+        }
+    }
+
+    /// Shows the options for how to see the document, for a menu.
+    pub fn view_menu(&mut self, ui: &mut Ui) {
+        let any = self.document.is_some();
+        // Without a document, the options are there but can't be used.
+        let (mut zoom, mut page_bar) = (Zoom::default(), PageBar::default());
+        let (zoom, page_bar, outline) = match &mut self.document {
+            Some(document) => {
+                let outline = (!document.outline.is_empty()).then_some(&mut document.show_outline);
+                (&mut document.zoom, &mut document.page_bar, outline)
+            }
+            None => (&mut zoom, &mut page_bar, None),
+        };
+        let shown = outline.as_ref().is_some_and(|shown| **shown);
+        if toggle(ui, outline.is_some(), shown, &texts().outline, &ctrl("B")).clicked()
+            && let Some(shown) = outline
+        {
+            *shown ^= true;
+        }
+        ui.separator();
+        zoom.menu(ui, any);
+        ui.separator();
+        page_bar.menu(ui, any);
+    }
+
+    /// Shows the controls, if there is a document. Call it before `show`.
     pub fn toolbar(&mut self, ui: &mut Ui) {
-        self.receive(ui.ctx());
         let Some(document) = &mut self.document else {
             return;
         };
@@ -196,7 +248,8 @@ impl Viewer {
         self.commands.send(command).expect("the document thread runs as long as the viewer");
     }
 
-    fn receive(&mut self, ctx: &Context) {
+    /// Takes what has been read or drawn. Call it at the start of each frame.
+    pub fn receive(&mut self, ctx: &Context) {
         while let Ok(event) = self.events.try_recv() {
             match event {
                 Event::Opened { path, sizes } => {
@@ -279,6 +332,7 @@ impl DocumentView {
             outline: Outline::default(),
             show_outline: false,
             go_to: Some(Target::page(0)),
+            copy: false,
             search: Search::default(),
         }
     }
@@ -324,7 +378,8 @@ impl DocumentView {
                 .hint_text(with_ctrl(&texts().search, "F"))
                 .desired_width(160.0),
         );
-        if ui.input_mut(|input| input.consume_shortcut(&FIND)) {
+        let keys = ui.input_mut(|input| input.consume_shortcut(&FIND));
+        if std::mem::take(&mut self.search.focus) || keys {
             input.request_focus();
         }
         let entered = input.lost_focus() && ui.input(|input| input.key_pressed(Key::Enter));
@@ -485,9 +540,9 @@ impl DocumentView {
         }
         let is_copy = |event: &egui::Event| matches!(event, egui::Event::Copy);
         let mut copy = !typing && ui.input(|input| input.events.iter().any(is_copy));
+        copy |= std::mem::take(&mut self.copy);
         response.context_menu(|ui| {
-            let selected = self.selection.and_then(Selection::ordered).is_some();
-            if ui.add_enabled(selected, egui::Button::new(&texts().copy)).clicked() {
+            if ui.add_enabled(self.any_selected(), egui::Button::new(&texts().copy)).clicked() {
                 copy = true;
                 ui.close();
             }
@@ -498,6 +553,10 @@ impl DocumentView {
         });
         let (start, end) = self.selection.and_then(Selection::ordered).filter(|_| copy)?;
         Some(Command::Copy { start, end })
+    }
+
+    fn any_selected(&self) -> bool {
+        self.selection.and_then(Selection::ordered).is_some()
     }
 
     fn select_all(&mut self) {

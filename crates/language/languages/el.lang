@@ -8,8 +8,13 @@ ctrl = Ctrl
 delete = Del
 
 # Both apps
-open = Άνοιγμα
-open_hint = Άνοιγμα PDF
+menu_file = Αρχείο
+menu_edit = Επεξεργασία
+menu_view = Προβολή
+menu_tools = Εργαλεία
+quit = Έξοδος
+go_to_page = Μετάβαση σε σελίδα
+open_pdf = Άνοιγμα PDF
 drop_here = Ανοίξτε ένα PDF ή σύρετέ το εδώ
 accept = OK
 cancel = Άκυρο
@@ -48,7 +53,6 @@ copy = Αντιγραφή
 page_failed = Δεν ήταν δυνατή η εμφάνιση αυτής της σελίδας
 
 # Editor: files and projects
-open_pdf = Άνοιγμα PDF
 open_pdf_hint = Έναρξη νέου εγγράφου από ένα PDF
 attach_pdf = Επισύναψη PDF
 attach_pdf_hint = Προσθήκη εγγράφων σε αυτό το έργο, χωρίς να κλείσει τίποτα

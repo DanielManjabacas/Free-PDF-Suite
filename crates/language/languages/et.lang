@@ -8,8 +8,13 @@ ctrl = Ctrl
 delete = Del
 
 # Both apps
-open = Ava
-open_hint = Ava PDF
+menu_file = Fail
+menu_edit = Redigeerimine
+menu_view = Vaade
+menu_tools = Tööriistad
+quit = Välju
+go_to_page = Mine leheküljele
+open_pdf = Ava PDF
 drop_here = Ava PDF või lohista see siia
 accept = OK
 cancel = Loobu
@@ -48,7 +53,6 @@ copy = Kopeeri
 page_failed = Seda lehekülge ei saanud näidata
 
 # Editor: files and projects
-open_pdf = Ava PDF
 open_pdf_hint = Alusta uut dokumenti PDF-i põhjal
 attach_pdf = Lisa PDF projekti
 attach_pdf_hint = Lisa sellesse projekti dokumente ilma midagi sulgemata

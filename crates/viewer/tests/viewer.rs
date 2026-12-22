@@ -19,6 +19,11 @@ fn harness(file: PathBuf) -> Harness<'static, Option<Viewer>> {
                 viewer.open(file.clone());
                 viewer
             });
+            viewer.receive(ui.ctx());
+            viewer::menu::bar(ui, |ui| {
+                ui.menu_button("Editar", |ui| viewer.edit_menu(ui));
+                ui.menu_button("Ver", |ui| viewer.view_menu(ui));
+            });
             ui.horizontal(|ui| viewer.toolbar(ui));
             viewer.show(ui);
         },
@@ -220,4 +225,41 @@ fn the_font_has_the_letters_of_every_language() {
             .collect();
         assert_eq!(missing, "", "{}", path.display());
     }
+}
+
+#[test]
+fn has_the_options_in_menus() {
+    let mut harness = harness(sample("chapters.pdf"));
+    wait_for(&mut harness, "Sección B");
+    let choose = |harness: &mut Harness<'_, Option<Viewer>>, menu: &str, option: &str| {
+        harness.get_by_label(menu).click();
+        harness.run_steps(3);
+        // The menu comes before the controls that have the same name.
+        harness.get_all_by_label(option).next().unwrap().click();
+        harness.run_steps(3);
+    };
+    choose(&mut harness, "Ver", "Índice");
+    assert!(harness.query_by_label("Sección B").is_none());
+    choose(&mut harness, "Ver", "Tamaño real");
+    harness.get_by_label("100 %");
+    choose(&mut harness, "Editar", "Buscar");
+    harness.event(egui::Event::Text("zzz".to_owned()));
+    wait_for(&mut harness, "Sin resultados");
+    choose(&mut harness, "Editar", "Seleccionar todo");
+    harness.get_by_label("Editar").click();
+    harness.run_steps(3);
+    harness.get_by_label("Copiar").click();
+    let mut copied = None;
+    for _ in 0..1000 {
+        harness.step();
+        copied = harness.output().platform_output.commands.iter().find_map(|command| {
+            let egui::OutputCommand::CopyText(text) = command else { return None };
+            Some(text.clone())
+        });
+        if copied.is_some() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(copied.unwrap().contains("Capítulo uno"));
 }

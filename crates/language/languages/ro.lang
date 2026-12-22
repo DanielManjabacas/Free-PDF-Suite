@@ -8,8 +8,13 @@ ctrl = Ctrl
 delete = Del
 
 # Both apps
-open = Deschide
-open_hint = Deschide un PDF
+menu_file = Fișier
+menu_edit = Editare
+menu_view = Vizualizare
+menu_tools = Instrumente
+quit = Ieșire
+go_to_page = Salt la pagina
+open_pdf = Deschide PDF
 drop_here = Deschide un PDF sau trage-l aici
 accept = OK
 cancel = Anulează
@@ -48,7 +53,6 @@ copy = Copiază
 page_failed = Această pagină nu a putut fi afișată
 
 # Editor: files and projects
-open_pdf = Deschide PDF
 open_pdf_hint = Începe un document nou pornind de la un PDF
 attach_pdf = Atașează PDF
 attach_pdf_hint = Adaugă documente la acest proiect, fără a închide nimic
