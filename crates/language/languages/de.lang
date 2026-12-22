@@ -8,8 +8,13 @@ ctrl = Strg
 delete = Entf
 
 # Both apps
-open = Öffnen
-open_hint = PDF öffnen
+menu_file = Datei
+menu_edit = Bearbeiten
+menu_view = Ansicht
+menu_tools = Extras
+quit = Beenden
+go_to_page = Gehe zu Seite
+open_pdf = PDF öffnen
 drop_here = PDF öffnen oder hierher ziehen
 accept = OK
 cancel = Abbrechen
@@ -48,7 +53,6 @@ copy = Kopieren
 page_failed = Diese Seite konnte nicht angezeigt werden
 
 # Editor: files and projects
-open_pdf = PDF öffnen
 open_pdf_hint = Ein neues Dokument aus einem PDF beginnen
 attach_pdf = PDF anhängen
 attach_pdf_hint = Dokumente zu diesem Projekt hinzufügen, ohne etwas zu schließen

@@ -8,8 +8,13 @@ ctrl = Vald
 delete = Del
 
 # Both apps
-open = Atidaryti
-open_hint = Atidaryti PDF
+menu_file = Failas
+menu_edit = Redaguoti
+menu_view = Rodinys
+menu_tools = Įrankiai
+quit = Išeiti
+go_to_page = Eiti į puslapį
+open_pdf = Atidaryti PDF
 drop_here = Atidarykite PDF arba nuvilkite jį čia
 accept = Gerai
 cancel = Atšaukti
@@ -48,7 +53,6 @@ copy = Kopijuoti
 page_failed = Nepavyko parodyti šio puslapio
 
 # Editor: files and projects
-open_pdf = Atidaryti PDF
 open_pdf_hint = Pradėti naują dokumentą iš PDF
 attach_pdf = Pridėti PDF
 attach_pdf_hint = Pridėti dokumentų prie šio projekto nieko neuždarant

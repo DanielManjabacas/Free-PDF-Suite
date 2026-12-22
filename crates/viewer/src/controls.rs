@@ -7,6 +7,7 @@ use language::{texts, with_ctrl};
 
 use crate::icons::{Icon, icon_button};
 use crate::layout::MARGIN;
+use crate::menu::{ctrl, item, toggle};
 
 const ZOOM_RANGE: RangeInclusive<f32> = 0.1..=8.0;
 const ZOOM_STEP: f32 = 1.25;
@@ -50,14 +51,38 @@ impl Zoom {
             factor *= ZOOM_STEP;
         }
         if factor != 1.0 {
-            self.level = (self.level * factor).clamp(*ZOOM_RANGE.start(), *ZOOM_RANGE.end());
-            self.fit_width = false;
+            self.change(factor);
         }
         if reset || ui.input_mut(|input| input.consume_shortcut(&ZOOM_RESET)) {
-            self.level = 1.0;
-            self.fit_width = false;
+            self.reset();
         }
         ui.toggle_value(&mut self.fit_width, &texts().fit_width);
+    }
+
+    /// Shows the same options in a menu. Call `show` too, which has the keys.
+    pub fn menu(&mut self, ui: &mut Ui, enabled: bool) {
+        if item(ui, enabled, &texts().zoom_in, &ctrl("+")).clicked() {
+            self.change(ZOOM_STEP);
+        }
+        if item(ui, enabled, &texts().zoom_out, &ctrl("-")).clicked() {
+            self.change(1.0 / ZOOM_STEP);
+        }
+        if item(ui, enabled, &texts().actual_size, &ctrl("0")).clicked() {
+            self.reset();
+        }
+        if toggle(ui, enabled, self.fit_width, &texts().fit_width, "").clicked() {
+            self.fit_width ^= true;
+        }
+    }
+
+    fn change(&mut self, factor: f32) {
+        self.level = (self.level * factor).clamp(*ZOOM_RANGE.start(), *ZOOM_RANGE.end());
+        self.fit_width = false;
+    }
+
+    fn reset(&mut self) {
+        self.level = 1.0;
+        self.fit_width = false;
     }
 
     /// The screen points per page point, for a view of this width and pages up to that wide.
@@ -76,9 +101,16 @@ impl Zoom {
 pub struct PageBar {
     /// What the user types to go to a page, while they do.
     input: Option<String>,
+    /// Whether to put the cursor in the box.
+    focus: bool,
 }
 
 impl PageBar {
+    /// Shows an option of a menu to type a page in the bar.
+    pub fn menu(&mut self, ui: &mut Ui, enabled: bool) {
+        self.focus |= item(ui, enabled, &texts().go_to_page, &ctrl("G")).clicked();
+    }
+
     /// Returns the page to go to. There must be at least one page.
     pub fn show(&mut self, ui: &mut Ui, current: usize, count: usize) -> Option<usize> {
         // The width is only known once the controls have been laid out, so use the last one.
@@ -122,7 +154,8 @@ impl PageBar {
         let input = input.response.response.labelled_by(label.id);
         ui.label(format!("/ {count}"));
 
-        if ui.input_mut(|input| input.consume_shortcut(&GO_TO_PAGE)) {
+        let keys = ui.input_mut(|input| input.consume_shortcut(&GO_TO_PAGE));
+        if std::mem::take(&mut self.focus) || keys {
             input.request_focus();
         }
         if input.gained_focus() {

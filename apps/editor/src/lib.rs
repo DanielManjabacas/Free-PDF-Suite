@@ -3,6 +3,7 @@
 mod column;
 mod files;
 mod grid;
+mod menus;
 mod pages;
 mod project;
 mod sources;
@@ -13,27 +14,22 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender};
 
 use eframe::egui::{
-    self, Align2, Button, Context, CursorIcon, FontId, Frame, Id, Key, KeyboardShortcut, Modifiers,
-    Pos2, Rect, Stroke, Ui, Vec2, ViewportCommand, vec2,
+    self, Align2, Button, Context, CursorIcon, FontId, Frame, Id, Pos2, Rect, Stroke, Ui, Vec2,
+    ViewportCommand, vec2,
 };
-use language::{fill, texts, with_ctrl};
+use language::{fill, texts};
 use viewer::icons::{Icon, icon_button};
+use viewer::menu::Chosen;
 use viewer::{PasswordAnswer, PasswordPrompt, style};
 
 use column::Column;
 use files::{File, Files, PageId};
+use menus::Action;
 use pages::Pages;
 use worker::{Command, Event, Load, THUMBNAIL_SIDE, Work};
 
 /// The size of the thumbnails next to the column of pages.
 const NAVIGATOR_SIDE: f32 = 110.0;
-
-const NEW: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::N);
-const OPEN: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::O);
-const ATTACH: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::D);
-const SAVE: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::S);
-const EXPORT: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::E);
-const SELECT_ALL: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::A);
 
 pub struct Editor {
     commands: Sender<Command>,
@@ -52,6 +48,8 @@ pub struct Editor {
     /// PDFs to attach when the one before them is open.
     later: Vec<PathBuf>,
     leaving: Option<Leaving>,
+    /// What the user chose in a menu.
+    chosen: Chosen<Action>,
     /// A page of a source on its way to the final document.
     carried: Option<PageId>,
     view: View,
@@ -115,6 +113,7 @@ impl Editor {
             prompts: VecDeque::new(),
             later: Vec::new(),
             leaving: None,
+            chosen: Chosen::default(),
             carried: None,
             view: View::Grid,
             column: Column::default(),
@@ -194,9 +193,11 @@ impl Editor {
         }
         self.window(ui.ctx());
 
-        egui::Panel::top("toolbar").show(ui, |ui| {
-            ui.horizontal_wrapped(|ui| self.project_controls(ui));
-        });
+        if let Some(action) = self.chosen.take(ui.ctx()) {
+            self.act(ui.ctx(), action);
+        }
+        self.shortcuts(ui);
+        self.menus(ui);
         egui::Panel::bottom("status").show(ui, |ui| self.status(ui));
         let width = 2.0 * (THUMBNAIL_SIDE / 2.0 + 16.0) + 24.0;
         let action = egui::Panel::left("sources")
@@ -412,60 +413,71 @@ impl Editor {
         stem.map_or(default.to_owned(), |stem| stem.to_string_lossy().into_owned())
     }
 
-    fn project_controls(&mut self, ui: &mut Ui) {
-        let keys = !self.asking();
-        let pressed =
-            |ui: &Ui, shortcut| keys && ui.input_mut(|input| input.consume_shortcut(shortcut));
-        let pdf = || rfd::FileDialog::new().add_filter("PDF", &["pdf"]);
-
-        let open =
-            ui.button(&texts().open_pdf).on_hover_text(with_ctrl(&texts().open_pdf_hint, "O"));
-        if (open.clicked() || pressed(ui, &OPEN))
-            && let Some(path) = pdf().pick_file()
-        {
-            self.open(path);
-        }
-        if pressed(ui, &ATTACH) {
-            self.choose_and_attach();
-        }
-        ui.separator();
-        let any = !self.files.list.is_empty();
-        let new_project = ui
-            .add_enabled(any || self.project.is_some(), Button::new(&texts().new_project))
-            .on_hover_text(with_ctrl(&texts().new_project_hint, "N"));
-        if new_project.clicked() || pressed(ui, &NEW) {
-            self.new_project();
-        }
-        let open_project =
-            ui.button(&texts().open_project).on_hover_text(&texts().open_project_hint);
-        if open_project.clicked()
-            && let Some(path) = rfd::FileDialog::new()
-                .add_filter(&texts().project_type, &[project::EXTENSION])
-                .pick_file()
-        {
-            self.open(path);
-        }
-        let save = ui
-            .add_enabled(any, Button::new(&texts().save_project))
-            .on_hover_text(with_ctrl(&texts().save_project_hint, "S"));
-        if save.clicked() || (any && pressed(ui, &SAVE)) {
-            self.choose_and_save_project(false);
-        }
-        let save_as =
-            ui.add_enabled(any && self.project.is_some(), Button::new(&texts().save_project_as));
-        if save_as.clicked() {
-            self.choose_and_save_project(true);
+    /// Whether there is something to do it with.
+    fn can(&self, action: Action) -> bool {
+        match action {
+            Action::OpenPdf | Action::OpenProject | Action::Attach | Action::Quit => true,
+            Action::New => !self.files.list.is_empty() || self.project.is_some(),
+            Action::Save => !self.files.list.is_empty(),
+            Action::SaveAs => !self.files.list.is_empty() && self.project.is_some(),
+            Action::Export | Action::Split | Action::SelectAll => !self.pages.items().is_empty(),
+            Action::ExportSelected
+            | Action::MoveBack
+            | Action::MoveForward
+            | Action::Turn
+            | Action::Remove => self.pages.any_selected(),
         }
     }
 
-    fn choose_and_attach(&mut self) {
-        let dialog = rfd::FileDialog::new().add_filter("PDF", &["pdf"]);
-        dialog.pick_files().into_iter().flatten().for_each(|path| self.attach(path));
+    /// Does something, after asking for the files that it needs.
+    fn act(&mut self, ctx: &Context, action: Action) {
+        let dialog = rfd::FileDialog::new;
+        let pdf = || dialog().add_filter("PDF", &["pdf"]);
+        let name = |editor: &Self, end: &str| {
+            format!("{} - {end}.pdf", editor.stem(&texts().file_document))
+        };
+        match action {
+            Action::New => self.new_project(),
+            Action::OpenPdf => pdf().pick_file().into_iter().for_each(|path| self.open(path)),
+            Action::OpenProject => {
+                let dialog = dialog().add_filter(&texts().project_type, &[project::EXTENSION]);
+                dialog.pick_file().into_iter().for_each(|path| self.open(path));
+            }
+            Action::Attach => {
+                pdf().pick_files().into_iter().flatten().for_each(|path| self.attach(path));
+            }
+            Action::Save => {
+                self.choose_and_save_project(false);
+            }
+            Action::SaveAs => {
+                self.choose_and_save_project(true);
+            }
+            Action::Export => {
+                let dialog = pdf().set_file_name(name(self, &texts().file_edited));
+                dialog.save_file().into_iter().for_each(|path| self.export(path));
+            }
+            Action::ExportSelected => {
+                let dialog = pdf().set_file_name(name(self, &texts().file_pages));
+                dialog.save_file().into_iter().for_each(|path| self.export_selected(path));
+            }
+            Action::Split => {
+                dialog().pick_folder().into_iter().for_each(|folder| self.split(folder));
+            }
+            Action::Quit if self.needs_saving() => {
+                self.leaving = Some(Leaving { next: Next::Close, saving: false });
+            }
+            Action::Quit => ctx.send_viewport_cmd(ViewportCommand::Close),
+            Action::SelectAll => self.pages.select_all(),
+            Action::MoveBack => self.pages.move_selected_back(),
+            Action::MoveForward => self.pages.move_selected_forward(),
+            Action::Turn => self.pages.turn_selected(),
+            Action::Remove => self.pages.remove_selected(),
+        }
     }
 
     fn source_action(&mut self, ui: &Ui, action: Option<sources::Action>) {
         match action {
-            Some(sources::Action::Attach) => self.choose_and_attach(),
+            Some(sources::Action::Attach) => self.act(ui.ctx(), Action::Attach),
             Some(sources::Action::Add(pages)) => self.insert(self.pages.items().len(), &pages),
             Some(sources::Action::Carry(page)) => self.carried = Some(page),
             Some(sources::Action::Detach(source)) => {
@@ -484,8 +496,6 @@ impl Editor {
     }
 
     fn final_controls(&mut self, ui: &mut Ui) {
-        // Ctrl A and Delete are for the page number while the user types it.
-        let keys = !self.asking() && !ui.ctx().text_edit_focused();
         let count = self.pages.items().len();
         let selected = self.pages.selected().len();
         ui.add_space(4.0);
@@ -501,66 +511,26 @@ impl Editor {
             }
         });
         ui.horizontal_wrapped(|ui| {
-            self.page_controls(ui, keys, count > 0, selected > 0);
+            self.button(ui, Action::SelectAll);
+            for (action, icon) in
+                [(Action::MoveBack, Icon::Previous), (Action::MoveForward, Icon::Next)]
+            {
+                if icon_button(ui, self.can(action), icon, action.name()).clicked() {
+                    self.act(ui.ctx(), action);
+                }
+            }
+            self.button(ui, Action::Turn);
+            self.button(ui, Action::Remove);
             ui.separator();
-            self.export_controls(ui, keys, count > 0, selected > 0);
+            self.button(ui, Action::Export);
         });
         ui.add_space(4.0);
     }
 
-    fn page_controls(&mut self, ui: &mut Ui, keys: bool, any: bool, selected: bool) {
-        let select_all = ui.add_enabled(any, Button::new(&texts().select_all));
-        let select_all_keys = keys && ui.input_mut(|input| input.consume_shortcut(&SELECT_ALL));
-        if select_all.on_hover_text(format!("{} A", texts().ctrl)).clicked() || select_all_keys {
-            self.pages.select_all();
-        }
-        if icon_button(ui, selected, Icon::Previous, &texts().move_back).clicked() {
-            self.pages.move_selected_back();
-        }
-        if icon_button(ui, selected, Icon::Next, &texts().move_forward).clicked() {
-            self.pages.move_selected_forward();
-        }
-        let turn = ui.add_enabled(selected, Button::new(&texts().rotate));
-        if turn.on_hover_text(&texts().rotate_hint).clicked() {
-            self.pages.turn_selected();
-        }
-        let remove = ui.add_enabled(selected, Button::new(&texts().remove));
-        let delete = keys && ui.input(|input| input.key_pressed(Key::Delete));
-        if remove.on_hover_text(format!("{} ({})", texts().remove_hint, texts().delete)).clicked()
-            || delete
-        {
-            self.pages.remove_selected();
-        }
-    }
-
-    fn export_controls(&mut self, ui: &mut Ui, keys: bool, any: bool, selected: bool) {
-        let dialog = || rfd::FileDialog::new().add_filter("PDF", &["pdf"]);
-        let export = ui
-            .add_enabled(any, Button::new(&texts().export_pdf))
-            .on_hover_text(with_ctrl(&texts().export_pdf_hint, "E"));
-        let export_keys = keys && any && ui.input_mut(|input| input.consume_shortcut(&EXPORT));
-        let name = |editor: &Self, end: &str| {
-            format!("{} - {end}.pdf", editor.stem(&texts().file_document))
-        };
-        if (export.clicked() || export_keys)
-            && let Some(path) = dialog().set_file_name(name(self, &texts().file_edited)).save_file()
-        {
-            self.export(path);
-        }
-        let export_selected = ui
-            .add_enabled(selected, Button::new(&texts().export_selected))
-            .on_hover_text(&texts().export_selected_hint);
-        if export_selected.clicked()
-            && let Some(path) = dialog().set_file_name(name(self, &texts().file_pages)).save_file()
-        {
-            self.export_selected(path);
-        }
-        let split =
-            ui.add_enabled(any, Button::new(&texts().split)).on_hover_text(&texts().split_hint);
-        if split.clicked()
-            && let Some(folder) = rfd::FileDialog::new().pick_folder()
-        {
-            self.split(folder);
+    fn button(&mut self, ui: &mut Ui, action: Action) {
+        let button = ui.add_enabled(self.can(action), Button::new(action.name()));
+        if action.explain(button).clicked() {
+            self.act(ui.ctx(), action);
         }
     }
 

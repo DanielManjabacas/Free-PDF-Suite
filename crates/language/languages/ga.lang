@@ -8,8 +8,13 @@ ctrl = Ctrl
 delete = Del
 
 # Both apps
-open = Oscail
-open_hint = Oscail PDF
+menu_file = Comhad
+menu_edit = Eagar
+menu_view = Amharc
+menu_tools = Uirlisí
+quit = Scoir
+go_to_page = Téigh go leathanach
+open_pdf = Oscail PDF
 drop_here = Oscail PDF nó tarraing anseo é
 accept = OK
 cancel = Cealaigh
@@ -48,7 +53,6 @@ copy = Cóipeáil
 page_failed = Níorbh fhéidir an leathanach seo a thaispeáint
 
 # Editor: files and projects
-open_pdf = Oscail PDF
 open_pdf_hint = Tosaigh doiciméad nua ó PDF
 attach_pdf = Ceangail PDF
 attach_pdf_hint = Cuir doiciméid leis an tionscadal seo gan aon rud a dhúnadh

@@ -45,11 +45,11 @@ macro_rules! texts {
 }
 
 texts! {
-    language ctrl delete open open_hint drop_here accept cancel select_all page page_number
+    language ctrl delete menu_file menu_edit menu_view menu_tools quit go_to_page open_pdf drop_here accept cancel select_all page page_number
     protected_pdf password_question password_wrong cannot_read unsupported_encryption
     invalid_pdf first_page previous_page next_page last_page go_to_page_hint outline
     outline_hint no_outline untitled expand collapse zoom_in zoom_out actual_size fit_width
-    search previous next searching no_results copy page_failed open_pdf open_pdf_hint
+    search previous next searching no_results copy page_failed open_pdf_hint
     attach_pdf attach_pdf_hint new_project new_project_hint open_project open_project_hint save_project save_project_hint
     save_project_as project_type new_document unsaved unsaved_question save_and_continue
     discard sources sources_hint source_pages add_all add_hint add_page page_of_file
@@ -204,14 +204,14 @@ mod tests {
         fs::create_dir_all(&folder).unwrap();
         fs::write(
             folder.join("CA.lang"),
-            "\u{feff}language = Català\r\n# open = no\r\nopen=Obre\r\n",
+            "\u{feff}language = Català\r\n# accept = no\r\naccept=D’acord\r\n",
         )
         .unwrap();
         fs::write(folder.join("es_MX.lang"), "language = Español de México").unwrap();
         let catalan = load(["ca-ES".to_owned()], Some(&folder));
         assert_eq!(
-            (&*catalan.language, &*catalan.open, &*catalan.next),
-            ("Català", "Obre", "Next")
+            (&*catalan.language, &*catalan.accept, &*catalan.next),
+            ("Català", "D’acord", "Next")
         );
         assert_eq!(name(&["es-MX"], Some(&folder)), "Español de México");
         assert_eq!(name(&["es-ES"], Some(&folder)), "Español");

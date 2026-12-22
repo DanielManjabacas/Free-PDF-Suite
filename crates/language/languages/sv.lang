@@ -8,8 +8,13 @@ ctrl = Ctrl
 delete = Del
 
 # Both apps
-open = Öppna
-open_hint = Öppna en PDF
+menu_file = Arkiv
+menu_edit = Redigera
+menu_view = Visa
+menu_tools = Verktyg
+quit = Avsluta
+go_to_page = Gå till sidan
+open_pdf = Öppna PDF
 drop_here = Öppna en PDF eller dra den hit
 accept = OK
 cancel = Avbryt
@@ -48,7 +53,6 @@ copy = Kopiera
 page_failed = Det gick inte att visa den här sidan
 
 # Editor: files and projects
-open_pdf = Öppna PDF
 open_pdf_hint = Börja ett nytt dokument från en PDF
 attach_pdf = Bifoga PDF
 attach_pdf_hint = Lägg till dokument i det här projektet utan att stänga något

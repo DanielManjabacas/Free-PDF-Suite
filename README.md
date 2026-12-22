@@ -7,11 +7,11 @@ A free and open source PDF suite, written in Rust. It is made of two separate ap
 - **Reader** (`free-pdf-reader`): opens, shows and searches PDFs.
 - **Editor** (`free-pdf-editor`): merges and splits PDFs. Adding text, notes and hand-drawn or image signatures comes next.
 
-Windows comes first. The apps use the language of Windows: see [Languages](#languages).
+Windows comes first. Both apps have the usual menus at the top, which show the keys of each option, and use the language of Windows: see [Languages](#languages).
 
 ## Reader
 
-- Open files with the button, by dropping them on the window, or with "Open with" in Explorer.
+- Open files from the File menu, by dropping them on the window, or with "Open with" in Explorer.
 - Open password-protected PDFs.
 - See the chapters of the document and jump to any of them.
 - See the page number at all times, and type another one to go there.
@@ -70,7 +70,7 @@ To try a language without changing Windows, set the environment variable `FREE_P
 
 ## Download
 
-The apps for each version will be published in [Releases](https://github.com/DanielManjabacas/Free-PDF-Suite/releases).
+The apps for each version are in [Releases](https://github.com/DanielManjabacas/Free-PDF-Suite/releases).
 
 ## Build
 
@@ -87,7 +87,7 @@ cargo test --workspace
 - `crates/engine`: opens, draws and searches PDFs. Only this crate knows the [hayro](https://github.com/LaurenzV/hayro) library, so that it can be replaced with our own code.
 - `crates/assembler`: builds new PDFs out of pages of others. Only this crate knows the [lopdf](https://github.com/J-F-Liu/lopdf) library.
 - `crates/language`: the texts of the apps in every language.
-- `crates/viewer`: the document view of the reader, and the password prompt that both apps share.
+- `crates/viewer`: the document view of the reader, and the menus, controls and password prompt that both apps share.
 - `apps/reader` and `apps/editor`: the apps.
 
 To publish a version, push a tag such as `v0.1.0`. GitHub Actions then builds the apps and creates the release.
@@ -107,11 +107,11 @@ Suite de PDF gratuita y de código abierto, escrita en Rust. Son dos aplicacione
 - **Lector** (`free-pdf-reader`): abre, muestra y busca en los PDF.
 - **Editor** (`free-pdf-editor`): une y separa PDF. Lo siguiente será añadir texto, notas y firmas dibujadas a mano o en imagen.
 
-Primero para Windows. Las aplicaciones usan el idioma de Windows: mira [Idiomas](#idiomas).
+Primero para Windows. Las dos aplicaciones tienen arriba los menús de siempre, que muestran las teclas de cada opción, y usan el idioma de Windows: mira [Idiomas](#idiomas).
 
 ## Lector
 
-- Abre archivos con el botón, arrastrándolos a la ventana o desde el Explorador con «Abrir con».
+- Abre archivos desde el menú Archivo, arrastrándolos a la ventana o desde el Explorador con «Abrir con».
 - Abre PDF protegidos con contraseña.
 - Muestra el índice del documento y salta a cualquier capítulo.
 - Muestra siempre el número de página; escribe otro para ir a ella.
@@ -170,7 +170,7 @@ Para probar un idioma sin cambiar Windows, pon su código en la variable de ento
 
 ## Descargar
 
-Las aplicaciones de cada versión se publicarán en [Releases](https://github.com/DanielManjabacas/Free-PDF-Suite/releases).
+Las aplicaciones de cada versión están en [Releases](https://github.com/DanielManjabacas/Free-PDF-Suite/releases).
 
 ## Compilar
 
@@ -187,7 +187,7 @@ cargo test --workspace
 - `crates/engine`: abre, dibuja y busca en los PDF. Solo él conoce la librería [hayro](https://github.com/LaurenzV/hayro), para poder sustituirla por código propio.
 - `crates/assembler`: crea PDF nuevos con páginas de otros. Solo él conoce la librería [lopdf](https://github.com/J-F-Liu/lopdf).
 - `crates/language`: los textos de las aplicaciones en cada idioma.
-- `crates/viewer`: la vista de documento del lector y la petición de contraseña que comparten las dos aplicaciones.
+- `crates/viewer`: la vista de documento del lector, y los menús, los controles y la petición de contraseña que comparten las dos aplicaciones.
 - `apps/reader` y `apps/editor`: las aplicaciones.
 
 Para publicar una versión, sube una etiqueta como `v0.1.0`. GitHub Actions compila las aplicaciones y crea la Release.

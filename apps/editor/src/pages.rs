@@ -56,6 +56,10 @@ impl Pages {
         self.items.iter().filter(|item| item.selected).map(|item| item.choice).collect()
     }
 
+    pub fn any_selected(&self) -> bool {
+        self.items.iter().any(|item| item.selected)
+    }
+
     pub fn select_all(&mut self) {
         self.items.iter_mut().for_each(|item| item.selected = true);
     }
