@@ -61,6 +61,19 @@ copy = Kopiëren
 page_failed = Deze pagina kan niet worden getoond
 make_default = Als standaard-pdf-lezer gebruiken
 
+# Help and updates, in both apps
+menu_help = Help
+check_updates = Zoeken naar updates
+auto_update = Automatisch bijwerken
+app_version = Versie {version}
+new_version = Nieuwe versie: {version}
+newest_version = U hebt de nieuwste versie.
+downloading_update = Versie {version} downloaden...
+update_ready = Versie {version} is klaar. Deze wordt geïnstalleerd wanneer u de lezer en de editor sluit.
+update_available = Versie {version} is beschikbaar.
+update_page = Downloadpagina openen
+update_failed = Bijwerken is mislukt: {error}
+
 # Editor: files and projects
 open_pdf_hint = Een nieuw document beginnen vanuit een PDF
 attach_pdf = PDF bijvoegen

@@ -18,6 +18,7 @@ language.workspace = true
 rfd.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+updates.workspace = true
 viewer.workspace = true
 zip.workspace = true
 

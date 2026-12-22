@@ -6,7 +6,9 @@ mod default_app;
 
 use eframe::egui::{self, Key, KeyboardShortcut, Modifiers};
 use language::{texts, with_ctrl};
+use updates::Updates;
 use viewer::Viewer;
+use viewer::help_menu::HelpMenu;
 use viewer::icons::{Icon, ToolButton};
 use viewer::language_menu::LanguageMenu;
 use viewer::menu::{self, Chosen, ctrl, item};
@@ -24,10 +26,15 @@ fn main() -> eframe::Result {
             .with_min_inner_size([480.0, 320.0]),
         ..Default::default()
     };
-    eframe::run_native(
+    let updates = Updates::of_system();
+    let help = HelpMenu::new(updates.clone());
+    let started = updates.clone();
+    let result = eframe::run_native(
         APP_NAME,
         options,
-        Box::new(|creation| {
+        Box::new(move |creation| {
+            let ctx = creation.egui_ctx.clone();
+            started.start(move || ctx.request_repaint());
             let mut viewer = Viewer::new(&creation.egui_ctx);
             // Windows passes the file here when the user opens a PDF with the app.
             if let Some(path) = std::env::args_os().nth(1) {
@@ -38,9 +45,12 @@ fn main() -> eframe::Result {
                 title: String::new(),
                 open: Chosen::default(),
                 language: LanguageMenu::default(),
+                help,
             }))
         }),
-    )
+    );
+    updates.finish();
+    result
 }
 
 struct Reader {
@@ -49,6 +59,7 @@ struct Reader {
     /// The user chose to open a file in the menu.
     open: Chosen<()>,
     language: LanguageMenu,
+    help: HelpMenu,
 }
 
 impl eframe::App for Reader {
@@ -68,6 +79,7 @@ impl eframe::App for Reader {
         }
         self.menus(ui);
         self.language.update(ui.ctx());
+        self.help.update(ui.ctx());
         self.viewer.receive(ui.ctx());
         egui::Panel::top("toolbar").show(ui, |ui| {
             ui.add_space(4.0);
@@ -114,6 +126,7 @@ impl Reader {
             ui.menu_button(&texts().menu_edit, |ui| self.viewer.edit_menu(ui));
             ui.menu_button(&texts().menu_view, |ui| self.viewer.view_menu(ui));
             self.language.show(ui);
+            self.help.show(ui);
         });
     }
 

@@ -6,6 +6,7 @@ use editor::{Editor, Tool};
 use eframe::egui::{Event, Key, Modifiers, Pos2, Rect, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
+use updates::Updates;
 
 const FIRST: &str = "three-pages.pdf";
 
@@ -31,7 +32,9 @@ impl Test {
             move |ui, editor: &mut Option<Editor>| {
                 // The fonts are ready in the frame after this one.
                 let Some(editor) = editor else {
-                    editor.insert(Editor::new(ui.ctx())).receive_files(files.clone());
+                    editor
+                        .insert(Editor::new(ui.ctx(), Updates::default()))
+                        .receive_files(files.clone());
                     return;
                 };
                 editor.show(ui);

@@ -1,6 +1,7 @@
 //! The document view that the apps of the suite share.
 
 pub mod controls;
+pub mod help_menu;
 pub mod icons;
 pub mod language_menu;
 pub mod layout;

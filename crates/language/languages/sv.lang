@@ -61,6 +61,19 @@ copy = Kopiera
 page_failed = Det gick inte att visa den här sidan
 make_default = Använd som standardläsare för PDF
 
+# Help and updates, in both apps
+menu_help = Hjälp
+check_updates = Sök efter uppdateringar
+auto_update = Uppdatera automatiskt
+app_version = Version {version}
+new_version = Ny version: {version}
+newest_version = Du har den senaste versionen.
+downloading_update = Hämtar version {version}...
+update_ready = Version {version} är klar. Den installeras när du stänger läsaren och redigeraren.
+update_available = Version {version} är tillgänglig.
+update_page = Öppna hämtningssidan
+update_failed = Det gick inte att uppdatera: {error}
+
 # Editor: files and projects
 open_pdf_hint = Börja ett nytt dokument från en PDF
 attach_pdf = Bifoga PDF

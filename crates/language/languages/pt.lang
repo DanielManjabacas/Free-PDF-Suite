@@ -61,6 +61,19 @@ copy = Copiar
 page_failed = Não foi possível mostrar esta página
 make_default = Usar como leitor de PDF predefinido
 
+# Help and updates, in both apps
+menu_help = Ajuda
+check_updates = Procurar atualizações
+auto_update = Atualizar automaticamente
+app_version = Versão {version}
+new_version = Nova versão: {version}
+newest_version = Tem a versão mais recente.
+downloading_update = A transferir a versão {version}...
+update_ready = A versão {version} está pronta. Será instalada quando fechar o leitor e o editor.
+update_available = A versão {version} está disponível.
+update_page = Abrir a página de transferências
+update_failed = Não foi possível atualizar: {error}
+
 # Editor: files and projects
 open_pdf_hint = Começar um documento novo a partir de um PDF
 attach_pdf = Anexar PDF

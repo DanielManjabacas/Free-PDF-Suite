@@ -61,6 +61,19 @@ copy = Kopeeri
 page_failed = Seda lehekülge ei saanud näidata
 make_default = Kasuta vaikimisi PDF-lugejana
 
+# Help and updates, in both apps
+menu_help = Abi
+check_updates = Otsi uuendusi
+auto_update = Uuenda automaatselt
+app_version = Versioon {version}
+new_version = Uus versioon: {version}
+newest_version = Sul on uusim versioon.
+downloading_update = Versiooni {version} allalaadimine...
+update_ready = Versioon {version} on valmis. See paigaldatakse, kui sulged lugeja ja redaktori.
+update_available = Versioon {version} on saadaval.
+update_page = Ava allalaadimisleht
+update_failed = Uuendamine ebaõnnestus: {error}
+
 # Editor: files and projects
 open_pdf_hint = Alusta uut dokumenti PDF-i põhjal
 attach_pdf = Lisa PDF projekti

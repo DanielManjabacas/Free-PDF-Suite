@@ -61,6 +61,19 @@ copy = Copiază
 page_failed = Această pagină nu a putut fi afișată
 make_default = Folosește ca cititor PDF implicit
 
+# Help and updates, in both apps
+menu_help = Ajutor
+check_updates = Caută actualizări
+auto_update = Actualizează automat
+app_version = Versiunea {version}
+new_version = Versiune nouă: {version}
+newest_version = Aveți cea mai recentă versiune.
+downloading_update = Se descarcă versiunea {version}...
+update_ready = Versiunea {version} este gata. Se va instala când închideți cititorul și editorul.
+update_available = Versiunea {version} este disponibilă.
+update_page = Deschide pagina de descărcări
+update_failed = Nu s-a putut actualiza: {error}
+
 # Editor: files and projects
 open_pdf_hint = Începe un document nou pornind de la un PDF
 attach_pdf = Atașează PDF
