@@ -67,12 +67,19 @@ impl Files {
     }
 
     /// Paints the thumbnail of a page as big as it fits in the middle of a square.
-    pub fn paint(&mut self, painter: &Painter, page: PageId, quarter_turns: u8, square: Rect) {
+    pub fn paint(
+        &mut self,
+        painter: &Painter,
+        page: PageId,
+        quarter_turns: u8,
+        square: Rect,
+    ) -> Rect {
         self.want(page);
         let (width, height) = self.size(page, quarter_turns);
         let size = vec2(width, height) * (square.width() / width.max(height));
         let rect = Rect::from_center_size(square.center(), size);
         paint_picture(painter, self.thumbnails.get(&page), quarter_turns, rect);
+        rect
     }
 
     /// Paints a page to read it, or its thumbnail until there is something better.

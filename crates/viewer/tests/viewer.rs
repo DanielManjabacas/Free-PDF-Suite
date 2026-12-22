@@ -12,13 +12,13 @@ fn sample(name: &str) -> PathBuf {
 
 fn harness(file: PathBuf) -> Harness<'static, Option<Viewer>> {
     language::force("es");
-    Harness::builder().with_size([800.0, 600.0]).build_ui_state(
+    Harness::builder().with_size([1200.0, 600.0]).build_ui_state(
         move |ui, viewer: &mut Option<Viewer>| {
-            let viewer = viewer.get_or_insert_with(|| {
-                let mut viewer = Viewer::new(ui.ctx());
-                viewer.open(file.clone());
-                viewer
-            });
+            // The fonts are ready in the frame after this one.
+            let Some(viewer) = viewer else {
+                viewer.insert(Viewer::new(ui.ctx())).open(file.clone());
+                return;
+            };
             viewer.receive(ui.ctx());
             viewer::menu::bar(ui, |ui| {
                 ui.menu_button("Editar", |ui| viewer.edit_menu(ui));
@@ -102,7 +102,7 @@ fn zooms() {
     harness.key_press_modifiers(Modifiers::COMMAND, Key::Num0);
     harness.run_steps(3);
     harness.get_by_label("100 %");
-    harness.get_by_label("+").click();
+    harness.get_by_label("Acercar").click();
     harness.run_steps(3);
     harness.get_by_label("125 %");
 }
@@ -214,16 +214,20 @@ fn explains_why_a_file_cannot_be_opened() {
 #[test]
 fn the_font_has_the_letters_of_every_language() {
     let folder: PathBuf = [env!("CARGO_MANIFEST_DIR"), "../language/languages"].iter().collect();
-    let harness = Harness::new_ui(|_| {});
+    let mut harness = Harness::new_ui(|_| {});
+    viewer::style::install(&harness.ctx);
+    harness.run_steps(2);
     for entry in std::fs::read_dir(folder).unwrap() {
         let path = entry.unwrap().path();
         let texts = std::fs::read_to_string(&path).unwrap().replace('\n', " ");
-        let font = egui::FontId::default();
-        let missing: String = texts
-            .chars()
-            .filter(|letter| !harness.ctx.fonts_mut(|fonts| fonts.has_glyph(&font, *letter)))
-            .collect();
-        assert_eq!(missing, "", "{}", path.display());
+        for family in ["medium", "semibold"].map(viewer::style::family) {
+            let font = egui::FontId::new(14.0, family);
+            let missing: String = texts
+                .chars()
+                .filter(|letter| !harness.ctx.fonts_mut(|fonts| fonts.has_glyph(&font, *letter)))
+                .collect();
+            assert_eq!(missing, "", "{}", path.display());
+        }
     }
 }
 

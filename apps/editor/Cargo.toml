@@ -24,6 +24,9 @@ zip.workspace = true
 [dev-dependencies]
 egui_kittest.workspace = true
 
+[build-dependencies]
+winresource.workspace = true
+
 [[bin]]
 name = "free-pdf-editor"
 path = "src/main.rs"

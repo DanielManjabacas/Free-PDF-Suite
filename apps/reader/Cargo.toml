@@ -16,6 +16,9 @@ language.workspace = true
 rfd.workspace = true
 viewer.workspace = true
 
+[build-dependencies]
+winresource.workspace = true
+
 [[bin]]
 name = "free-pdf-reader"
 path = "src/main.rs"

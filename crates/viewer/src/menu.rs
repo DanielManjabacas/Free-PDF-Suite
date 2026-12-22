@@ -1,8 +1,10 @@
 //! The menu bar at the top of the apps.
 
 use egui::containers::menu::{MenuBar, MenuConfig, menu_style};
-use egui::{Button, Context, Response, Role, Style, Ui, WidgetInfo, vec2};
+use egui::{Button, Context, Frame, Response, Role, Style, Ui, WidgetInfo, vec2};
 use language::texts;
+
+use crate::style::bar_background;
 
 /// Shows a bar for menus at the top of the window.
 pub fn bar(ui: &mut Ui, menus: impl FnOnce(&mut Ui)) {
@@ -10,7 +12,8 @@ pub fn bar(ui: &mut Ui, menus: impl FnOnce(&mut Ui)) {
         menu_style(style);
         style.spacing.button_padding = vec2(8.0, 3.0);
     };
-    egui::Panel::top("menus").show(ui, |ui| {
+    let frame = Frame::side_top_panel(ui.style()).fill(bar_background(ui.visuals()));
+    egui::Panel::top("menus").frame(frame).show_separator_line(false).show(ui, |ui| {
         MenuBar::new().style(style).config(MenuConfig::new().style(style)).ui(ui, menus);
     });
 }

@@ -2,8 +2,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use eframe::egui::{self, Key, KeyboardShortcut, Modifiers};
-use language::texts;
+use language::{texts, with_ctrl};
 use viewer::Viewer;
+use viewer::icons::{Icon, ToolButton};
 use viewer::language_menu::LanguageMenu;
 use viewer::menu::{self, Chosen, ctrl, item};
 
@@ -11,9 +12,12 @@ const APP_NAME: &str = "Free PDF Reader";
 const OPEN: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::O);
 
 fn main() -> eframe::Result {
+    let icon = eframe::icon_data::from_png_bytes(include_bytes!("../../../assets/reader.png"))
+        .expect("the icon is a valid PNG");
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_inner_size([1000.0, 800.0])
+            .with_icon(icon)
+            .with_inner_size([1200.0, 800.0])
             .with_min_inner_size([480.0, 320.0]),
         ..Default::default()
     };
@@ -62,11 +66,17 @@ impl eframe::App for Reader {
         self.menus(ui);
         self.language.update(ui.ctx());
         self.viewer.receive(ui.ctx());
-        if self.viewer.has_document() {
-            egui::Panel::top("toolbar").show(ui, |ui| {
-                ui.horizontal_wrapped(|ui| self.viewer.toolbar(ui));
+        egui::Panel::top("toolbar").show(ui, |ui| {
+            ui.add_space(4.0);
+            ui.horizontal_wrapped(|ui| {
+                let open = ToolButton::new(Icon::OpenFile, &texts().open_pdf).show(ui);
+                if open.on_hover_text(with_ctrl(&texts().open_pdf, "O")).clicked() {
+                    self.open.set(());
+                }
+                self.viewer.toolbar(ui);
             });
-        }
+            ui.add_space(4.0);
+        });
         egui::CentralPanel::default().frame(egui::Frame::NONE).show(ui, |ui| self.viewer.show(ui));
 
         self.update_title(ui.ctx());
