@@ -4,6 +4,7 @@ use eframe::egui::{self, Pos2, Rect, ScrollArea, Sense, Stroke, StrokeKind, Ui, 
 use engine::PageSize;
 use viewer::controls::{PageBar, Zoom, scroll_with_keys};
 use viewer::layout::{Anchor, Layout, MARGIN};
+use viewer::style;
 
 use crate::{Editor, Places};
 
@@ -118,7 +119,7 @@ impl Editor {
         });
         self.files.paint_full(ui.painter(), page, item.choice.quarter_turns, rect);
         if item.selected {
-            let stroke = Stroke::new(4.0, ui.visuals().selection.bg_fill);
+            let stroke = Stroke::new(4.0, style::accent(ui.visuals()).0);
             ui.painter().rect_stroke(rect.expand(2.0), 0.0, stroke, StrokeKind::Outside);
         }
         let for_page = self.marks(ui, index, rect, response.id);

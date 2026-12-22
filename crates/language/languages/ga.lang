@@ -111,6 +111,37 @@ export_selected_hint = Cruthaigh PDF ar leith leis na leathanaigh roghnaithe amh
 split = Scar na leathanaigh
 split_hint = Cruthaigh PDF amháin in aghaidh an leathanaigh: díobh siúd atá roghnaithe, nó díobh go léir
 
+# Editor: on top of the pages
+undo = Cealaigh an t-athrú
+redo = Athdhéan
+add_text = Cuir téacs leis
+add_note = Cuir nóta leis
+add_note_hint = Nóta buí ar an leathanach. Taispeántar a théacs nuair a bhíonn an pointeoir os a chionn.
+draw = Tarraing de láimh
+sign = Sínigh
+sign_hint = Sínigh de láimh nó le híomhá de do shíniú
+add_image = Ionsáigh íomhá
+signature = Síniú
+signature_hint = Sínigh anseo leis an luch, le peann nó le do mhéar
+use_signature = Úsáid an síniú
+use_image = Úsáid íomhá
+clear = Glan
+done = Déanta
+write_here = Scríobh anseo
+text_size = Méid an téacs
+thickness = Tiús na líne
+color = Dath
+resize = Athraigh an méid
+remove_paper = Bain an cúlra bán
+remove_paper_hint = Do ghrianghraif agus scananna de shíniú ar pháipéar
+place_hint = Cliceáil ar an leathanach san áit is mian leat. Esc chun cealú.
+draw_hint = Tarraing ar an leathanach. Brúigh “Déanta” nó Enter chun críochnú.
+note = Nóta
+image = Íomhá
+drawing = Líníocht
+images = Íomhánna
+invalid_image = Ní íomhá PNG ná JPEG é “{name}”.
+
 # Editor: results
 project_saved = Sábháladh an tionscadal: {path}
 pdf_created = Cruthaíodh PDF: {path}

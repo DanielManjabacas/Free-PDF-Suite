@@ -111,6 +111,37 @@ export_selected_hint = Crea un PDF a parte solo con le pagine selezionate
 split = Separa pagine
 split_hint = Crea un PDF per pagina: di quelle selezionate o di tutte
 
+# Editor: on top of the pages
+undo = Annulla l'ultima modifica
+redo = Ripeti
+add_text = Aggiungi testo
+add_note = Aggiungi nota
+add_note_hint = Una nota gialla sulla pagina. Il suo testo appare quando il puntatore è sopra.
+draw = Disegna a mano
+sign = Firma il documento
+sign_hint = Firma a mano o con un'immagine della tua firma
+add_image = Inserisci immagine
+signature = Firma
+signature_hint = Firma qui con il mouse, una penna o il dito
+use_signature = Usa la firma
+use_image = Usa un'immagine
+clear = Cancella
+done = Fatto
+write_here = Scrivi qui
+text_size = Dimensione del testo
+thickness = Spessore della linea
+color = Colore
+resize = Cambia dimensione
+remove_paper = Rimuovi lo sfondo bianco
+remove_paper_hint = Per foto e scansioni di una firma su carta
+place_hint = Fai clic sulla pagina dove lo vuoi. Esc per annullare.
+draw_hint = Disegna sulla pagina. Premi “Fatto” o Invio per finire.
+note = Nota
+image = Immagine
+drawing = Disegno
+images = Immagini
+invalid_image = “{name}” non è un'immagine PNG o JPEG.
+
 # Editor: results
 project_saved = Progetto salvato: {path}
 pdf_created = PDF creato: {path}

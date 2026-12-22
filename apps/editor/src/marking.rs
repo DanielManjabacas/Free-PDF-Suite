@@ -9,6 +9,9 @@ use eframe::egui::{
 };
 use language::{fill, texts};
 
+use viewer::icons::{Icon, icon_button};
+
+use crate::menus::Action;
 use crate::page_view::{MarkPainter, PageView, color_of, paint_ink, put_corner};
 use crate::{Editor, Message, View};
 
@@ -74,6 +77,18 @@ struct Pad {
 impl Marking {
     pub fn selected(&self) -> bool {
         self.selected.is_some()
+    }
+
+    /// Whether the next click on a page is for this action.
+    pub fn uses(&self, action: Action) -> bool {
+        match self.tool {
+            Tool::Select => false,
+            Tool::Text => action == Action::AddText,
+            Tool::Note => action == Action::AddNote,
+            Tool::Draw => action == Action::Draw,
+            Tool::Place(Content::Image { .. }) => action == Action::AddImage,
+            Tool::Place(_) => action == Action::Sign,
+        }
     }
 
     pub fn asking(&self) -> bool {
@@ -398,7 +413,7 @@ impl Editor {
                             }
                             Content::Note(_) => {}
                         }
-                        remove = ui.button(&texts().remove).clicked();
+                        remove = icon_button(ui, true, Icon::Remove, &texts().remove).clicked();
                     });
                 });
             });
@@ -492,7 +507,7 @@ impl Editor {
             }
         } else if image {
             self.marking.pad = None;
-            self.chosen.set(crate::menus::Action::SignatureImage);
+            self.chosen.set(Action::SignatureImage);
         } else if cancel || modal.should_close() {
             self.marking.pad = None;
         }

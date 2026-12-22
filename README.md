@@ -1,3 +1,5 @@
+![Free PDF Suite](assets/banner.png)
+
 # Free PDF Suite
 
 **English** · [Español](#español)
@@ -5,7 +7,7 @@
 A free and open source PDF suite, written in Rust. It is made of two separate apps, so that reading stays light and fast:
 
 - **Reader** (`free-pdf-reader`): opens, shows and searches PDFs.
-- **Editor** (`free-pdf-editor`): merges and splits PDFs. Adding text, notes and hand-drawn or image signatures comes next.
+- **Editor** (`free-pdf-editor`): merges and splits PDFs, and puts text, notes, drawings and signatures on them.
 
 Windows comes first. Both apps have the usual menus at the top, which show the keys of each option, and use the language of Windows: see [Languages](#languages).
 
@@ -37,6 +39,9 @@ Windows comes first. Both apps have the usual menus at the top, which show the k
 - The source documents are on the left and the final document is on the right. Add all the pages of a source, or drag single ones to their place.
 - See the final document as thumbnails, or from top to bottom as in the reader, with zoom, a page counter and a side bar to move through it.
 - Drag pages to reorder them. Turn them or leave them out.
+- Add text, notes, images and drawings on top of the pages. Click one to move it, change its size or color, or remove it. In a project they stay editable.
+- Sign by hand, or with an image of your signature, whose white background can be removed. This is a picture of a signature, not a digital signature with a certificate.
+- Undo and redo any change to the final document.
 - Save your work as a project (`.fpdfproj`) and go on editing another day. A project has its own copy of the PDFs, so you can move it or send it alone. PDFs with a password stay protected inside it.
 - Export the final document as one PDF, export only the selected pages, or make a PDF of each page.
 - Originals are never changed. Pages are copied as they are, without losing quality.
@@ -50,11 +55,13 @@ New files don't keep the bookmarks, the password or the validity of digital sign
 | Ctrl D | Attach PDFs |
 | Ctrl S | Save the project |
 | Ctrl E | Export the final document as a PDF |
+| Ctrl Z, Ctrl Y | Undo, redo |
 | Ctrl G | Type a page number to go to, in the document view |
 | Ctrl +, Ctrl -, Ctrl 0, Ctrl wheel | Zoom, in the document view |
 | Click, Ctrl click, Shift click | Select one page, several, or a range |
 | Ctrl A | Select all pages |
-| Delete | Leave out the selected pages |
+| Delete | Remove the selected text, note, image or drawing, or leave out the selected pages |
+| Esc | Put the current tool away |
 
 ## Languages
 
@@ -91,12 +98,13 @@ cargo test --workspace
 - `crates/language`: the texts of the apps in every language.
 - `crates/viewer`: the document view of the reader, and the menus, controls and password prompt that both apps share.
 - `apps/reader` and `apps/editor`: the apps.
+- `assets`: the logo and the icons of the apps.
 
 To publish a version, push a tag such as `v0.1.0`. GitHub Actions then builds the apps and creates the release.
 
 ## License
 
-[GPL-3.0](LICENSE)
+[GPL-3.0](LICENSE). The font, [IBM Plex Sans](https://github.com/IBM/plex), has the [SIL Open Font License](crates/viewer/fonts/LICENSE-IBMPlexSans.txt), and the icons of the buttons, from [Lucide](https://lucide.dev), the [ISC and MIT licenses](crates/viewer/fonts/LICENSE-Lucide.txt). The text that is added to pages uses [Liberation Sans](https://github.com/liberationfonts/liberation-fonts), also with the [SIL Open Font License](crates/assembler/fonts/LICENSE).
 
 ---
 
@@ -107,7 +115,7 @@ To publish a version, push a tag such as `v0.1.0`. GitHub Actions then builds th
 Suite de PDF gratuita y de código abierto, escrita en Rust. Son dos aplicaciones separadas, para que leer sea ligero y rápido:
 
 - **Lector** (`free-pdf-reader`): abre, muestra y busca en los PDF.
-- **Editor** (`free-pdf-editor`): une y separa PDF. Lo siguiente será añadir texto, notas y firmas dibujadas a mano o en imagen.
+- **Editor** (`free-pdf-editor`): une y separa PDF, y les pone texto, notas, dibujos y firmas.
 
 Primero para Windows. Las dos aplicaciones tienen arriba los menús de siempre, que muestran las teclas de cada opción, y usan el idioma de Windows: mira [Idiomas](#idiomas).
 
@@ -139,6 +147,9 @@ Primero para Windows. Las dos aplicaciones tienen arriba los menús de siempre, 
 - A la izquierda están los documentos de origen y a la derecha el documento final. Añade todas las páginas de un origen o arrastra solo algunas a su sitio.
 - Mira el documento final en mosaico, o de arriba abajo como en el lector, con zoom, contador de páginas y una barra lateral para moverte por él.
 - Arrastra las páginas para ordenarlas. Gíralas o quítalas.
+- Añade texto, notas, imágenes y dibujos encima de las páginas. Haz clic en uno para moverlo, cambiar su tamaño o su color, o quitarlo. En un proyecto siguen siendo editables.
+- Firma a mano o con una imagen de tu firma, a la que se le puede quitar el fondo blanco. Es el dibujo de una firma, no una firma digital con certificado.
+- Deshaz y rehaz cualquier cambio del documento final.
 - Guarda el trabajo como proyecto (`.fpdfproj`) y sigue editando otro día. El proyecto lleva su propia copia de los PDF, así que puedes moverlo o enviarlo solo. Los PDF con contraseña siguen protegidos dentro.
 - Exporta el documento final a un PDF, solo las páginas seleccionadas, o un PDF por página.
 - Los originales nunca se modifican. Las páginas se copian tal cual, sin perder calidad.
@@ -152,11 +163,13 @@ Los archivos nuevos no conservan los marcadores, la contraseña ni la validez de
 | Ctrl D | Adjuntar PDF |
 | Ctrl S | Guardar el proyecto |
 | Ctrl E | Exportar el documento final a PDF |
+| Ctrl Z, Ctrl Y | Deshacer, rehacer |
 | Ctrl G | Escribir la página a la que ir, en la vista de documento |
 | Ctrl +, Ctrl -, Ctrl 0, Ctrl rueda | Zoom, en la vista de documento |
 | Clic, Ctrl clic, Mayús clic | Seleccionar una página, varias o un rango |
 | Ctrl A | Seleccionar todas las páginas |
-| Supr | Quitar las páginas seleccionadas |
+| Supr | Quitar el texto, la nota, la imagen o el dibujo seleccionado, o las páginas seleccionadas |
+| Esc | Dejar la herramienta actual |
 
 ## Idiomas
 
@@ -193,9 +206,10 @@ cargo test --workspace
 - `crates/language`: los textos de las aplicaciones en cada idioma.
 - `crates/viewer`: la vista de documento del lector, y los menús, los controles y la petición de contraseña que comparten las dos aplicaciones.
 - `apps/reader` y `apps/editor`: las aplicaciones.
+- `assets`: el logo y los iconos de las aplicaciones.
 
 Para publicar una versión, sube una etiqueta como `v0.1.0`. GitHub Actions compila las aplicaciones y crea la Release.
 
 ## Licencia
 
-[GPL-3.0](LICENSE)
+[GPL-3.0](LICENSE). El tipo de letra, [IBM Plex Sans](https://github.com/IBM/plex), tiene la [SIL Open Font License](crates/viewer/fonts/LICENSE-IBMPlexSans.txt), y los iconos de los botones, de [Lucide](https://lucide.dev), las [licencias ISC y MIT](crates/viewer/fonts/LICENSE-Lucide.txt). El texto que se añade a las páginas usa [Liberation Sans](https://github.com/liberationfonts/liberation-fonts), también con la [SIL Open Font License](crates/assembler/fonts/LICENSE).

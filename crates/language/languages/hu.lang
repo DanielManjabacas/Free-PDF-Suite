@@ -111,6 +111,37 @@ export_selected_hint = Külön PDF létrehozása csak a kijelölt oldalakkal
 split = Oldalak szétválasztása
 split_hint = Oldalanként egy PDF létrehozása: a kijelöltekből vagy az összesből
 
+# Editor: on top of the pages
+undo = Visszavonás
+redo = Ismét
+add_text = Szöveg hozzáadása
+add_note = Jegyzet hozzáadása
+add_note_hint = Sárga jegyzet az oldalon. A szövege akkor látszik, ha a mutató fölötte van.
+draw = Szabadkézi rajz
+sign = Aláírás elhelyezése
+sign_hint = Aláírás kézzel vagy az aláírás képével
+add_image = Kép beszúrása
+signature = Aláírás
+signature_hint = Írja alá itt az egérrel, tollal vagy az ujjával
+use_signature = Aláírás használata
+use_image = Kép használata
+clear = Törlés
+done = Kész
+write_here = Írjon ide
+text_size = Szövegméret
+thickness = Vonalvastagság
+color = Szín
+resize = Méret módosítása
+remove_paper = Fehér háttér eltávolítása
+remove_paper_hint = Papíron lévő aláírás fényképéhez vagy szkenneléséhez
+place_hint = Kattintson az oldalon a kívánt helyre. Esc: mégse.
+draw_hint = Rajzoljon az oldalra. A befejezéshez nyomja meg a „Kész” gombot vagy az Entert.
+note = Jegyzet
+image = Kép
+drawing = Rajz
+images = Képek
+invalid_image = A(z) „{name}” nem PNG- vagy JPEG-kép.
+
 # Editor: results
 project_saved = Projekt mentve: {path}
 pdf_created = PDF létrehozva: {path}

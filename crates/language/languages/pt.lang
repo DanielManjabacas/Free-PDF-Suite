@@ -111,6 +111,37 @@ export_selected_hint = Criar um PDF à parte só com as páginas selecionadas
 split = Separar páginas
 split_hint = Criar um PDF por página: das selecionadas ou de todas
 
+# Editor: on top of the pages
+undo = Anular
+redo = Refazer
+add_text = Adicionar texto
+add_note = Adicionar nota
+add_note_hint = Uma nota amarela na página. O texto aparece quando o ponteiro está sobre ela.
+draw = Desenhar à mão
+sign = Assinar
+sign_hint = Assinar à mão ou com uma imagem da sua assinatura
+add_image = Inserir imagem
+signature = Assinatura
+signature_hint = Assine aqui com o rato, uma caneta ou o dedo
+use_signature = Usar assinatura
+use_image = Usar uma imagem
+clear = Limpar
+done = Concluído
+write_here = Escreva aqui
+text_size = Tamanho do texto
+thickness = Espessura da linha
+color = Cor
+resize = Alterar o tamanho
+remove_paper = Remover o fundo branco
+remove_paper_hint = Para fotografias e digitalizações de uma assinatura em papel
+place_hint = Clique na página onde o quiser. Esc para cancelar.
+draw_hint = Desenhe na página. Prima «Concluído» ou Enter para terminar.
+note = Nota
+image = Imagem
+drawing = Desenho
+images = Imagens
+invalid_image = «{name}» não é uma imagem PNG ou JPEG.
+
 # Editor: results
 project_saved = Projeto guardado: {path}
 pdf_created = PDF criado: {path}

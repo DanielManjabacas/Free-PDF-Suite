@@ -111,6 +111,37 @@ export_selected_hint = Ustvari ločen PDF samo z izbranimi stranmi
 split = Loči strani
 split_hint = Ustvari en PDF na stran: iz izbranih ali iz vseh
 
+# Editor: on top of the pages
+undo = Razveljavi
+redo = Uveljavi
+add_text = Dodaj besedilo
+add_note = Dodaj opombo
+add_note_hint = Rumena opomba na strani. Njeno besedilo se pokaže, ko je kazalec nad njo.
+draw = Riši prostoročno
+sign = Podpiši
+sign_hint = Podpišite ročno ali s sliko svojega podpisa
+add_image = Vstavi sliko
+signature = Podpis
+signature_hint = Podpišite se tukaj z miško, pisalom ali prstom
+use_signature = Uporabi podpis
+use_image = Uporabi sliko
+clear = Počisti
+done = Končano
+write_here = Pišite tukaj
+text_size = Velikost besedila
+thickness = Debelina črte
+color = Barva
+resize = Spremeni velikost
+remove_paper = Odstrani belo ozadje
+remove_paper_hint = Za fotografije in optično prebrane podpise na papirju
+place_hint = Kliknite na strani, kamor želite. Esc za preklic.
+draw_hint = Rišite na stran. Za konec pritisnite »Končano« ali Enter.
+note = Opomba
+image = Slika
+drawing = Risba
+images = Slike
+invalid_image = »{name}« ni slika PNG ali JPEG.
+
 # Editor: results
 project_saved = Projekt shranjen: {path}
 pdf_created = PDF ustvarjen: {path}

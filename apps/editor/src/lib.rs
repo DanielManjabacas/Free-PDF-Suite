@@ -18,11 +18,11 @@ use std::sync::mpsc::{Receiver, Sender};
 
 use assembler::PageChoice;
 use eframe::egui::{
-    self, Align2, Button, Context, CursorIcon, FontId, Frame, Id, Pos2, Rect, Stroke, Ui, Vec2,
-    ViewportCommand, vec2,
+    self, Align, Align2, Context, CursorIcon, FontId, Frame, Id, Layout, Pos2, Rect, RichText,
+    Sense, Stroke, Ui, Vec2, ViewportCommand, vec2,
 };
 use language::{fill, texts};
-use viewer::icons::{Icon, icon_button};
+use viewer::icons::{Icon, ToolButton, main_button};
 use viewer::language_menu::LanguageMenu;
 use viewer::menu::Chosen;
 use viewer::{PasswordAnswer, PasswordPrompt, style};
@@ -109,6 +109,7 @@ enum Message {
 
 impl Editor {
     pub fn new(ctx: &Context) -> Self {
+        style::install(ctx);
         // Ctrl with + and - changes the size of the pages, not of the controls.
         ctx.options_mut(|options| options.zoom_with_keyboard = false);
         page_view::add_font(ctx);
@@ -214,15 +215,25 @@ impl Editor {
         self.shortcuts(ui);
         self.menus(ui);
         self.language.update(ui.ctx());
-        egui::Panel::bottom("status").show(ui, |ui| self.status(ui));
-        let width = 2.0 * (THUMBNAIL_SIDE / 2.0 + 16.0) + 24.0;
+        egui::Panel::top("toolbar").show(ui, |ui| {
+            ui.add_space(4.0);
+            self.toolbar(ui);
+            ui.add_space(4.0);
+        });
+        let bar = Frame::side_top_panel(ui.style()).fill(style::bar_background(ui.visuals()));
+        egui::Panel::bottom("status").frame(bar).show(ui, |ui| self.status(ui));
+        let width = sources::WIDTH;
         let action = egui::Panel::left("sources")
             .default_size(width)
             .min_size(width)
             .show(ui, |ui| sources::show(ui, &mut self.files, &self.pages))
             .inner;
         self.source_action(ui, action);
-        egui::Panel::top("final").show(ui, |ui| self.final_controls(ui));
+        egui::Panel::top("final").frame(bar).show(ui, |ui| {
+            ui.add_space(2.0);
+            self.final_controls(ui);
+            ui.add_space(2.0);
+        });
         self.final_view(ui);
         self.carried_page(ui);
         self.signature(ui.ctx());
@@ -537,7 +548,6 @@ impl Editor {
 
     fn source_action(&mut self, ui: &Ui, action: Option<sources::Action>) {
         match action {
-            Some(sources::Action::Attach) => self.act(ui.ctx(), Action::Attach),
             Some(sources::Action::Add(pages)) => self.insert(self.pages.items().len(), &pages),
             Some(sources::Action::Carry(page)) => self.carried = Some(page),
             Some(sources::Action::Detach(source)) => {
@@ -557,43 +567,72 @@ impl Editor {
         self.column.go_to(index);
     }
 
-    fn final_controls(&mut self, ui: &mut Ui) {
-        let count = self.pages.items().len();
-        let selected = self.pages.selected().len();
-        ui.add_space(4.0);
-        ui.horizontal_wrapped(|ui| {
-            ui.heading(&texts().final_document);
-            ui.label(fill(&texts().final_pages, &[("count", &count), ("selected", &selected)]));
-            ui.separator();
-            ui.selectable_value(&mut self.view, View::Grid, &texts().view_grid);
-            ui.selectable_value(&mut self.view, View::Column, &texts().view_column);
-            if self.view == View::Column && count > 0 {
-                ui.separator();
-                self.column.zoom.show(ui);
+    /// Shows the actions, with the main one at the end.
+    fn toolbar(&mut self, ui: &mut Ui) {
+        let end = |ui: &mut Ui, editor: &mut Self| {
+            let enabled = editor.can(Action::Export);
+            let button = main_button(ui, enabled, Icon::Export, Action::Export.name());
+            if Action::Export.explain(button).clicked() {
+                editor.act(ui.ctx(), Action::Export);
             }
-        });
-        ui.horizontal_wrapped(|ui| {
-            self.button(ui, Action::SelectAll);
-            for (action, icon) in
-                [(Action::MoveBack, Icon::Previous), (Action::MoveForward, Icon::Next)]
-            {
-                if icon_button(ui, self.can(action), icon, action.name()).clicked() {
-                    self.act(ui.ctx(), action);
-                }
-            }
-            self.button(ui, Action::Turn);
-            self.button(ui, Action::Remove);
+        };
+        with_end(ui, self, end, |ui, editor| {
+            editor.button(ui, Action::OpenPdf, Icon::OpenFile, true);
+            editor.button(ui, Action::Attach, Icon::Attach, true);
+            editor.button(ui, Action::Save, Icon::Save, false);
             ui.separator();
-            self.button(ui, Action::Export);
+            editor.button(ui, Action::Undo, Icon::Undo, false);
+            editor.button(ui, Action::Redo, Icon::Redo, false);
+            ui.separator();
+            editor.button(ui, Action::AddText, Icon::Text, true);
+            editor.button(ui, Action::AddNote, Icon::Note, true);
+            editor.button(ui, Action::Sign, Icon::Sign, true);
+            editor.button(ui, Action::Draw, Icon::Draw, false);
+            editor.button(ui, Action::AddImage, Icon::Image, false);
+            ui.separator();
+            editor.button(ui, Action::SelectAll, Icon::SelectAll, false);
+            editor.button(ui, Action::MoveBack, Icon::Back, false);
+            editor.button(ui, Action::MoveForward, Icon::Forward, false);
+            editor.button(ui, Action::Turn, Icon::Turn, false);
+            editor.button(ui, Action::Remove, Icon::Remove, false);
+            ui.separator();
+            editor.button(ui, Action::Split, Icon::Split, false);
         });
-        ui.add_space(4.0);
     }
 
-    fn button(&mut self, ui: &mut Ui, action: Action) {
-        let button = ui.add_enabled(self.can(action), Button::new(action.name()));
+    fn button(&mut self, ui: &mut Ui, action: Action, icon: Icon, named: bool) {
+        let button = if named { ToolButton::new } else { ToolButton::icon };
+        let button = button(icon, action.name()).enabled(self.can(action));
+        let button = button.on(self.marking.uses(action)).show(ui);
         if action.explain(button).clicked() {
             self.act(ui.ctx(), action);
         }
+    }
+
+    /// Shows what the final document has, and how to see it.
+    fn final_controls(&mut self, ui: &mut Ui) {
+        let count = self.pages.items().len();
+        let selected = self.pages.selected().len();
+        let views = |ui: &mut Ui, editor: &mut Self| {
+            // This side goes from right to left.
+            for (view, icon, name) in [
+                (View::Column, Icon::Column, &texts().view_column),
+                (View::Grid, Icon::Grid, &texts().view_grid),
+            ] {
+                if ToolButton::new(icon, name).on(editor.view == view).show(ui).clicked() {
+                    editor.view = view;
+                }
+            }
+        };
+        with_end(ui, self, views, |ui, editor| {
+            ui.heading(&texts().final_document);
+            let text = fill(&texts().final_pages, &[("count", &count), ("selected", &selected)]);
+            ui.label(RichText::new(text).small().weak());
+            if editor.view == View::Column && count > 0 {
+                ui.separator();
+                editor.column.zoom.show(ui);
+            }
+        });
     }
 
     fn status(&self, ui: &mut Ui) {
@@ -604,7 +643,11 @@ impl Editor {
             match &self.message {
                 Some(Message::Done(text)) => ui.label(text),
                 Some(Message::Failed(text)) => ui.colored_label(ui.visuals().error_fg_color, text),
-                None if self.needs_saving() => ui.label(&texts().unsaved),
+                None if self.needs_saving() => {
+                    let (dot, _) = ui.allocate_exact_size(Vec2::splat(12.0), Sense::hover());
+                    ui.painter().circle_filled(dot.center(), 4.0, style::AMBER);
+                    ui.label(&texts().unsaved)
+                }
                 None => ui.label(""),
             };
         });
@@ -637,15 +680,14 @@ impl Editor {
             let place = ui.max_rect();
             self.grid(ui, THUMBNAIL_SIDE, None);
             if count == 0 {
-                let text = if self.files.list.is_empty() {
-                    &texts().drop_here
-                } else {
-                    &texts().empty_final
-                };
+                if self.files.list.is_empty() {
+                    style::paint_welcome(ui.painter(), place, &texts().drop_here);
+                    return;
+                }
                 ui.painter().text(
                     place.center(),
                     Align2::CENTER_CENTER,
-                    text,
+                    &texts().empty_final,
                     FontId::proportional(18.0),
                     style::page_caption(ui.visuals()),
                 );
@@ -701,6 +743,22 @@ trait Places {
     fn gap_at(&self, point: Pos2) -> usize;
     /// A line for a gap.
     fn gap(&self, index: usize, pointer: Pos2) -> [Pos2; 2];
+}
+
+/// Shows controls in a row that can wrap, and others that stay at its right end.
+fn with_end<T>(
+    ui: &mut Ui,
+    state: &mut T,
+    end: impl FnOnce(&mut Ui, &mut T),
+    controls: impl FnOnce(&mut Ui, &mut T),
+) {
+    ui.horizontal(|ui| {
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            end(ui, state);
+            let wrapped = Layout::left_to_right(Align::Center).with_main_wrap(true);
+            ui.with_layout(wrapped, |ui| controls(ui, state));
+        });
+    });
 }
 
 fn is_project(path: &Path) -> bool {

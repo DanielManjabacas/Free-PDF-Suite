@@ -111,6 +111,37 @@ export_selected_hint = Skapa en separat PDF med bara de markerade sidorna
 split = Dela upp sidor
 split_hint = Skapa en PDF per sida: av de markerade sidorna eller av alla
 
+# Editor: on top of the pages
+undo = Ångra
+redo = Gör om
+add_text = Lägg till text
+add_note = Lägg till anteckning
+add_note_hint = En gul anteckning på sidan. Texten visas när pekaren är över den.
+draw = Rita för hand
+sign = Skriv under
+sign_hint = Skriv under för hand eller med en bild av din underskrift
+add_image = Infoga bild
+signature = Underskrift
+signature_hint = Skriv under här med musen, en penna eller fingret
+use_signature = Använd underskrift
+use_image = Använd en bild
+clear = Rensa
+done = Klar
+write_here = Skriv här
+text_size = Textstorlek
+thickness = Linjetjocklek
+color = Färg
+resize = Ändra storlek
+remove_paper = Ta bort vit bakgrund
+remove_paper_hint = För foton och skanningar av en underskrift på papper
+place_hint = Klicka på sidan där du vill ha det. Esc för att avbryta.
+draw_hint = Rita på sidan. Tryck på ”Klar” eller Enter för att avsluta.
+note = Anteckning
+image = Bild
+drawing = Teckning
+images = Bilder
+invalid_image = ”{name}” är inte en PNG- eller JPEG-bild.
+
 # Editor: results
 project_saved = Projektet sparat: {path}
 pdf_created = PDF skapad: {path}

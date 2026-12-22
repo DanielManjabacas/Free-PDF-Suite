@@ -111,6 +111,37 @@ export_selected_hint = Oħloq PDF separat bil-paġni magħżula biss
 split = Ifred il-paġni
 split_hint = Oħloq PDF wieħed għal kull paġna: tal-paġni magħżula, jew ta' kollha
 
+# Editor: on top of the pages
+undo = Ħassar l-aħħar bidla
+redo = Erġa' agħmel
+add_text = Żid test
+add_note = Żid nota
+add_note_hint = Nota safra fuq il-paġna. It-test tagħha jidher meta l-pointer ikun fuqha.
+draw = Pinġi bl-idejn
+sign = Iffirma
+sign_hint = Iffirma bl-idejn jew b'immaġni tal-firma tiegħek
+add_image = Daħħal immaġni
+signature = Firma
+signature_hint = Iffirma hawn bil-maws, b'pinna jew b'subgħajk
+use_signature = Uża l-firma
+use_image = Uża immaġni
+clear = Naddaf
+done = Lest
+write_here = Ikteb hawn
+text_size = Daqs tat-test
+thickness = Ħxuna tal-linja
+color = Kulur
+resize = Ibdel id-daqs
+remove_paper = Neħħi l-isfond abjad
+remove_paper_hint = Għal ritratti u skans ta' firma fuq il-karta
+place_hint = Ikklikkja fejn tridha fuq il-paġna. Esc biex tikkanċella.
+draw_hint = Pinġi fuq il-paġna. Agħfas “Lest” jew Enter biex tispiċċa.
+note = Nota
+image = Immaġni
+drawing = Tpinġija
+images = Immaġnijiet
+invalid_image = “{name}” mhijiex immaġni PNG jew JPEG.
+
 # Editor: results
 project_saved = Il-proġett ġie ssejvjat: {path}
 pdf_created = Il-PDF inħoloq: {path}

@@ -111,6 +111,37 @@ export_selected_hint = Izveidot atsevišķu PDF tikai ar atlasītajām lapām
 split = Sadalīt lapas
 split_hint = Izveidot vienu PDF katrai lapai: no atlasītajām vai no visām
 
+# Editor: on top of the pages
+undo = Atsaukt
+redo = Atkārtot
+add_text = Pievienot tekstu
+add_note = Pievienot piezīmi
+add_note_hint = Dzeltena piezīme lapā. Tās teksts parādās, kad rādītājs ir virs tās.
+draw = Zīmēt ar roku
+sign = Parakstīt
+sign_hint = Parakstiet ar roku vai ar sava paraksta attēlu
+add_image = Ievietot attēlu
+signature = Paraksts
+signature_hint = Parakstieties šeit ar peli, pildspalvu vai pirkstu
+use_signature = Izmantot parakstu
+use_image = Izmantot attēlu
+clear = Notīrīt
+done = Gatavs
+write_here = Rakstiet šeit
+text_size = Teksta lielums
+thickness = Līnijas biezums
+color = Krāsa
+resize = Mainīt lielumu
+remove_paper = Noņemt balto fonu
+remove_paper_hint = Paraksta uz papīra fotoattēliem un skenējumiem
+place_hint = Noklikšķiniet vēlamajā lapas vietā. Esc, lai atceltu.
+draw_hint = Zīmējiet lapā. Lai pabeigtu, nospiediet “Gatavs” vai Enter.
+note = Piezīme
+image = Attēls
+drawing = Zīmējums
+images = Attēli
+invalid_image = “{name}” nav PNG vai JPEG attēls.
+
 # Editor: results
 project_saved = Projekts saglabāts: {path}
 pdf_created = PDF izveidots: {path}

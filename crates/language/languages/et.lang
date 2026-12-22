@@ -111,6 +111,37 @@ export_selected_hint = Loo eraldi PDF ainult valitud lehekülgedest
 split = Eralda leheküljed
 split_hint = Loo iga lehekülje kohta üks PDF: valitutest või kõigist
 
+# Editor: on top of the pages
+undo = Võta tagasi
+redo = Tee uuesti
+add_text = Lisa tekst
+add_note = Lisa märkus
+add_note_hint = Kollane märkus lehel. Selle teksti näeb, kui kursor on märkuse kohal.
+draw = Joonista käsitsi
+sign = Allkirjasta
+sign_hint = Allkirjasta käsitsi või oma allkirja pildiga
+add_image = Lisa pilt
+signature = Allkiri
+signature_hint = Kirjuta siia alla hiire, pliiatsi või sõrmega
+use_signature = Kasuta allkirja
+use_image = Kasuta pilti
+clear = Tühjenda
+done = Valmis
+write_here = Kirjuta siia
+text_size = Teksti suurus
+thickness = Joone paksus
+color = Värv
+resize = Muuda suurust
+remove_paper = Eemalda valge taust
+remove_paper_hint = Paberil oleva allkirja fotode ja skannide jaoks
+place_hint = Klõpsa lehel soovitud kohas. Tühistamiseks vajuta Esc.
+draw_hint = Joonista lehele. Lõpetamiseks vajuta „Valmis“ või Enter.
+note = Märkus
+image = Pilt
+drawing = Joonistus
+images = Pildid
+invalid_image = „{name}“ ei ole PNG- ega JPEG-pilt.
+
 # Editor: results
 project_saved = Projekt salvestatud: {path}
 pdf_created = PDF loodud: {path}

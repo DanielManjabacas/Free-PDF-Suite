@@ -2,10 +2,10 @@
 
 use std::ops::RangeInclusive;
 
-use egui::{Key, KeyboardShortcut, Modifiers, Ui, Vec2, vec2};
+use egui::{Button, Key, KeyboardShortcut, Modifiers, Ui, Vec2, vec2};
 use language::{texts, with_ctrl};
 
-use crate::icons::{Icon, icon_button};
+use crate::icons::{Icon, ToolButton, icon_button};
 use crate::layout::MARGIN;
 use crate::menu::{ctrl, item, toggle};
 
@@ -36,14 +36,22 @@ impl Default for Zoom {
 impl Zoom {
     pub fn show(&mut self, ui: &mut Ui) {
         let mut factor = ui.input(egui::InputState::zoom_delta);
-        let zoom_out = ui.button("-").on_hover_text(with_ctrl(&texts().zoom_out, "-")).clicked();
+        let zoom_out = ToolButton::icon(Icon::ZoomOut, &texts().zoom_out)
+            .show(ui)
+            .on_hover_text(with_ctrl(&texts().zoom_out, "-"))
+            .clicked();
         if zoom_out || ui.input_mut(|input| input.consume_shortcut(&ZOOM_OUT)) {
             factor /= ZOOM_STEP;
         }
         let percent = format!("{:.0} %", self.level * 100.0);
-        let reset =
-            ui.button(percent).on_hover_text(with_ctrl(&texts().actual_size, "0")).clicked();
-        let zoom_in = ui.button("+").on_hover_text(with_ctrl(&texts().zoom_in, "+")).clicked();
+        let reset = ui
+            .add(Button::new(percent).frame_when_inactive(false).min_size(vec2(60.0, 32.0)))
+            .on_hover_text(with_ctrl(&texts().actual_size, "0"))
+            .clicked();
+        let zoom_in = ToolButton::icon(Icon::ZoomIn, &texts().zoom_in)
+            .show(ui)
+            .on_hover_text(with_ctrl(&texts().zoom_in, "+"))
+            .clicked();
         let zoom_in_keys = ui.input_mut(|input| {
             input.consume_shortcut(&ZOOM_IN) || input.consume_shortcut(&ZOOM_IN_ALTERNATIVE)
         });
@@ -56,7 +64,10 @@ impl Zoom {
         if reset || ui.input_mut(|input| input.consume_shortcut(&ZOOM_RESET)) {
             self.reset();
         }
-        ui.toggle_value(&mut self.fit_width, &texts().fit_width);
+        let fit = ToolButton::icon(Icon::FitWidth, &texts().fit_width).on(self.fit_width);
+        if fit.show(ui).on_hover_text(&texts().fit_width).clicked() {
+            self.fit_width ^= true;
+        }
     }
 
     /// Shows the same options in a menu. Call `show` too, which has the keys.
@@ -111,35 +122,38 @@ impl PageBar {
         self.focus |= item(ui, enabled, &texts().go_to_page, &ctrl("G")).clicked();
     }
 
-    /// Returns the page to go to. There must be at least one page.
+    /// Shows the controls in the middle of a panel. Returns the page to go to. There must be at
+    /// least one page.
     pub fn show(&mut self, ui: &mut Ui, current: usize, count: usize) -> Option<usize> {
         // The width is only known once the controls have been laid out, so use the last one.
         let id = ui.scope_id().with("width");
         let width = ui.data(|data| data.get_temp::<f32>(id)).unwrap_or(330.0);
-        let last = count - 1;
         let mut page = None;
-        ui.add_space(2.0);
         ui.horizontal(|ui| {
             ui.add_space(((ui.available_width() - width) / 2.0).max(0.0));
-            let controls = ui.scope(|ui| {
-                let mut button = |ui: &mut Ui, enabled, icon, label, target| {
-                    if icon_button(ui, enabled, icon, label).clicked() {
-                        page = Some(target);
-                    }
-                };
-                let previous = current.saturating_sub(1);
-                button(ui, current > 0, Icon::First, &texts().first_page, 0);
-                button(ui, current > 0, Icon::Previous, &texts().previous_page, previous);
-                let typed = self.page_box(ui, current, count);
-                button(ui, current < last, Icon::Next, &texts().next_page, current + 1);
-                button(ui, current < last, Icon::Last, &texts().last_page, last);
-                page = page.or(typed);
-            });
+            let controls = ui.scope(|ui| page = self.controls(ui, current, count));
             let width = controls.response.rect.width();
             ui.data_mut(|data| data.insert_temp(id, width));
         });
-        ui.add_space(2.0);
         page
+    }
+
+    /// Shows the controls one after the other, for a toolbar. Returns the page to go to.
+    pub fn controls(&mut self, ui: &mut Ui, current: usize, count: usize) -> Option<usize> {
+        let last = count - 1;
+        let mut page = None;
+        let mut button = |ui: &mut Ui, enabled, icon, label, target| {
+            if icon_button(ui, enabled, icon, label).clicked() {
+                page = Some(target);
+            }
+        };
+        let previous = current.saturating_sub(1);
+        button(ui, current > 0, Icon::First, &texts().first_page, 0);
+        button(ui, current > 0, Icon::Previous, &texts().previous_page, previous);
+        let typed = self.page_box(ui, current, count);
+        button(ui, current < last, Icon::Next, &texts().next_page, current + 1);
+        button(ui, current < last, Icon::Last, &texts().last_page, last);
+        page.or(typed)
     }
 
     /// Shows the number of the page in a box, and returns the page that the user types there.

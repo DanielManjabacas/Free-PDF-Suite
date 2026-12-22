@@ -13,7 +13,7 @@ const ROWS_AHEAD: usize = 2;
 impl Editor {
     /// Shows thumbnails of a size. If there is a page on display elsewhere, it is marked.
     pub(crate) fn grid(&mut self, ui: &mut Ui, side: f32, current: Option<usize>) {
-        let cell = vec2(side + 24.0, side + 44.0);
+        let cell = vec2(side + 24.0, side + 52.0);
         let count = self.pages.items().len();
         let place = ui.max_rect();
         let bar = ui.spacing().scroll.allocated_width();
@@ -57,9 +57,6 @@ impl Editor {
             egui::WidgetInfo::selected(egui::Role::CheckBox, true, item.selected, &description)
         });
 
-        if item.selected {
-            ui.painter().rect_filled(rect.shrink(4.0), 4.0, ui.visuals().selection.bg_fill);
-        }
         if current {
             let stroke = Stroke::new(2.0, style::page_caption(ui.visuals()));
             ui.painter().rect_stroke(rect.shrink(4.0), 4.0, stroke, StrokeKind::Inside);
@@ -67,16 +64,21 @@ impl Editor {
         let side = grid.cell.x - 24.0;
         let center = rect.center_top() + vec2(0.0, 12.0 + side / 2.0);
         let square = Rect::from_center_size(center, Vec2::splat(side));
-        let place = self.files.paint(ui.painter(), page, item.choice.quarter_turns, square);
-        let view = self.page_view(index, place);
+        let picture = self.files.paint(ui.painter(), page, item.choice.quarter_turns, square);
+        let view = self.page_view(index, picture);
         self.marking.painter.paint(ui.painter(), view, &item.choice.marks);
-        ui.painter().text(
-            rect.center_bottom() - vec2(0.0, 8.0),
-            Align2::CENTER_BOTTOM,
-            index + 1,
-            FontId::proportional(14.0),
-            style::page_caption(ui.visuals()),
-        );
+        let number =
+            Rect::from_center_size(rect.center_bottom() - vec2(0.0, 16.0), vec2(30.0, 20.0));
+        let mut color = style::page_caption(ui.visuals());
+        if item.selected {
+            let (accent, on_accent) = style::accent(ui.visuals());
+            let stroke = Stroke::new(3.0, accent);
+            ui.painter().rect_stroke(picture.expand(4.0), 2.0, stroke, StrokeKind::Outside);
+            ui.painter().rect_filled(number, 5.0, accent);
+            color = on_accent;
+        }
+        let font = FontId::new(14.0, style::family(style::SEMIBOLD));
+        ui.painter().text(number.center(), Align2::CENTER_CENTER, index + 1, font, color);
 
         if response.clicked() {
             self.leave_mark();
