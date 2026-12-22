@@ -11,6 +11,7 @@ use std::thread;
 
 use assembler::{PageChoice, Source, assemble};
 use engine::{Document, OpenError, PageImage, PageSize};
+use language::{fill, texts};
 
 use crate::files::PageId;
 use crate::project::{Project, ProjectError, ProjectSource};
@@ -202,8 +203,9 @@ fn read(
     passwords: &[String],
 ) -> Result<(Vec<OpenFile>, Vec<PageChoice>), ReadError> {
     let name = file_name(path);
-    let data = fs::read(path)
-        .map_err(|error| ReadError::Failed(format!("No se pudo leer «{name}»: {error}")))?;
+    let data = fs::read(path).map_err(|error| {
+        ReadError::Failed(fill(&texts().cannot_read, &[("name", &name), ("error", &error)]))
+    })?;
     let mut keys = Keys { passwords, last_was_right: false };
     if load != Load::Project {
         let mut file = read_pdf(name, Arc::new(data), &mut keys)?;
@@ -215,10 +217,8 @@ fn read(
 
     let project = Project::read(&data).map_err(|error| {
         ReadError::Failed(match error {
-            ProjectError::Damaged => format!("«{name}» no es un proyecto o está dañado."),
-            ProjectError::TooNew => {
-                format!("«{name}» se hizo con una versión más nueva de esta aplicación.")
-            }
+            ProjectError::Damaged => fill(&texts().invalid_project, &[("name", &name)]),
+            ProjectError::TooNew => fill(&texts().newer_project, &[("name", &name)]),
         })
     })?;
     let files = project
@@ -230,7 +230,7 @@ fn read(
         files.get(choice.source).is_some_and(|file| choice.page < file.sizes.len())
     };
     if !project.pages.iter().all(exists) {
-        return Err(ReadError::Failed(format!("«{name}» no es un proyecto o está dañado.")));
+        return Err(ReadError::Failed(fill(&texts().invalid_project, &[("name", &name)])));
     }
     Ok((files, project.pages))
 }
@@ -256,14 +256,13 @@ fn read_pdf(name: String, data: Arc<Vec<u8>>, keys: &mut Keys) -> Result<OpenFil
             Ok(opened) => opened,
             Err(OpenError::Password) => continue,
             Err(OpenError::UnsupportedEncryption) => {
-                return Err(ReadError::Failed(format!(
-                    "«{name}» usa un tipo de cifrado que todavía no se puede abrir."
+                return Err(ReadError::Failed(fill(
+                    &texts().unsupported_encryption,
+                    &[("name", &name)],
                 )));
             }
             Err(OpenError::Invalid) => {
-                return Err(ReadError::Failed(format!(
-                    "«{name}» no es un PDF válido o está dañado."
-                )));
+                return Err(ReadError::Failed(fill(&texts().invalid_pdf, &[("name", &name)])));
             }
         };
         keys.last_was_right |= index > 0 && index == keys.passwords.len();
@@ -273,9 +272,7 @@ fn read_pdf(name: String, data: Arc<Vec<u8>>, keys: &mut Keys) -> Result<OpenFil
             Ok(Ok(source)) if source.page_count() == sizes.len() => {
                 Ok(OpenFile { name, path: None, data, document, sizes, source })
             }
-            _ => Err(ReadError::Failed(format!(
-                "«{name}» se puede leer, pero está dañado y no se puede editar."
-            ))),
+            _ => Err(ReadError::Failed(fill(&texts().not_editable, &[("name", &name)]))),
         };
     }
     let wrong = !keys.passwords.is_empty() && !keys.last_was_right;
@@ -290,9 +287,7 @@ fn draw(file: &OpenFile, page: usize, pixels_per_point: f32) -> Option<PageImage
 }
 
 fn save_project(files: &Files, path: PathBuf, work: Work) -> Event {
-    let failed = |error| {
-        Event::Failed(format!("No se pudo guardar el proyecto «{}»: {error}", file_name(&path)))
-    };
+    let failed = |error: String| Event::Failed(cannot_save(&path, error));
     let sources = work.sources.iter().map(|number| ProjectSource {
         name: files[number].name.clone(),
         data: files[number].data.clone(),
@@ -314,14 +309,13 @@ fn save_project(files: &Files, path: PathBuf, work: Work) -> Event {
 fn export(files: &Files, path: &Path, pages: &[PageChoice], work: Option<Work>) -> Event {
     let mut originals = files.values().filter_map(|file| file.path.as_deref());
     if originals.any(|original| is_same_file(original, path)) {
-        return Event::Failed(
-            "Elige otro nombre: ese archivo es uno de los originales, y no se modifican."
-                .to_owned(),
-        );
+        return Event::Failed(texts().is_original.clone());
     }
     match write(files, path, pages) {
-        Ok(()) => Event::Exported { text: format!("PDF creado: {}", path.display()), work },
-        Err(error) => Event::Failed(format!("No se pudo guardar «{}»: {error}", file_name(path))),
+        Ok(()) => {
+            Event::Exported { text: fill(&texts().pdf_created, &[("path", &path.display())]), work }
+        }
+        Err(error) => Event::Failed(cannot_save(path, error)),
     }
 }
 
@@ -331,16 +325,21 @@ fn split(files: &Files, folder: &Path, pages: &[PageChoice]) -> Event {
         // Names inside projects can have anything in them.
         let stem = original.file_stem().unwrap_or_default().to_string_lossy();
         let stem = stem.replace(|letter| r#"/\:*?"<>|"#.contains(letter), "_");
-        let path = free_path(folder, &format!("{stem} - página {}", page.page + 1));
+        let number = fill(&texts().file_page, &[("number", &(page.page + 1))]);
+        let path = free_path(folder, &format!("{stem} - {number}"));
         if let Err(error) = write(files, &path, &[*page]) {
-            return Event::Failed(format!(
-                "Se crearon {index} de {} PDF. Falló «{}»: {error}",
-                pages.len(),
-                file_name(&path)
+            return Event::Failed(fill(
+                &texts().split_stopped,
+                &[
+                    ("count", &index),
+                    ("total", &pages.len()),
+                    ("name", &file_name(&path)),
+                    ("error", &error),
+                ],
             ));
         }
     }
-    let text = format!("Creados {} PDF en {}", pages.len(), folder.display());
+    let text = fill(&texts().pdfs_created, &[("count", &pages.len()), ("path", &folder.display())]);
     Event::Exported { text, work: None }
 }
 
@@ -354,7 +353,7 @@ fn write(files: &Files, path: &Path, pages: &[PageChoice]) -> Result<(), String>
     let data = catch_unwind(AssertUnwindSafe(|| assemble(&sources, &pages)))
         .ok()
         .and_then(Result::ok)
-        .ok_or("una de las páginas está dañada")?;
+        .ok_or(texts().damaged_page.as_str())?;
     replace_file(path, &data)
 }
 
@@ -374,6 +373,10 @@ fn free_path(folder: &Path, stem: &str) -> PathBuf {
     let first = folder.join(format!("{stem}.pdf"));
     let others = (2..).map(|number| folder.join(format!("{stem} ({number}).pdf")));
     std::iter::once(first).chain(others).find(|path| !path.exists()).expect("numbers don't end")
+}
+
+fn cannot_save(path: &Path, error: String) -> String {
+    fill(&texts().cannot_save, &[("name", &file_name(path)), ("error", &error)])
 }
 
 fn is_same_file(a: &Path, b: &Path) -> bool {

@@ -1,0 +1,117 @@
+# The texts of the apps, one per line. Words in braces, such as {name}, are replaced by the apps and
+# must stay as they are. To make a language pack, see "Languages" in the README.
+
+language = Français
+
+# Names of keys on the keyboard
+ctrl = Ctrl
+delete = Suppr
+
+# Both apps
+open = Ouvrir
+open_hint = Ouvrir un PDF
+drop_here = Ouvrez un PDF ou déposez-le ici
+accept = OK
+cancel = Annuler
+select_all = Tout sélectionner
+page = Page
+page_number = Page {number}
+protected_pdf = PDF protégé
+password_question = Saisissez le mot de passe pour l'ouvrir :
+password_wrong = Le mot de passe est incorrect.
+cannot_read = Impossible de lire « {name} » : {error}
+unsupported_encryption = « {name} » utilise un type de chiffrement qui ne peut pas encore être ouvert.
+invalid_pdf = « {name} » n'est pas un PDF valide ou est endommagé.
+
+# Reader
+first_page = Première page
+previous_page = Page précédente
+next_page = Page suivante
+last_page = Dernière page
+go_to_page_hint = Saisissez un numéro et appuyez sur Entrée pour aller à cette page
+outline = Sommaire
+outline_hint = Afficher ou masquer les chapitres
+no_outline = Ce PDF n'a pas de sommaire
+untitled = (sans titre)
+expand = Développer
+collapse = Réduire
+zoom_in = Zoom avant
+zoom_out = Zoom arrière
+actual_size = Taille réelle
+fit_width = Ajuster à la largeur
+search = Rechercher
+previous = Précédent
+next = Suivant
+searching = Recherche en cours...
+no_results = Aucun résultat
+copy = Copier
+page_failed = Impossible d'afficher cette page
+
+# Editor: files and projects
+open_pdf = Ouvrir un PDF
+open_pdf_hint = Commencer un nouveau document à partir d'un PDF
+attach_pdf = Joindre un PDF
+attach_pdf_hint = Ajouter des documents à ce projet, sans rien fermer
+new_project = Nouveau projet
+new_project_hint = Commencer un projet vide
+open_project = Ouvrir un projet
+open_project_hint = Reprendre un projet enregistré, avec toutes ses modifications encore modifiables
+save_project = Enregistrer le projet
+save_project_hint = Enregistrer les documents et les modifications pour continuer un autre jour
+save_project_as = Enregistrer le projet sous
+project_type = Projet Free PDF Editor
+new_document = Nouveau document
+unsaved = Des modifications ne sont pas enregistrées
+unsaved_question = Enregistrez le projet pour continuer à le modifier un autre jour.
+save_and_continue = Enregistrer et continuer
+discard = Abandonner les modifications
+
+# Editor: source documents
+sources = Documents sources
+sources_hint = Les pages viennent d'ici. Les originaux ne changent jamais.
+source_pages = Pages : {count}, utilisées : {used}
+add_all = Tout ajouter
+add_hint = Ajouter à la fin du document final
+add_page = Ajouter {page}
+page_of_file = {name}, page {number}
+page_in_use = {number}, utilisée
+drag_hint = Faites-la glisser vers le document final
+remove_source = Retirer du projet
+source_in_use = Retirez d'abord ses pages du document final
+no_preview = Pas d'aperçu
+
+# Editor: final document
+final_document = Document final
+final_pages = Pages : {count}, sélectionnées : {selected}
+empty_final = Ajoutez des pages depuis les documents sources, ou déposez-les ici
+move_back = Déplacer avant
+move_forward = Déplacer après
+rotate = Pivoter
+rotate_hint = Pivoter vers la droite
+remove = Retirer
+remove_hint = Retirer du document final
+export_pdf = Exporter en PDF
+export_pdf_hint = Créer le PDF final avec toutes ces pages
+export_selected = Exporter la sélection
+export_selected_hint = Créer un PDF à part avec les seules pages sélectionnées
+split = Séparer les pages
+split_hint = Créer un PDF par page : des pages sélectionnées, ou de toutes
+
+# Editor: results
+project_saved = Projet enregistré : {path}
+pdf_created = PDF créé : {path}
+pdfs_created = PDF créés : {count}, dans {path}
+split_stopped = PDF créés : {count} sur {total}. Échec de « {name} » : {error}
+cannot_save = Impossible d'enregistrer « {name} » : {error}
+is_original = Choisissez un autre nom : ce fichier est l'un des originaux, qui ne sont jamais modifiés.
+not_editable = « {name} » peut être lu, mais il est endommagé et ne peut pas être modifié.
+invalid_project = « {name} » n'est pas un projet ou est endommagé.
+newer_project = « {name} » a été créé avec une version plus récente de cette application.
+damaged_page = une des pages est endommagée
+
+# Suggested names for new files
+file_document = document
+file_project = projet
+file_edited = modifié
+file_pages = pages
+file_page = page {number}

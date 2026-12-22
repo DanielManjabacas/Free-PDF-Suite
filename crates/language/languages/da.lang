@@ -1,0 +1,117 @@
+# The texts of the apps, one per line. Words in braces, such as {name}, are replaced by the apps and
+# must stay as they are. To make a language pack, see "Languages" in the README.
+
+language = Dansk
+
+# Names of keys on the keyboard
+ctrl = Ctrl
+delete = Del
+
+# Both apps
+open = Åbn
+open_hint = Åbn en PDF
+drop_here = Åbn en PDF, eller træk den hertil
+accept = OK
+cancel = Annuller
+select_all = Markér alt
+page = Side
+page_number = Side {number}
+protected_pdf = Beskyttet PDF
+password_question = Skriv adgangskoden for at åbne den:
+password_wrong = Adgangskoden er ikke korrekt.
+cannot_read = »{name}« kunne ikke læses: {error}
+unsupported_encryption = »{name}« bruger en type kryptering, som endnu ikke kan åbnes.
+invalid_pdf = »{name}« er ikke en gyldig PDF eller er beskadiget.
+
+# Reader
+first_page = Første side
+previous_page = Forrige side
+next_page = Næste side
+last_page = Sidste side
+go_to_page_hint = Skriv et nummer, og tryk på Enter for at gå til den side
+outline = Indhold
+outline_hint = Vis eller skjul kapitlerne
+no_outline = Denne PDF har ingen indholdsfortegnelse
+untitled = (uden titel)
+expand = Fold ud
+collapse = Fold sammen
+zoom_in = Zoom ind
+zoom_out = Zoom ud
+actual_size = Faktisk størrelse
+fit_width = Tilpas til bredden
+search = Søg
+previous = Forrige
+next = Næste
+searching = Søger...
+no_results = Ingen resultater
+copy = Kopiér
+page_failed = Denne side kunne ikke vises
+
+# Editor: files and projects
+open_pdf = Åbn PDF
+open_pdf_hint = Begynd et nyt dokument ud fra en PDF
+attach_pdf = Vedhæft PDF
+attach_pdf_hint = Føj dokumenter til dette projekt uden at lukke noget
+new_project = Nyt projekt
+new_project_hint = Begynd et tomt projekt
+open_project = Åbn projekt
+open_project_hint = Fortsæt med et gemt projekt, hvor alle ændringer stadig kan redigeres
+save_project = Gem projekt
+save_project_hint = Gem dokumenterne og ændringerne for at fortsætte en anden dag
+save_project_as = Gem projekt som
+project_type = Free PDF Editor-projekt
+new_document = Nyt dokument
+unsaved = Der er ændringer, som ikke er gemt
+unsaved_question = Gem projektet for at redigere videre en anden dag.
+save_and_continue = Gem og fortsæt
+discard = Kassér ændringerne
+
+# Editor: source documents
+sources = Kildedokumenter
+sources_hint = Siderne kommer herfra. Originalerne ændres aldrig.
+source_pages = Sider: {count}, i brug: {used}
+add_all = Tilføj alle
+add_hint = Tilføj sidst i det endelige dokument
+add_page = Tilføj {page}
+page_of_file = {name}, side {number}
+page_in_use = {number}, i brug
+drag_hint = Træk den til det endelige dokument
+remove_source = Fjern fra projektet
+source_in_use = Fjern først dets sider fra det endelige dokument
+no_preview = Ingen forhåndsvisning
+
+# Editor: final document
+final_document = Endeligt dokument
+final_pages = Sider: {count}, markeret: {selected}
+empty_final = Tilføj sider fra kildedokumenterne, eller træk dem hertil
+move_back = Flyt tilbage
+move_forward = Flyt frem
+rotate = Rotér
+rotate_hint = Rotér til højre
+remove = Fjern
+remove_hint = Fjern fra det endelige dokument
+export_pdf = Eksportér PDF
+export_pdf_hint = Opret den endelige PDF med alle disse sider
+export_selected = Eksportér markering
+export_selected_hint = Opret en separat PDF med kun de markerede sider
+split = Opdel sider
+split_hint = Opret én PDF pr. side: af de markerede sider eller af alle
+
+# Editor: results
+project_saved = Projekt gemt: {path}
+pdf_created = PDF oprettet: {path}
+pdfs_created = PDF'er oprettet: {count}, i {path}
+split_stopped = PDF'er oprettet: {count} af {total}. »{name}« mislykkedes: {error}
+cannot_save = »{name}« kunne ikke gemmes: {error}
+is_original = Vælg et andet navn: Den fil er en af originalerne, som aldrig ændres.
+not_editable = »{name}« kan læses, men er beskadiget og kan ikke redigeres.
+invalid_project = »{name}« er ikke et projekt eller er beskadiget.
+newer_project = »{name}« er lavet med en nyere version af denne app.
+damaged_page = en af siderne er beskadiget
+
+# Suggested names for new files
+file_document = dokument
+file_project = projekt
+file_edited = redigeret
+file_pages = sider
+file_page = side {number}

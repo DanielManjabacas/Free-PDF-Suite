@@ -14,6 +14,7 @@ use eframe::egui::{
     self, Align2, Button, Context, CursorIcon, FontId, Frame, Id, Key, KeyboardShortcut, Modifiers,
     Pos2, Rect, ScrollArea, Sense, Stroke, Ui, Vec2, ViewportCommand, vec2,
 };
+use language::{fill, texts, with_ctrl};
 use viewer::icons::{Icon, icon_button};
 use viewer::{PasswordAnswer, PasswordPrompt, style};
 
@@ -25,6 +26,7 @@ const CELL: Vec2 = vec2(THUMBNAIL_SIDE + 24.0, THUMBNAIL_SIDE + 44.0);
 /// How many rows of thumbnails to keep ready above and below the visible ones.
 const ROWS_AHEAD: usize = 2;
 
+const NEW: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::N);
 const OPEN: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::O);
 const ATTACH: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::D);
 const SAVE: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::S);
@@ -73,6 +75,7 @@ struct Leaving {
 }
 
 enum Next {
+    New,
     Open(PathBuf),
     Close,
 }
@@ -111,6 +114,15 @@ impl Editor {
             self.leaving = Some(Leaving { next: Next::Open(path), saving: false });
         } else {
             self.open_now(path);
+        }
+    }
+
+    /// Starts again with nothing. Asks first if that would lose work.
+    pub fn new_project(&mut self) {
+        if self.needs_saving() {
+            self.leaving = Some(Leaving { next: Next::New, saving: false });
+        } else {
+            self.clear();
         }
     }
 
@@ -198,6 +210,17 @@ impl Editor {
         !self.prompts.is_empty() || self.leaving.is_some()
     }
 
+    fn clear(&mut self) {
+        let old = std::mem::take(&mut self.files);
+        self.send(Command::Detach(old.list.into_keys().collect()));
+        self.pages = Pages::default();
+        self.project = None;
+        self.opened = None;
+        self.saved = Work::default();
+        self.carried = None;
+        self.message = None;
+    }
+
     fn open_now(&mut self, path: PathBuf) {
         let load = if is_project(&path) { Load::Project } else { Load::Open };
         self.start(Command::Load { load, path, passwords: Vec::new() });
@@ -223,12 +246,10 @@ impl Editor {
             match event {
                 Event::Loaded { load, path, sources, pages } => {
                     if load != Load::Attach {
-                        let old = std::mem::take(&mut self.files);
-                        self.send(Command::Detach(old.list.into_keys().collect()));
+                        self.clear();
                         self.pages = Pages::new(pages);
                         self.opened = Some(file_name(&path));
                         self.project = (load == Load::Project).then_some(path);
-                        self.carried = None;
                     }
                     for source in sources {
                         let open = load == Load::Attach;
@@ -245,8 +266,10 @@ impl Editor {
                 }
                 Event::Drawn { page, image } => self.files.drawn(ctx, page, image),
                 Event::ProjectSaved { path, work } => {
-                    self.message =
-                        Some(Message::Done(format!("Proyecto guardado: {}", path.display())));
+                    self.message = Some(Message::Done(fill(
+                        &texts().project_saved,
+                        &[("path", &path.display())],
+                    )));
                     self.project = Some(path);
                     self.saved = work;
                     if let Some(leaving) = self.leaving.take_if(|leaving| leaving.saving) {
@@ -277,7 +300,7 @@ impl Editor {
         let title = format!(
             "{}{} - Free PDF Editor",
             if changed { "* " } else { "" },
-            name.as_deref().unwrap_or("Documento nuevo")
+            name.as_deref().unwrap_or(&texts().new_document)
         );
         if title != self.title {
             ctx.send_viewport_cmd(ViewportCommand::Title(title.clone()));
@@ -291,6 +314,7 @@ impl Editor {
 
     fn leave(&mut self, ctx: &Context, next: Next) {
         match next {
+            Next::New => self.clear(),
             Next::Open(path) => self.open_now(path),
             Next::Close => {
                 self.saved = self.work();
@@ -320,13 +344,13 @@ impl Editor {
         }
         let (mut save, mut discard, mut cancel) = (false, false, false);
         let modal = egui::Modal::new(Id::unique("leaving")).show(ctx, |ui| {
-            ui.heading("Hay cambios sin guardar");
-            ui.label("Guarda el proyecto para seguir editándolo otro día.");
+            ui.heading(&texts().unsaved);
+            ui.label(&texts().unsaved_question);
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                save = ui.button("Guardar y seguir").clicked();
-                discard = ui.button("Descartar los cambios").clicked();
-                cancel = ui.button("Cancelar").clicked();
+                save = ui.button(&texts().save_and_continue).clicked();
+                discard = ui.button(&texts().discard).clicked();
+                cancel = ui.button(&texts().cancel).clicked();
             });
         });
         if save {
@@ -350,8 +374,12 @@ impl Editor {
     fn choose_and_save_project(&mut self, elsewhere: bool) -> bool {
         let path = self.project.clone().filter(|_| !elsewhere).or_else(|| {
             rfd::FileDialog::new()
-                .add_filter("Proyecto de Free PDF Editor", &[project::EXTENSION])
-                .set_file_name(format!("{}.{}", self.stem("proyecto"), project::EXTENSION))
+                .add_filter(&texts().project_type, &[project::EXTENSION])
+                .set_file_name(format!(
+                    "{}.{}",
+                    self.stem(&texts().file_project),
+                    project::EXTENSION
+                ))
                 .save_file()
         });
         let chosen = path.is_some();
@@ -372,9 +400,8 @@ impl Editor {
             |ui: &Ui, shortcut| keys && ui.input_mut(|input| input.consume_shortcut(shortcut));
         let pdf = || rfd::FileDialog::new().add_filter("PDF", &["pdf"]);
 
-        let open = ui
-            .button("Abrir PDF")
-            .on_hover_text("Empezar un documento nuevo a partir de un PDF (Ctrl O)");
+        let open =
+            ui.button(&texts().open_pdf).on_hover_text(with_ctrl(&texts().open_pdf_hint, "O"));
         if (open.clicked() || pressed(ui, &OPEN))
             && let Some(path) = pdf().pick_file()
         {
@@ -384,26 +411,30 @@ impl Editor {
             self.choose_and_attach();
         }
         ui.separator();
-        let open_project = ui
-            .button("Abrir proyecto")
-            .on_hover_text("Seguir con un proyecto guardado, con todos sus cambios editables");
+        let any = !self.files.list.is_empty();
+        let new_project = ui
+            .add_enabled(any || self.project.is_some(), Button::new(&texts().new_project))
+            .on_hover_text(with_ctrl(&texts().new_project_hint, "N"));
+        if new_project.clicked() || pressed(ui, &NEW) {
+            self.new_project();
+        }
+        let open_project =
+            ui.button(&texts().open_project).on_hover_text(&texts().open_project_hint);
         if open_project.clicked()
             && let Some(path) = rfd::FileDialog::new()
-                .add_filter("Proyecto de Free PDF Editor", &[project::EXTENSION])
+                .add_filter(&texts().project_type, &[project::EXTENSION])
                 .pick_file()
         {
             self.open(path);
         }
-        let any = !self.files.list.is_empty();
         let save = ui
-            .add_enabled(any, Button::new("Guardar proyecto"))
-            .on_hover_text("Guardar los documentos y los cambios para seguir otro día (Ctrl S)");
+            .add_enabled(any, Button::new(&texts().save_project))
+            .on_hover_text(with_ctrl(&texts().save_project_hint, "S"));
         if save.clicked() || (any && pressed(ui, &SAVE)) {
             self.choose_and_save_project(false);
         }
-        let save_as = ui
-            .add_enabled(any && self.project.is_some(), Button::new("Guardar proyecto como"))
-            .on_hover_text("Guardar el proyecto en otro archivo");
+        let save_as =
+            ui.add_enabled(any && self.project.is_some(), Button::new(&texts().save_project_as));
         if save_as.clicked() {
             self.choose_and_save_project(true);
         }
@@ -439,8 +470,8 @@ impl Editor {
         let selected = self.pages.selected().len();
         ui.add_space(4.0);
         ui.horizontal_wrapped(|ui| {
-            ui.heading("Documento final");
-            ui.label(format!("{count} páginas, {selected} seleccionadas"));
+            ui.heading(&texts().final_document);
+            ui.label(fill(&texts().final_pages, &[("count", &count), ("selected", &selected)]));
         });
         ui.horizontal_wrapped(|ui| {
             self.page_controls(ui, keys, count > 0, selected > 0);
@@ -451,24 +482,26 @@ impl Editor {
     }
 
     fn page_controls(&mut self, ui: &mut Ui, keys: bool, any: bool, selected: bool) {
-        let select_all = ui.add_enabled(any, Button::new("Seleccionar todo"));
+        let select_all = ui.add_enabled(any, Button::new(&texts().select_all));
         let select_all_keys = keys && ui.input_mut(|input| input.consume_shortcut(&SELECT_ALL));
-        if select_all.on_hover_text("Ctrl A").clicked() || select_all_keys {
+        if select_all.on_hover_text(format!("{} A", texts().ctrl)).clicked() || select_all_keys {
             self.pages.select_all();
         }
-        if icon_button(ui, selected, Icon::Previous, "Mover antes").clicked() {
+        if icon_button(ui, selected, Icon::Previous, &texts().move_back).clicked() {
             self.pages.move_selected_back();
         }
-        if icon_button(ui, selected, Icon::Next, "Mover después").clicked() {
+        if icon_button(ui, selected, Icon::Next, &texts().move_forward).clicked() {
             self.pages.move_selected_forward();
         }
-        let turn = ui.add_enabled(selected, Button::new("Girar"));
-        if turn.on_hover_text("Girar a la derecha").clicked() {
+        let turn = ui.add_enabled(selected, Button::new(&texts().rotate));
+        if turn.on_hover_text(&texts().rotate_hint).clicked() {
             self.pages.turn_selected();
         }
-        let remove = ui.add_enabled(selected, Button::new("Quitar"));
+        let remove = ui.add_enabled(selected, Button::new(&texts().remove));
         let delete = keys && ui.input(|input| input.key_pressed(Key::Delete));
-        if remove.on_hover_text("Quitar del documento final (Supr)").clicked() || delete {
+        if remove.on_hover_text(format!("{} ({})", texts().remove_hint, texts().delete)).clicked()
+            || delete
+        {
             self.pages.remove_selected();
         }
     }
@@ -476,26 +509,27 @@ impl Editor {
     fn export_controls(&mut self, ui: &mut Ui, keys: bool, any: bool, selected: bool) {
         let dialog = || rfd::FileDialog::new().add_filter("PDF", &["pdf"]);
         let export = ui
-            .add_enabled(any, Button::new("Exportar PDF"))
-            .on_hover_text("Crear el PDF final con todas estas páginas (Ctrl E)");
+            .add_enabled(any, Button::new(&texts().export_pdf))
+            .on_hover_text(with_ctrl(&texts().export_pdf_hint, "E"));
         let export_keys = keys && any && ui.input_mut(|input| input.consume_shortcut(&EXPORT));
-        let name = |editor: &Self, end| format!("{} - {end}.pdf", editor.stem("documento"));
+        let name = |editor: &Self, end: &str| {
+            format!("{} - {end}.pdf", editor.stem(&texts().file_document))
+        };
         if (export.clicked() || export_keys)
-            && let Some(path) = dialog().set_file_name(name(self, "editado")).save_file()
+            && let Some(path) = dialog().set_file_name(name(self, &texts().file_edited)).save_file()
         {
             self.export(path);
         }
         let export_selected = ui
-            .add_enabled(selected, Button::new("Exportar selección"))
-            .on_hover_text("Crear un PDF aparte solo con las páginas seleccionadas");
+            .add_enabled(selected, Button::new(&texts().export_selected))
+            .on_hover_text(&texts().export_selected_hint);
         if export_selected.clicked()
-            && let Some(path) = dialog().set_file_name(name(self, "páginas")).save_file()
+            && let Some(path) = dialog().set_file_name(name(self, &texts().file_pages)).save_file()
         {
             self.export_selected(path);
         }
-        let split = ui
-            .add_enabled(any, Button::new("Separar páginas"))
-            .on_hover_text("Crear un PDF por página: de las seleccionadas, o de todas");
+        let split =
+            ui.add_enabled(any, Button::new(&texts().split)).on_hover_text(&texts().split_hint);
         if split.clicked()
             && let Some(folder) = rfd::FileDialog::new().pick_folder()
         {
@@ -511,7 +545,7 @@ impl Editor {
             match &self.message {
                 Some(Message::Done(text)) => ui.label(text),
                 Some(Message::Failed(text)) => ui.colored_label(ui.visuals().error_fg_color, text),
-                None if self.needs_saving() => ui.label("Hay cambios sin guardar"),
+                None if self.needs_saving() => ui.label(&texts().unsaved),
                 None => ui.label(""),
             };
         });
@@ -539,11 +573,8 @@ impl Editor {
             first..last
         });
         if count == 0 {
-            let text = if self.files.list.is_empty() {
-                "Abre un PDF o arrástralo aquí"
-            } else {
-                "Añade páginas desde los documentos de origen, o arrástralas aquí"
-            };
+            let text =
+                if self.files.list.is_empty() { &texts().drop_here } else { &texts().empty_final };
             ui.painter().text(
                 place.center(),
                 Align2::CENTER_CENTER,

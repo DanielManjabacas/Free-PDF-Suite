@@ -3,6 +3,7 @@
 use eframe::egui::{
     self, Align2, Button, CursorIcon, FontId, Rect, RichText, ScrollArea, Sense, Ui, vec2,
 };
+use language::{fill, texts, with_ctrl};
 use viewer::icons::{Icon, icon_button};
 
 use crate::files::{Files, PageId};
@@ -23,11 +24,10 @@ pub enum Action {
 pub fn show(ui: &mut Ui, files: &mut Files, pages: &Pages) -> Option<Action> {
     let mut action = None;
     ui.add_space(4.0);
-    ui.heading("Documentos de origen");
-    ui.label(RichText::new("De aquí salen las páginas. Nunca se modifican.").weak());
-    let attach = ui.button("Adjuntar PDF");
-    if attach.on_hover_text("Añadir documentos a este proyecto, sin cerrar nada (Ctrl D)").clicked()
-    {
+    ui.heading(&texts().sources);
+    ui.label(RichText::new(&texts().sources_hint).weak());
+    let attach = ui.button(&texts().attach_pdf);
+    if attach.on_hover_text(with_ctrl(&texts().attach_pdf_hint, "D")).clicked() {
         action = Some(Action::Attach);
     }
     ui.separator();
@@ -52,24 +52,26 @@ fn document(ui: &mut Ui, files: &mut Files, pages: &Pages, source: usize) -> Opt
     let used = pages.count_from(source);
     ui.horizontal(|ui| {
         let (icon, label) = if file.open {
-            (Icon::Open, "Ocultar las páginas")
+            (Icon::Open, &texts().collapse)
         } else {
-            (Icon::Closed, "Mostrar las páginas")
+            (Icon::Closed, &texts().expand)
         };
         if icon_button(ui, true, icon, label).clicked() {
             file.open ^= true;
         }
         ui.add(egui::Label::new(RichText::new(&file.name).strong()).truncate());
     });
-    ui.label(RichText::new(format!("{count} páginas, {used} en el documento final")).weak());
-    ui.horizontal(|ui| {
-        let add = ui.button("Añadir todas");
-        if add.on_hover_text("Añadir todas sus páginas al final del documento").clicked() {
+    ui.label(
+        RichText::new(fill(&texts().source_pages, &[("count", &count), ("used", &used)])).weak(),
+    );
+    ui.horizontal_wrapped(|ui| {
+        let add = ui.button(&texts().add_all);
+        if add.on_hover_text(&texts().add_hint).clicked() {
             action = Some(Action::Add((0..count).map(|page| (source, page)).collect()));
         }
         let detach = ui
-            .add_enabled(used == 0, Button::new("Quitar del proyecto"))
-            .on_disabled_hover_text("Antes, quita sus páginas del documento final");
+            .add_enabled(used == 0, Button::new(&texts().remove_source))
+            .on_disabled_hover_text(&texts().source_in_use);
         if detach.clicked() {
             action = Some(Action::Detach(source));
         }
@@ -106,7 +108,7 @@ fn page_cell(
     let response = ui
         .interact(cell.shrink(2.0), id, Sense::click_and_drag())
         .on_hover_cursor(CursorIcon::Grab)
-        .on_hover_text(format!("{description}\nArrástrala al documento final"));
+        .on_hover_text(format!("{description}\n{}", texts().drag_hint));
     if response.hovered() {
         ui.painter().rect_filled(cell.shrink(2.0), 4.0, ui.visuals().widgets.hovered.bg_fill);
     }
@@ -115,7 +117,11 @@ fn page_cell(
     files.paint(ui.painter(), page, 0, square);
 
     let used = pages.contains(page);
-    let caption = if used { format!("{}, en uso", page.1 + 1) } else { (page.1 + 1).to_string() };
+    let caption = if used {
+        fill(&texts().page_in_use, &[("number", &(page.1 + 1))])
+    } else {
+        (page.1 + 1).to_string()
+    };
     ui.painter().text(
         cell.left_bottom() + vec2(10.0, -6.0),
         Align2::LEFT_BOTTOM,
@@ -125,9 +131,9 @@ fn page_cell(
     );
     let button = Rect::from_min_size(cell.right_bottom() - vec2(28.0, 24.0), vec2(22.0, 20.0));
     let add = ui.put(button, Button::new("+"));
-    let label = format!("Añadir {description}");
+    let label = fill(&texts().add_page, &[("page", &description)]);
     add.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
-    if add.on_hover_text("Añadir al final del documento").clicked() || response.double_clicked() {
+    if add.on_hover_text(&texts().add_hint).clicked() || response.double_clicked() {
         Some(Action::Add(vec![page]))
     } else if response.drag_started() {
         Some(Action::Carry(page))

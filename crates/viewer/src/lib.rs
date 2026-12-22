@@ -17,6 +17,7 @@ use egui::{
     ScrollArea, TextureHandle, TextureOptions, Ui, UiBuilder, Vec2, pos2, vec2,
 };
 use engine::{PageImage, PageSize, PageText, Place};
+use language::{texts, with_ctrl};
 
 pub use password::{PasswordAnswer, PasswordPrompt};
 
@@ -196,7 +197,7 @@ impl Viewer {
             ui.centered_and_justified(|ui| ui.spinner());
         } else {
             ui.centered_and_justified(|ui| {
-                ui.label(RichText::new("Abre un PDF o arrástralo hasta aquí").heading());
+                ui.label(RichText::new(&texts().drop_here).heading());
             });
         }
         self.password_prompt(ui.ctx());
@@ -297,9 +298,9 @@ impl DocumentView {
     fn outline_control(&mut self, ui: &mut Ui) {
         let enabled = !self.outline.is_empty();
         let button = ui
-            .add_enabled(enabled, egui::Button::selectable(self.show_outline, "Índice"))
-            .on_hover_text("Mostrar u ocultar los capítulos (Ctrl B)")
-            .on_disabled_hover_text("Este PDF no tiene índice");
+            .add_enabled(enabled, egui::Button::selectable(self.show_outline, &texts().outline))
+            .on_hover_text(with_ctrl(&texts().outline_hint, "B"))
+            .on_disabled_hover_text(&texts().no_outline);
         let keys = ui.input_mut(|input| input.consume_shortcut(&OUTLINE));
         if button.clicked() || (keys && enabled) {
             self.show_outline ^= true;
@@ -313,7 +314,7 @@ impl DocumentView {
             let panel = egui::Panel::left("outline").default_size(240.0).size_range(140.0..=500.0);
             let clicked = panel.show(ui, |ui| {
                 ui.add_space(4.0);
-                ui.strong("Índice");
+                ui.strong(&texts().outline);
                 ui.separator();
                 self.outline.show(ui, self.position)
             });
@@ -339,17 +340,17 @@ impl DocumentView {
                     }
                 };
                 let current = self.current_page;
-                button(ui, current > 0, Icon::First, "Primera página", 0);
+                button(ui, current > 0, Icon::First, &texts().first_page, 0);
                 button(
                     ui,
                     current > 0,
                     Icon::Previous,
-                    "Página anterior",
+                    &texts().previous_page,
                     current.saturating_sub(1),
                 );
                 let typed = self.page_box(ui);
-                button(ui, current < last, Icon::Next, "Página siguiente", current + 1);
-                button(ui, current < last, Icon::Last, "Última página", last);
+                button(ui, current < last, Icon::Next, &texts().next_page, current + 1);
+                button(ui, current < last, Icon::Last, &texts().last_page, last);
                 page = page.or(typed);
             });
             let width = controls.response.rect.width();
@@ -364,7 +365,7 @@ impl DocumentView {
     /// Shows the number of the page in a box, and returns the page that the user types there.
     fn page_box(&mut self, ui: &mut Ui) -> Option<usize> {
         let count = self.sizes.len();
-        let label = ui.label("Página");
+        let label = ui.label(&texts().page);
         let mut text =
             self.page_input.clone().unwrap_or_else(|| (self.current_page + 1).to_string());
         let input = egui::TextEdit::singleline(&mut text)
@@ -373,7 +374,7 @@ impl DocumentView {
             .show(ui);
         let mut state = input.state;
         let input = input.response.response.labelled_by(label.id);
-        ui.label(format!("de {count}"));
+        ui.label(format!("/ {count}"));
 
         if ui.input_mut(|input| input.consume_shortcut(&GO_TO_PAGE)) {
             input.request_focus();
@@ -396,19 +397,20 @@ impl DocumentView {
         } else if input.has_focus() {
             self.page_input = Some(text);
         }
-        input.on_hover_text("Escribe un número y pulsa Intro para ir a esa página (Ctrl G)");
+        input.on_hover_text(with_ctrl(&texts().go_to_page_hint, "G"));
         page
     }
 
     fn zoom_controls(&mut self, ui: &mut Ui) {
         let mut factor = ui.input(egui::InputState::zoom_delta);
-        let zoom_out = ui.button("-").on_hover_text("Alejar (Ctrl -)").clicked();
+        let zoom_out = ui.button("-").on_hover_text(with_ctrl(&texts().zoom_out, "-")).clicked();
         if zoom_out || ui.input_mut(|input| input.consume_shortcut(&ZOOM_OUT)) {
             factor /= ZOOM_STEP;
         }
         let percent = format!("{:.0} %", self.zoom * 100.0);
-        let reset = ui.button(percent).on_hover_text("Tamaño real (Ctrl 0)").clicked();
-        let zoom_in = ui.button("+").on_hover_text("Acercar (Ctrl +)").clicked();
+        let reset =
+            ui.button(percent).on_hover_text(with_ctrl(&texts().actual_size, "0")).clicked();
+        let zoom_in = ui.button("+").on_hover_text(with_ctrl(&texts().zoom_in, "+")).clicked();
         let zoom_in_keys = ui.input_mut(|input| {
             input.consume_shortcut(&ZOOM_IN) || input.consume_shortcut(&ZOOM_IN_ALTERNATIVE)
         });
@@ -423,14 +425,14 @@ impl DocumentView {
             self.zoom = 1.0;
             self.fit_width = false;
         }
-        ui.toggle_value(&mut self.fit_width, "Ajustar al ancho");
+        ui.toggle_value(&mut self.fit_width, &texts().fit_width);
     }
 
     /// Returns whether to start a new search.
     fn search_controls(&mut self, ui: &mut Ui) -> bool {
         let input = ui.add(
             egui::TextEdit::singleline(&mut self.search.query)
-                .hint_text("Buscar (Ctrl F)")
+                .hint_text(with_ctrl(&texts().search, "F"))
                 .desired_width(160.0),
         );
         if ui.input_mut(|input| input.consume_shortcut(&FIND)) {
@@ -444,8 +446,8 @@ impl DocumentView {
         if !self.search.query.trim().is_empty() {
             let count = self.search.matches.len();
             let enabled = count > 0;
-            let previous = ui.add_enabled(enabled, egui::Button::new("Anterior")).clicked();
-            let next = ui.add_enabled(enabled, egui::Button::new("Siguiente")).clicked();
+            let previous = ui.add_enabled(enabled, egui::Button::new(&texts().previous)).clicked();
+            let next = ui.add_enabled(enabled, egui::Button::new(&texts().next)).clicked();
             let (keys, shift) =
                 ui.input(|input| (input.key_pressed(Key::F3) || entered, input.modifiers.shift));
             if previous || (keys && shift) {
@@ -454,9 +456,9 @@ impl DocumentView {
                 self.step_match(1);
             }
             ui.label(match self.search.current {
-                Some(current) => format!("{} de {count}", current + 1),
-                None if self.search.pages_done < self.sizes.len() => "Buscando...".to_owned(),
-                None => "Sin resultados".to_owned(),
+                Some(current) => format!("{} / {count}", current + 1),
+                None if self.search.pages_done < self.sizes.len() => texts().searching.clone(),
+                None => texts().no_results.clone(),
             });
         }
         input.changed()
@@ -601,11 +603,11 @@ impl DocumentView {
         let mut copy = !typing && ui.input(|input| input.events.iter().any(is_copy));
         response.context_menu(|ui| {
             let selected = self.selection.and_then(Selection::ordered).is_some();
-            if ui.add_enabled(selected, egui::Button::new("Copiar")).clicked() {
+            if ui.add_enabled(selected, egui::Button::new(&texts().copy)).clicked() {
                 copy = true;
                 ui.close();
             }
-            if ui.button("Seleccionar todo").clicked() {
+            if ui.button(&texts().select_all).clicked() {
                 self.select_all();
                 ui.close();
             }
@@ -652,7 +654,7 @@ impl DocumentView {
                 ui.scope_builder(UiBuilder::new().max_rect(rect), |ui| {
                     ui.with_layout(egui::Layout::top_down(Align::Center), |ui| {
                         ui.add_space(rect.height() / 3.0);
-                        ui.colored_label(Color32::DARK_RED, "No se pudo mostrar esta página");
+                        ui.colored_label(Color32::DARK_RED, &texts().page_failed);
                     });
                 });
             }

@@ -1,0 +1,117 @@
+# The texts of the apps, one per line. Words in braces, such as {name}, are replaced by the apps and
+# must stay as they are. To make a language pack, see "Languages" in the README.
+
+language = Nederlands
+
+# Names of keys on the keyboard
+ctrl = Ctrl
+delete = Del
+
+# Both apps
+open = Openen
+open_hint = Een PDF openen
+drop_here = Open een PDF of sleep die hierheen
+accept = OK
+cancel = Annuleren
+select_all = Alles selecteren
+page = Pagina
+page_number = Pagina {number}
+protected_pdf = Beveiligde PDF
+password_question = Typ het wachtwoord om de PDF te openen:
+password_wrong = Het wachtwoord is niet juist.
+cannot_read = Kan ‘{name}’ niet lezen: {error}
+unsupported_encryption = ‘{name}’ gebruikt een soort versleuteling die nog niet kan worden geopend.
+invalid_pdf = ‘{name}’ is geen geldige PDF of is beschadigd.
+
+# Reader
+first_page = Eerste pagina
+previous_page = Vorige pagina
+next_page = Volgende pagina
+last_page = Laatste pagina
+go_to_page_hint = Typ een nummer en druk op Enter om naar die pagina te gaan
+outline = Inhoud
+outline_hint = Hoofdstukken tonen of verbergen
+no_outline = Deze PDF heeft geen inhoudsopgave
+untitled = (zonder titel)
+expand = Uitklappen
+collapse = Inklappen
+zoom_in = Inzoomen
+zoom_out = Uitzoomen
+actual_size = Werkelijke grootte
+fit_width = Aanpassen aan breedte
+search = Zoeken
+previous = Vorige
+next = Volgende
+searching = Zoeken...
+no_results = Geen resultaten
+copy = Kopiëren
+page_failed = Deze pagina kan niet worden getoond
+
+# Editor: files and projects
+open_pdf = PDF openen
+open_pdf_hint = Een nieuw document beginnen vanuit een PDF
+attach_pdf = PDF bijvoegen
+attach_pdf_hint = Documenten aan dit project toevoegen, zonder iets te sluiten
+new_project = Nieuw project
+new_project_hint = Een leeg project beginnen
+open_project = Project openen
+open_project_hint = Verdergaan met een opgeslagen project, met alle wijzigingen nog bewerkbaar
+save_project = Project opslaan
+save_project_hint = De documenten en wijzigingen opslaan om een andere dag verder te gaan
+save_project_as = Project opslaan als
+project_type = Free PDF Editor-project
+new_document = Nieuw document
+unsaved = Er zijn niet-opgeslagen wijzigingen
+unsaved_question = Sla het project op om het een andere dag verder te bewerken.
+save_and_continue = Opslaan en doorgaan
+discard = Wijzigingen verwerpen
+
+# Editor: source documents
+sources = Brondocumenten
+sources_hint = De pagina's komen hiervandaan. De originelen veranderen nooit.
+source_pages = Pagina's: {count}, in gebruik: {used}
+add_all = Alles toevoegen
+add_hint = Aan het einde van het einddocument toevoegen
+add_page = {page} toevoegen
+page_of_file = {name}, pagina {number}
+page_in_use = {number}, in gebruik
+drag_hint = Sleep deze naar het einddocument
+remove_source = Uit project verwijderen
+source_in_use = Verwijder eerst de pagina's ervan uit het einddocument
+no_preview = Geen voorbeeld
+
+# Editor: final document
+final_document = Einddocument
+final_pages = Pagina's: {count}, geselecteerd: {selected}
+empty_final = Voeg pagina's uit de brondocumenten toe of sleep ze hierheen
+move_back = Naar voren verplaatsen
+move_forward = Naar achteren verplaatsen
+rotate = Draaien
+rotate_hint = Rechtsom draaien
+remove = Verwijderen
+remove_hint = Uit het einddocument verwijderen
+export_pdf = PDF exporteren
+export_pdf_hint = De uiteindelijke PDF met al deze pagina's maken
+export_selected = Selectie exporteren
+export_selected_hint = Een aparte PDF maken met alleen de geselecteerde pagina's
+split = Pagina's splitsen
+split_hint = Eén PDF per pagina maken: van de geselecteerde pagina's of van alle
+
+# Editor: results
+project_saved = Project opgeslagen: {path}
+pdf_created = PDF gemaakt: {path}
+pdfs_created = Gemaakte PDF's: {count}, in {path}
+split_stopped = Gemaakte PDF's: {count} van {total}. ‘{name}’ is mislukt: {error}
+cannot_save = Kan ‘{name}’ niet opslaan: {error}
+is_original = Kies een andere naam: dat bestand is een van de originelen, die nooit worden gewijzigd.
+not_editable = ‘{name}’ kan worden gelezen, maar is beschadigd en kan niet worden bewerkt.
+invalid_project = ‘{name}’ is geen project of is beschadigd.
+newer_project = ‘{name}’ is gemaakt met een nieuwere versie van deze app.
+damaged_page = een van de pagina's is beschadigd
+
+# Suggested names for new files
+file_document = document
+file_project = project
+file_edited = bewerkt
+file_pages = pagina's
+file_page = pagina {number}

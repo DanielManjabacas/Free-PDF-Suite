@@ -1,0 +1,117 @@
+# The texts of the apps, one per line. Words in braces, such as {name}, are replaced by the apps and
+# must stay as they are. To make a language pack, see "Languages" in the README.
+
+language = Slovenčina
+
+# Names of keys on the keyboard
+ctrl = Ctrl
+delete = Del
+
+# Both apps
+open = Otvoriť
+open_hint = Otvoriť PDF
+drop_here = Otvorte PDF alebo ho presuňte sem
+accept = OK
+cancel = Zrušiť
+select_all = Vybrať všetko
+page = Strana
+page_number = Strana {number}
+protected_pdf = Chránené PDF
+password_question = Zadajte heslo na otvorenie:
+password_wrong = Heslo nie je správne.
+cannot_read = Súbor „{name}“ sa nepodarilo prečítať: {error}
+unsupported_encryption = Súbor „{name}“ používa druh šifrovania, ktorý sa zatiaľ nedá otvoriť.
+invalid_pdf = Súbor „{name}“ nie je platné PDF alebo je poškodený.
+
+# Reader
+first_page = Prvá strana
+previous_page = Predchádzajúca strana
+next_page = Ďalšia strana
+last_page = Posledná strana
+go_to_page_hint = Napíšte číslo a stlačením klávesu Enter prejdite na danú stranu
+outline = Obsah
+outline_hint = Zobraziť alebo skryť kapitoly
+no_outline = Toto PDF nemá obsah
+untitled = (bez názvu)
+expand = Rozbaliť
+collapse = Zbaliť
+zoom_in = Priblížiť
+zoom_out = Oddialiť
+actual_size = Skutočná veľkosť
+fit_width = Prispôsobiť šírke
+search = Hľadať
+previous = Predchádzajúci
+next = Ďalší
+searching = Hľadá sa...
+no_results = Žiadne výsledky
+copy = Kopírovať
+page_failed = Túto stranu sa nepodarilo zobraziť
+
+# Editor: files and projects
+open_pdf = Otvoriť PDF
+open_pdf_hint = Začať nový dokument z PDF
+attach_pdf = Pripojiť PDF
+attach_pdf_hint = Pridať do tohto projektu dokumenty bez zatvorenia čohokoľvek
+new_project = Nový projekt
+new_project_hint = Začať prázdny projekt
+open_project = Otvoriť projekt
+open_project_hint = Pokračovať v uloženom projekte, v ktorom sa dajú všetky zmeny ďalej upravovať
+save_project = Uložiť projekt
+save_project_hint = Uložiť dokumenty a zmeny, aby ste mohli pokračovať inokedy
+save_project_as = Uložiť projekt ako
+project_type = Projekt Free PDF Editor
+new_document = Nový dokument
+unsaved = Sú tu neuložené zmeny
+unsaved_question = Uložte projekt, aby ste ho mohli upravovať aj inokedy.
+save_and_continue = Uložiť a pokračovať
+discard = Zahodiť zmeny
+
+# Editor: source documents
+sources = Zdrojové dokumenty
+sources_hint = Odtiaľto pochádzajú strany. Originály sa nikdy nemenia.
+source_pages = Strany: {count}, použité: {used}
+add_all = Pridať všetky
+add_hint = Pridať na koniec výsledného dokumentu
+add_page = Pridať: {page}
+page_of_file = {name}, strana {number}
+page_in_use = {number}, použitá
+drag_hint = Presuňte ju do výsledného dokumentu
+remove_source = Odstrániť z projektu
+source_in_use = Najprv odstráňte jeho strany z výsledného dokumentu
+no_preview = Bez ukážky
+
+# Editor: final document
+final_document = Výsledný dokument
+final_pages = Strany: {count}, vybrané: {selected}
+empty_final = Pridajte strany zo zdrojových dokumentov alebo ich presuňte sem
+move_back = Posunúť dozadu
+move_forward = Posunúť dopredu
+rotate = Otočiť
+rotate_hint = Otočiť doprava
+remove = Odstrániť
+remove_hint = Odstrániť z výsledného dokumentu
+export_pdf = Exportovať PDF
+export_pdf_hint = Vytvoriť výsledné PDF so všetkými týmito stranami
+export_selected = Exportovať výber
+export_selected_hint = Vytvoriť samostatné PDF iba s vybranými stranami
+split = Rozdeliť strany
+split_hint = Vytvoriť jedno PDF na každú stranu: z vybraných alebo zo všetkých
+
+# Editor: results
+project_saved = Projekt uložený: {path}
+pdf_created = PDF vytvorené: {path}
+pdfs_created = Vytvorené PDF: {count}, umiestnenie: {path}
+split_stopped = Vytvorené PDF: {count} z {total}. Pri súbore „{name}“ nastala chyba: {error}
+cannot_save = Súbor „{name}“ sa nepodarilo uložiť: {error}
+is_original = Zvoľte iný názov: tento súbor je jedným z originálov, ktoré sa nikdy nemenia.
+not_editable = Súbor „{name}“ sa dá prečítať, ale je poškodený a nedá sa upravovať.
+invalid_project = Súbor „{name}“ nie je projekt alebo je poškodený.
+newer_project = Súbor „{name}“ bol vytvorený v novšej verzii tejto aplikácie.
+damaged_page = jedna zo strán je poškodená
+
+# Suggested names for new files
+file_document = dokument
+file_project = projekt
+file_edited = upravené
+file_pages = strany
+file_page = strana {number}

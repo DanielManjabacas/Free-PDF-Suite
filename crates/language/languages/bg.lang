@@ -1,0 +1,117 @@
+# The texts of the apps, one per line. Words in braces, such as {name}, are replaced by the apps and
+# must stay as they are. To make a language pack, see "Languages" in the README.
+
+language = Български
+
+# Names of keys on the keyboard
+ctrl = Ctrl
+delete = Del
+
+# Both apps
+open = Отваряне
+open_hint = Отваряне на PDF
+drop_here = Отворете PDF или го плъзнете тук
+accept = ОК
+cancel = Отказ
+select_all = Избиране на всичко
+page = Страница
+page_number = Страница {number}
+protected_pdf = Защитен PDF
+password_question = Въведете паролата, за да го отворите:
+password_wrong = Паролата не е вярна.
+cannot_read = „{name}“ не може да се прочете: {error}
+unsupported_encryption = „{name}“ използва вид шифроване, който още не може да се отвори.
+invalid_pdf = „{name}“ не е валиден PDF или е повреден.
+
+# Reader
+first_page = Първа страница
+previous_page = Предишна страница
+next_page = Следваща страница
+last_page = Последна страница
+go_to_page_hint = Въведете номер и натиснете Enter, за да отидете на тази страница
+outline = Съдържание
+outline_hint = Показване или скриване на главите
+no_outline = Този PDF няма съдържание
+untitled = (без заглавие)
+expand = Разгъване
+collapse = Свиване
+zoom_in = Увеличаване
+zoom_out = Намаляване
+actual_size = Действителен размер
+fit_width = По ширината
+search = Търсене
+previous = Предишен
+next = Следващ
+searching = Търси се...
+no_results = Няма резултати
+copy = Копиране
+page_failed = Тази страница не може да се покаже
+
+# Editor: files and projects
+open_pdf = Отваряне на PDF
+open_pdf_hint = Започване на нов документ от PDF
+attach_pdf = Прикачване на PDF
+attach_pdf_hint = Добавяне на документи към този проект, без да се затваря нищо
+new_project = Нов проект
+new_project_hint = Започване на празен проект
+open_project = Отваряне на проект
+open_project_hint = Продължаване на запазен проект, в който всички промени още могат да се редактират
+save_project = Запазване на проекта
+save_project_hint = Запазване на документите и промените, за да продължите друг ден
+save_project_as = Запазване на проекта като
+project_type = Проект на Free PDF Editor
+new_document = Нов документ
+unsaved = Има незапазени промени
+unsaved_question = Запазете проекта, за да продължите да го редактирате друг ден.
+save_and_continue = Запазване и продължаване
+discard = Отхвърляне на промените
+
+# Editor: source documents
+sources = Изходни документи
+sources_hint = Страниците идват оттук. Оригиналите никога не се променят.
+source_pages = Страници: {count}, използвани: {used}
+add_all = Добавяне на всички
+add_hint = Добавяне в края на крайния документ
+add_page = Добавяне: {page}
+page_of_file = {name}, страница {number}
+page_in_use = {number}, използвана
+drag_hint = Плъзнете я в крайния документ
+remove_source = Премахване от проекта
+source_in_use = Първо премахнете страниците му от крайния документ
+no_preview = Няма преглед
+
+# Editor: final document
+final_document = Краен документ
+final_pages = Страници: {count}, избрани: {selected}
+empty_final = Добавете страници от изходните документи или ги плъзнете тук
+move_back = Преместване назад
+move_forward = Преместване напред
+rotate = Завъртане
+rotate_hint = Завъртане надясно
+remove = Премахване
+remove_hint = Премахване от крайния документ
+export_pdf = Експортиране на PDF
+export_pdf_hint = Създаване на крайния PDF с всички тези страници
+export_selected = Експортиране на избраното
+export_selected_hint = Създаване на отделен PDF само с избраните страници
+split = Разделяне на страниците
+split_hint = Създаване на по един PDF на страница: от избраните или от всички
+
+# Editor: results
+project_saved = Проектът е запазен: {path}
+pdf_created = Създаден е PDF: {path}
+pdfs_created = Създадени PDF файлове: {count}, в {path}
+split_stopped = Създадени PDF файлове: {count} от {total}. Грешка при „{name}“: {error}
+cannot_save = „{name}“ не може да се запази: {error}
+is_original = Изберете друго име: този файл е един от оригиналите, които никога не се променят.
+not_editable = „{name}“ може да се прочете, но е повреден и не може да се редактира.
+invalid_project = „{name}“ не е проект или е повреден.
+newer_project = „{name}“ е създаден с по-нова версия на това приложение.
+damaged_page = една от страниците е повредена
+
+# Suggested names for new files
+file_document = документ
+file_project = проект
+file_edited = редактиран
+file_pages = страници
+file_page = страница {number}

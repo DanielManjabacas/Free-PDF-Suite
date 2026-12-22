@@ -6,6 +6,7 @@ use eframe::egui::{
     TextureOptions, pos2, vec2,
 };
 use engine::{PageImage, PageSize};
+use language::{fill, texts};
 use viewer::style;
 
 use crate::worker::Command;
@@ -35,7 +36,9 @@ pub struct File {
 impl Files {
     /// How a page is called in hints and for screen readers.
     pub fn describe(&self, (source, page): PageId) -> String {
-        format!("{}, página {}", self.list[&source].name, page + 1)
+        let values: [(&str, &dyn std::fmt::Display); 2] =
+            [("name", &self.list[&source].name), ("number", &(page + 1))];
+        fill(&texts().page_of_file, &values)
     }
 
     /// Asks for a picture of a page that may be needed soon.
@@ -63,7 +66,7 @@ impl Files {
             Some(None) => {
                 let font = FontId::proportional(14.0);
                 let center = Align2::CENTER_CENTER;
-                painter.text(rect.center(), center, "Sin vista previa", font, Color32::DARK_RED);
+                painter.text(rect.center(), center, &texts().no_preview, font, Color32::DARK_RED);
             }
             None => {}
         }

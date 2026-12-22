@@ -1,0 +1,117 @@
+# The texts of the apps, one per line. Words in braces, such as {name}, are replaced by the apps and
+# must stay as they are. To make a language pack, see "Languages" in the README.
+
+language = Malti
+
+# Names of keys on the keyboard
+ctrl = Ctrl
+delete = Del
+
+# Both apps
+open = Iftaħ
+open_hint = Iftaħ PDF
+drop_here = Iftaħ PDF jew kaxkru hawn
+accept = OK
+cancel = Ikkanċella
+select_all = Agħżel kollox
+page = Paġna
+page_number = Paġna {number}
+protected_pdf = PDF protett
+password_question = Ikteb il-password biex tiftħu:
+password_wrong = Il-password mhix korretta.
+cannot_read = “{name}” ma setax jinqara: {error}
+unsupported_encryption = “{name}” juża tip ta' kriptaġġ li għadu ma jistax jinfetaħ.
+invalid_pdf = “{name}” mhux PDF validu jew fih ħsara.
+
+# Reader
+first_page = L-ewwel paġna
+previous_page = Il-paġna ta' qabel
+next_page = Il-paġna li jmiss
+last_page = L-aħħar paġna
+go_to_page_hint = Ikteb numru u agħfas Enter biex tmur f'dik il-paġna
+outline = Werrej
+outline_hint = Uri jew aħbi l-kapitli
+no_outline = Dan il-PDF m'għandux werrej
+untitled = (bla titlu)
+expand = Espandi
+collapse = Għalaq
+zoom_in = Kabbar
+zoom_out = Ċekken
+actual_size = Daqs reali
+fit_width = Aġġusta għall-wisa'
+search = Fittex
+previous = Ta' qabel
+next = Li jmiss
+searching = Qed infittxu...
+no_results = L-ebda riżultat
+copy = Ikkopja
+page_failed = Din il-paġna ma setgħetx tintwera
+
+# Editor: files and projects
+open_pdf = Iftaħ PDF
+open_pdf_hint = Ibda dokument ġdid minn PDF
+attach_pdf = Ehmeż PDF
+attach_pdf_hint = Żid dokumenti ma' dan il-proġett, mingħajr ma tagħlaq xejn
+new_project = Proġett ġdid
+new_project_hint = Ibda proġett vojt
+open_project = Iftaħ proġett
+open_project_hint = Kompli proġett issejvjat, bil-bidliet kollha tiegħu li għadhom jistgħu jiġu editjati
+save_project = Issejvja l-proġett
+save_project_hint = Issejvja d-dokumenti u l-bidliet biex tkompli jum ieħor
+save_project_as = Issejvja l-proġett bħala
+project_type = Proġett ta' Free PDF Editor
+new_document = Dokument ġdid
+unsaved = Hemm bidliet mhux issejvjati
+unsaved_question = Issejvja l-proġett biex tkompli teditjah jum ieħor.
+save_and_continue = Issejvja u kompli
+discard = Armi l-bidliet
+
+# Editor: source documents
+sources = Dokumenti tas-sors
+sources_hint = Il-paġni jiġu minn hawn. L-oriġinali qatt ma jinbidlu.
+source_pages = Paġni: {count}, użati: {used}
+add_all = Żid kollha
+add_hint = Żid fl-aħħar tad-dokument finali
+add_page = Żid {page}
+page_of_file = {name}, paġna {number}
+page_in_use = {number}, użata
+drag_hint = Kaxkarha fid-dokument finali
+remove_source = Neħħi mill-proġett
+source_in_use = L-ewwel neħħi l-paġni tiegħu mid-dokument finali
+no_preview = Bla previżjoni
+
+# Editor: final document
+final_document = Dokument finali
+final_pages = Paġni: {count}, magħżula: {selected}
+empty_final = Żid paġni mid-dokumenti tas-sors, jew kaxkarhom hawn
+move_back = Mexxi lura
+move_forward = Mexxi 'l quddiem
+rotate = Dawwar
+rotate_hint = Dawwar lejn il-lemin
+remove = Neħħi
+remove_hint = Neħħi mid-dokument finali
+export_pdf = Esporta PDF
+export_pdf_hint = Oħloq il-PDF finali b'dawn il-paġni kollha
+export_selected = Esporta l-għażla
+export_selected_hint = Oħloq PDF separat bil-paġni magħżula biss
+split = Ifred il-paġni
+split_hint = Oħloq PDF wieħed għal kull paġna: tal-paġni magħżula, jew ta' kollha
+
+# Editor: results
+project_saved = Il-proġett ġie ssejvjat: {path}
+pdf_created = Il-PDF inħoloq: {path}
+pdfs_created = PDFs maħluqa: {count}, f'{path}
+split_stopped = PDFs maħluqa: {count} minn {total}. “{name}” falla: {error}
+cannot_save = “{name}” ma setax jiġi ssejvjat: {error}
+is_original = Agħżel isem ieħor: dak il-fajl huwa wieħed mill-oriġinali, li qatt ma jinbidlu.
+not_editable = “{name}” jista' jinqara, iżda fih ħsara u ma jistax jiġi editjat.
+invalid_project = “{name}” mhux proġett jew fih ħsara.
+newer_project = “{name}” sar b'verżjoni aktar ġdida ta' din l-applikazzjoni.
+damaged_page = waħda mill-paġni fiha ħsara
+
+# Suggested names for new files
+file_document = dokument
+file_project = proġett
+file_edited = editjat
+file_pages = paġni
+file_page = paġna {number}

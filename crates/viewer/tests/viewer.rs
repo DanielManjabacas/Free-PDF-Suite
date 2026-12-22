@@ -11,6 +11,7 @@ fn sample(name: &str) -> PathBuf {
 }
 
 fn harness(file: PathBuf) -> Harness<'static, Option<Viewer>> {
+    language::force("es");
     Harness::builder().with_size([800.0, 600.0]).build_ui_state(
         move |ui, viewer: &mut Option<Viewer>| {
             let viewer = viewer.get_or_insert_with(|| {
@@ -51,7 +52,7 @@ fn search(harness: &mut Harness<'_, Option<Viewer>>, text: &str) {
 #[test]
 fn moves_between_pages() {
     let mut harness = harness(sample("three-pages.pdf"));
-    wait_for(&mut harness, "de 3");
+    wait_for(&mut harness, "/ 3");
     assert_eq!(page_number(&harness), "1");
     harness.get_by_label("Página siguiente").click();
     harness.run_steps(3);
@@ -61,7 +62,7 @@ fn moves_between_pages() {
 #[test]
 fn goes_to_the_page_that_is_typed() {
     let mut harness = harness(sample("three-pages.pdf"));
-    wait_for(&mut harness, "de 3");
+    wait_for(&mut harness, "/ 3");
     for (typed, page) in [("3", "3"), ("1", "1"), ("99", "3"), ("x", "3")] {
         harness.key_press_modifiers(Modifiers::COMMAND, Key::G);
         harness.run_steps(3);
@@ -92,7 +93,7 @@ fn goes_to_chapters() {
 #[test]
 fn zooms() {
     let mut harness = harness(sample("three-pages.pdf"));
-    wait_for(&mut harness, "de 3");
+    wait_for(&mut harness, "/ 3");
     harness.key_press_modifiers(Modifiers::COMMAND, Key::Num0);
     harness.run_steps(3);
     harness.get_by_label("100 %");
@@ -104,15 +105,15 @@ fn zooms() {
 #[test]
 fn searches_and_goes_to_the_matches() {
     let mut harness = harness(sample("three-pages.pdf"));
-    wait_for(&mut harness, "de 3");
+    wait_for(&mut harness, "/ 3");
     search(&mut harness, "camion");
     // One match on the first page and two on the last one.
-    wait_for(&mut harness, "1 de 3");
+    wait_for(&mut harness, "1 / 3");
     harness.key_press(Key::Enter);
-    wait_for(&mut harness, "2 de 3");
+    wait_for(&mut harness, "2 / 3");
     assert_eq!(page_number(&harness), "3", "the match on page 3 should be on display");
     harness.key_press_modifiers(Modifiers::SHIFT, Key::F3);
-    wait_for(&mut harness, "1 de 3");
+    wait_for(&mut harness, "1 / 3");
 }
 
 /// Copies the selection and waits for the text to reach the clipboard.
@@ -136,7 +137,7 @@ fn copy(harness: &mut Harness<'_, Option<Viewer>>) -> String {
 #[test]
 fn copies_all_the_text() {
     let mut harness = harness(sample("three-pages.pdf"));
-    wait_for(&mut harness, "de 3");
+    wait_for(&mut harness, "/ 3");
     harness.key_press_modifiers(Modifiers::COMMAND, Key::A);
     harness.run_steps(2);
     assert_eq!(
@@ -150,7 +151,7 @@ fn copies_all_the_text() {
 #[test]
 fn copies_what_the_mouse_selects() {
     let mut harness = harness(sample("three-pages.pdf"));
-    wait_for(&mut harness, "de 3");
+    wait_for(&mut harness, "/ 3");
     // At 100 %, a page point is 4/3 of a screen point, and the page starts at a known place.
     harness.key_press_modifiers(Modifiers::COMMAND, Key::Num0);
     // The text of a page arrives after its image, without a sign on the screen.
@@ -179,7 +180,7 @@ fn copies_what_the_mouse_selects() {
 #[test]
 fn says_when_there_are_no_matches() {
     let mut harness = harness(sample("three-pages.pdf"));
-    wait_for(&mut harness, "de 3");
+    wait_for(&mut harness, "/ 3");
     search(&mut harness, "avión");
     wait_for(&mut harness, "Sin resultados");
 }
@@ -195,12 +196,28 @@ fn opens_protected_files_with_their_password() {
     harness.event(egui::Event::Text("secreto".to_owned()));
     harness.run_steps(2);
     harness.key_press(Key::Enter);
-    wait_for(&mut harness, "de 3");
+    wait_for(&mut harness, "/ 3");
 }
 
 #[test]
 fn explains_why_a_file_cannot_be_opened() {
     let not_a_pdf = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
     let mut harness = harness(not_a_pdf);
-    wait_for(&mut harness, "El archivo no es un PDF válido o está dañado.");
+    wait_for(&mut harness, "«Cargo.toml» no es un PDF válido o está dañado.");
+}
+
+#[test]
+fn the_font_has_the_letters_of_every_language() {
+    let folder: PathBuf = [env!("CARGO_MANIFEST_DIR"), "../language/languages"].iter().collect();
+    let harness = Harness::new_ui(|_| {});
+    for entry in std::fs::read_dir(folder).unwrap() {
+        let path = entry.unwrap().path();
+        let texts = std::fs::read_to_string(&path).unwrap().replace('\n', " ");
+        let font = egui::FontId::default();
+        let missing: String = texts
+            .chars()
+            .filter(|letter| !harness.ctx.fonts_mut(|fonts| fonts.has_glyph(&font, *letter)))
+            .collect();
+        assert_eq!(missing, "", "{}", path.display());
+    }
 }
