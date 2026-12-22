@@ -59,6 +59,7 @@ searching = Hledání...
 no_results = Žádné výsledky
 copy = Kopírovat
 page_failed = Tuto stranu se nepodařilo zobrazit
+make_default = Používat jako výchozí čtečku PDF
 
 # Editor: files and projects
 open_pdf_hint = Začít nový dokument z PDF

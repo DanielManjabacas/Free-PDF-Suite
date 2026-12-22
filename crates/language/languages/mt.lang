@@ -59,6 +59,7 @@ searching = Qed infittxu...
 no_results = L-ebda riżultat
 copy = Ikkopja
 page_failed = Din il-paġna ma setgħetx tintwera
+make_default = Użah bħala l-qarrej tal-PDF awtomatiku
 
 # Editor: files and projects
 open_pdf_hint = Ibda dokument ġdid minn PDF

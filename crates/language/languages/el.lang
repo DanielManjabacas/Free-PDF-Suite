@@ -59,6 +59,7 @@ searching = Αναζήτηση...
 no_results = Κανένα αποτέλεσμα
 copy = Αντιγραφή
 page_failed = Δεν ήταν δυνατή η εμφάνιση αυτής της σελίδας
+make_default = Χρήση ως προεπιλεγμένο πρόγραμμα ανάγνωσης PDF
 
 # Editor: files and projects
 open_pdf_hint = Έναρξη νέου εγγράφου από ένα PDF

@@ -59,6 +59,7 @@ searching = Keresés folyamatban...
 no_results = Nincs találat
 copy = Másolás
 page_failed = Ezt az oldalt nem sikerült megjeleníteni
+make_default = Használat alapértelmezett PDF-olvasóként
 
 # Editor: files and projects
 open_pdf_hint = Új dokumentum kezdése egy PDF-ből

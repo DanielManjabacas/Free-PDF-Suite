@@ -59,6 +59,7 @@ searching = Traženje...
 no_results = Nema rezultata
 copy = Kopiraj
 page_failed = Ovu stranicu nije moguće prikazati
+make_default = Koristi kao zadani čitač PDF-a
 
 # Editor: files and projects
 open_pdf_hint = Započni novi dokument iz PDF-a

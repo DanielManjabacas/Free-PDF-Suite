@@ -59,6 +59,7 @@ searching = Ag cuardach...
 no_results = Gan torthaí
 copy = Cóipeáil
 page_failed = Níorbh fhéidir an leathanach seo a thaispeáint
+make_default = Úsáid mar léitheoir réamhshocraithe PDF
 
 # Editor: files and projects
 open_pdf_hint = Tosaigh doiciméad nua ó PDF

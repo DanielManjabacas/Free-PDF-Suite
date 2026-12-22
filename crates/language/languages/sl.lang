@@ -59,6 +59,7 @@ searching = Iskanje...
 no_results = Ni rezultatov
 copy = Kopiraj
 page_failed = Te strani ni bilo mogoče prikazati
+make_default = Uporabi kot privzeti bralnik PDF
 
 # Editor: files and projects
 open_pdf_hint = Začni nov dokument iz PDF-ja

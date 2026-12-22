@@ -59,6 +59,7 @@ searching = A procurar...
 no_results = Sem resultados
 copy = Copiar
 page_failed = Não foi possível mostrar esta página
+make_default = Usar como leitor de PDF predefinido
 
 # Editor: files and projects
 open_pdf_hint = Começar um documento novo a partir de um PDF

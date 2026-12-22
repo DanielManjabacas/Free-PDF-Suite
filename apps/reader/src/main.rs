@@ -1,6 +1,9 @@
 // Don't open a console next to the window.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(windows)]
+mod default_app;
+
 use eframe::egui::{self, Key, KeyboardShortcut, Modifiers};
 use language::{texts, with_ctrl};
 use viewer::Viewer;
@@ -89,6 +92,19 @@ impl Reader {
             ui.menu_button(&texts().menu_file, |ui| {
                 if item(ui, true, &texts().open_pdf, &ctrl("O")).clicked() {
                     self.open.set(());
+                }
+                #[cfg(windows)]
+                {
+                    ui.separator();
+                    if item(ui, true, &texts().make_default, "").clicked()
+                        && let Err(error) = default_app::choose()
+                    {
+                        rfd::MessageDialog::new()
+                            .set_level(rfd::MessageLevel::Error)
+                            .set_title(APP_NAME)
+                            .set_description(error.to_string())
+                            .show();
+                    }
                 }
                 ui.separator();
                 if item(ui, true, &texts().quit, "Alt+F4").clicked() {

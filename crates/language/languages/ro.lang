@@ -59,6 +59,7 @@ searching = Se caută...
 no_results = Niciun rezultat
 copy = Copiază
 page_failed = Această pagină nu a putut fi afișată
+make_default = Folosește ca cititor PDF implicit
 
 # Editor: files and projects
 open_pdf_hint = Începe un document nou pornind de la un PDF

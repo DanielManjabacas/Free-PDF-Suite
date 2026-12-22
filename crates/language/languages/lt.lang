@@ -59,6 +59,7 @@ searching = Ieškoma...
 no_results = Rezultatų nėra
 copy = Kopijuoti
 page_failed = Nepavyko parodyti šio puslapio
+make_default = Naudoti kaip numatytąją PDF skaityklę
 
 # Editor: files and projects
 open_pdf_hint = Pradėti naują dokumentą iš PDF

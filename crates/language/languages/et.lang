@@ -59,6 +59,7 @@ searching = Otsimine...
 no_results = Tulemusi pole
 copy = Kopeeri
 page_failed = Seda lehekülge ei saanud näidata
+make_default = Kasuta vaikimisi PDF-lugejana
 
 # Editor: files and projects
 open_pdf_hint = Alusta uut dokumenti PDF-i põhjal

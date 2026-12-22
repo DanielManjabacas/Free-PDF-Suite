@@ -59,6 +59,7 @@ searching = Söker...
 no_results = Inga resultat
 copy = Kopiera
 page_failed = Det gick inte att visa den här sidan
+make_default = Använd som standardläsare för PDF
 
 # Editor: files and projects
 open_pdf_hint = Börja ett nytt dokument från en PDF

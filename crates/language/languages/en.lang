@@ -59,6 +59,7 @@ searching = Searching...
 no_results = No results
 copy = Copy
 page_failed = This page could not be shown
+make_default = Use as the default PDF reader
 
 # Editor: files and projects
 open_pdf_hint = Start a new document from a PDF

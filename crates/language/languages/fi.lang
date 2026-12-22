@@ -59,6 +59,7 @@ searching = Etsitään...
 no_results = Ei tuloksia
 copy = Kopioi
 page_failed = Tätä sivua ei voitu näyttää
+make_default = Käytä oletusarvoisena PDF-lukijana
 
 # Editor: files and projects
 open_pdf_hint = Aloita uusi asiakirja PDF:n pohjalta

@@ -59,6 +59,7 @@ searching = Zoeken...
 no_results = Geen resultaten
 copy = Kopiëren
 page_failed = Deze pagina kan niet worden getoond
+make_default = Als standaard-pdf-lezer gebruiken
 
 # Editor: files and projects
 open_pdf_hint = Een nieuw document beginnen vanuit een PDF

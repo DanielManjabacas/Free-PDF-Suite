@@ -59,6 +59,7 @@ searching = Meklē...
 no_results = Nav rezultātu
 copy = Kopēt
 page_failed = Šo lapu neizdevās parādīt
+make_default = Izmantot kā noklusējuma PDF lasītāju
 
 # Editor: files and projects
 open_pdf_hint = Sākt jaunu dokumentu no PDF

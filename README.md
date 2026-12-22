@@ -7,7 +7,7 @@
 A free and open source PDF suite, written in Rust. It is made of two separate apps, so that reading stays light and fast:
 
 - **Reader** (`free-pdf-reader`): opens, shows and searches PDFs.
-- **Editor** (`free-pdf-editor`): merges and splits PDFs, and puts text, notes, drawings and signatures on them.
+- **Editor** (`free-pdf-editor`): merges and splits PDFs, starts new ones from blank pages, and puts text, notes, drawings, signatures and watermarks on them.
 
 Windows comes first. Both apps have the usual menus at the top, which show the keys of each option, and use the language of Windows: see [Languages](#languages).
 
@@ -39,8 +39,10 @@ Windows comes first. Both apps have the usual menus at the top, which show the k
 - The source documents are on the left and the final document is on the right. Add all the pages of a source, or drag single ones to their place.
 - See the final document as thumbnails, or from top to bottom as in the reader, with zoom, a page counter and a side bar to move through it.
 - Drag pages to reorder them. Turn them or leave them out.
+- Insert blank pages, also to make a document without any PDF. They are as big as the page before them, or A4.
 - Add text, notes, images and drawings on top of the pages. Click one to move it, change its size or color, or remove it. In a project they stay editable.
 - Sign by hand, or with an image of your signature, whose white background can be removed. This is a picture of a signature, not a digital signature with a certificate.
+- Put a watermark, which can be a text or an image, on all pages or on the selected ones.
 - Undo and redo any change to the final document.
 - Save your work as a project (`.fpdfproj`) and go on editing another day. A project has its own copy of the PDFs, so you can move it or send it alone. PDFs with a password stay protected inside it.
 - Export the final document as one PDF, export only the selected pages, or make a PDF of each page.
@@ -79,7 +81,14 @@ The font of the apps has Latin, Greek and Cyrillic letters, so languages with ot
 
 ## Download
 
-The apps for each version are in [Releases](https://github.com/DanielManjabacas/Free-PDF-Suite/releases).
+Each version is in [Releases](https://github.com/DanielManjabacas/Free-PDF-Suite/releases):
+
+- `free-pdf-suite-setup.exe` installs both apps, without the need of an administrator, with their shortcuts and an uninstaller. It is for Windows 10 and 11.
+- `free-pdf-reader.exe` and `free-pdf-editor.exe` are the apps alone, which work without installing anything.
+
+They are not signed yet, so Windows can show a warning the first time.
+
+To open PDFs with the reader by default, choose **File > Use as the default PDF reader**, or leave that option on at the end of the installer. The settings of Windows then open, because only you can confirm it there.
 
 ## Build
 
@@ -99,8 +108,9 @@ cargo test --workspace
 - `crates/viewer`: the document view of the reader, and the menus, controls and password prompt that both apps share.
 - `apps/reader` and `apps/editor`: the apps.
 - `assets`: the logo and the icons of the apps.
+- `installer`: the script of the installer, for [Inno Setup](https://jrsoftware.org/isinfo.php).
 
-To publish a version, push a tag such as `v0.1.0`. GitHub Actions then builds the apps and creates the release.
+To publish a version, push a tag such as `v0.1.0`. GitHub Actions then builds the apps and the installer, and creates the release.
 
 ## License
 
@@ -115,7 +125,7 @@ To publish a version, push a tag such as `v0.1.0`. GitHub Actions then builds th
 Suite de PDF gratuita y de código abierto, escrita en Rust. Son dos aplicaciones separadas, para que leer sea ligero y rápido:
 
 - **Lector** (`free-pdf-reader`): abre, muestra y busca en los PDF.
-- **Editor** (`free-pdf-editor`): une y separa PDF, y les pone texto, notas, dibujos y firmas.
+- **Editor** (`free-pdf-editor`): une y separa PDF, empieza otros nuevos con páginas en blanco y les pone texto, notas, dibujos, firmas y marcas de agua.
 
 Primero para Windows. Las dos aplicaciones tienen arriba los menús de siempre, que muestran las teclas de cada opción, y usan el idioma de Windows: mira [Idiomas](#idiomas).
 
@@ -147,8 +157,10 @@ Primero para Windows. Las dos aplicaciones tienen arriba los menús de siempre, 
 - A la izquierda están los documentos de origen y a la derecha el documento final. Añade todas las páginas de un origen o arrastra solo algunas a su sitio.
 - Mira el documento final en mosaico, o de arriba abajo como en el lector, con zoom, contador de páginas y una barra lateral para moverte por él.
 - Arrastra las páginas para ordenarlas. Gíralas o quítalas.
+- Inserta páginas en blanco, también para hacer un documento sin partir de ningún PDF. Tienen el tamaño de la página anterior, o A4.
 - Añade texto, notas, imágenes y dibujos encima de las páginas. Haz clic en uno para moverlo, cambiar su tamaño o su color, o quitarlo. En un proyecto siguen siendo editables.
 - Firma a mano o con una imagen de tu firma, a la que se le puede quitar el fondo blanco. Es el dibujo de una firma, no una firma digital con certificado.
+- Pon una marca de agua, de texto o de imagen, en todas las páginas o en las seleccionadas.
 - Deshaz y rehaz cualquier cambio del documento final.
 - Guarda el trabajo como proyecto (`.fpdfproj`) y sigue editando otro día. El proyecto lleva su propia copia de los PDF, así que puedes moverlo o enviarlo solo. Los PDF con contraseña siguen protegidos dentro.
 - Exporta el documento final a un PDF, solo las páginas seleccionadas, o un PDF por página.
@@ -187,7 +199,14 @@ El tipo de letra tiene letras latinas, griegas y cirílicas, así que todavía n
 
 ## Descargar
 
-Las aplicaciones de cada versión están en [Releases](https://github.com/DanielManjabacas/Free-PDF-Suite/releases).
+Cada versión está en [Releases](https://github.com/DanielManjabacas/Free-PDF-Suite/releases):
+
+- `free-pdf-suite-setup.exe` instala las dos aplicaciones, sin necesidad de ser administrador, con sus accesos directos y un desinstalador. Es para Windows 10 y 11.
+- `free-pdf-reader.exe` y `free-pdf-editor.exe` son las aplicaciones sueltas, que funcionan sin instalar nada.
+
+Todavía no están firmadas, así que Windows puede mostrar un aviso la primera vez.
+
+Para abrir los PDF con el lector de forma predeterminada, elige **Archivo > Usar como lector de PDF predeterminado**, o deja marcada esa opción al final del instalador. Se abre entonces la configuración de Windows, porque solo tú puedes confirmarlo ahí.
 
 ## Compilar
 
@@ -207,8 +226,9 @@ cargo test --workspace
 - `crates/viewer`: la vista de documento del lector, y los menús, los controles y la petición de contraseña que comparten las dos aplicaciones.
 - `apps/reader` y `apps/editor`: las aplicaciones.
 - `assets`: el logo y los iconos de las aplicaciones.
+- `installer`: el guion del instalador, para [Inno Setup](https://jrsoftware.org/isinfo.php).
 
-Para publicar una versión, sube una etiqueta como `v0.1.0`. GitHub Actions compila las aplicaciones y crea la Release.
+Para publicar una versión, sube una etiqueta como `v0.1.0`. GitHub Actions compila las aplicaciones y el instalador, y crea la Release.
 
 ## Licencia
 
