@@ -83,6 +83,8 @@ no_preview = Ingen forhåndsvisning
 # Editor: final document
 final_document = Endeligt dokument
 final_pages = Sider: {count}, markeret: {selected}
+view_grid = Miniaturer
+view_column = Dokument
 empty_final = Tilføj sider fra kildedokumenterne, eller træk dem hertil
 move_back = Flyt tilbage
 move_forward = Flyt frem

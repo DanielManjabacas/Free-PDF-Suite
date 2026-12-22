@@ -83,6 +83,8 @@ no_preview = Bez ukážky
 # Editor: final document
 final_document = Výsledný dokument
 final_pages = Strany: {count}, vybrané: {selected}
+view_grid = Miniatúry
+view_column = Dokument
 empty_final = Pridajte strany zo zdrojových dokumentov alebo ich presuňte sem
 move_back = Posunúť dozadu
 move_forward = Posunúť dopredu

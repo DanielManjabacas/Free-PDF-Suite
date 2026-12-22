@@ -83,6 +83,8 @@ no_preview = Nincs előnézet
 # Editor: final document
 final_document = Végleges dokumentum
 final_pages = Oldalak: {count}, kijelölve: {selected}
+view_grid = Miniatűrök
+view_column = Dokumentum
 empty_final = Adjon hozzá oldalakat a forrásdokumentumokból, vagy húzza ide őket
 move_back = Mozgatás hátra
 move_forward = Mozgatás előre

@@ -83,6 +83,8 @@ no_preview = Nav priekšskatījuma
 # Editor: final document
 final_document = Gala dokuments
 final_pages = Lapas: {count}, atlasītas: {selected}
+view_grid = Sīktēli
+view_column = Dokuments
 empty_final = Pievienojiet lapas no avota dokumentiem vai ievelciet tās šeit
 move_back = Pārvietot atpakaļ
 move_forward = Pārvietot uz priekšu

@@ -3,13 +3,13 @@ use std::sync::mpsc::Sender;
 
 use eframe::egui::{
     Align2, Color32, ColorImage, Context, FontId, Mesh, Painter, Rect, Shape, TextureHandle,
-    TextureOptions, pos2, vec2,
+    TextureOptions, Vec2, pos2, vec2,
 };
 use engine::{PageImage, PageSize};
 use language::{fill, texts};
 use viewer::style;
 
-use crate::worker::Command;
+use crate::worker::{Command, Drawing, THUMBNAIL_SIDE};
 
 /// A page of a source: the number of the source and the index of the page.
 pub type PageId = (usize, usize);
@@ -21,9 +21,13 @@ pub struct Files {
     pub list: BTreeMap<usize, File>,
     /// Missing textures are of pages that could not be drawn.
     thumbnails: HashMap<PageId, Option<TextureHandle>>,
-    /// The pages that this frame needs.
+    /// Pictures to read, and how big they are.
+    full: HashMap<PageId, (u32, Option<TextureHandle>)>,
+    /// The thumbnails that this frame needs.
     wanted: Vec<PageId>,
-    requested: HashSet<PageId>,
+    /// The other pictures that it needs, and how big.
+    wanted_full: Vec<(PageId, u32)>,
+    requested: HashSet<Drawing>,
 }
 
 pub struct File {
@@ -46,57 +50,103 @@ impl Files {
         self.wanted.push(page);
     }
 
-    /// Paints a page as big as it fits in the middle of a square.
-    pub fn paint(&mut self, painter: &Painter, page: PageId, quarter_turns: u8, square: Rect) {
-        self.want(page);
-        let size = self.list[&page.0].sizes[page.1];
-        let (width, height) = if quarter_turns % 2 == 1 {
-            (size.height, size.width)
-        } else {
-            (size.width, size.height)
-        };
-        let size = vec2(width, height) * (square.width() / width.max(height));
-        let rect = Rect::from_center_size(square.center(), size);
+    /// Asks for a picture to read a page that has this size on the screen.
+    pub fn want_full(&mut self, ctx: &Context, page: PageId, size: Vec2) {
+        // Bigger pictures would take a lot of memory. The page is then a little blurry.
+        const MAX_SIDE: usize = 5000;
 
-        style::paint_page(painter, rect);
-        match self.thumbnails.get(&page) {
-            Some(Some(texture)) => {
-                painter.add(turned_image(texture, rect, quarter_turns));
-            }
-            Some(None) => {
-                let font = FontId::proportional(14.0);
-                let center = Align2::CENTER_CENTER;
-                painter.text(rect.center(), center, &texts().no_preview, font, Color32::DARK_RED);
-            }
-            None => {}
-        }
-        style::paint_page_frame(painter, rect);
+        let max_side = ctx.input(|input| input.max_texture_side).min(MAX_SIDE);
+        let side = (size.max_elem() * ctx.pixels_per_point()).round().max(1.0) as u32;
+        self.wanted_full.push((page, side.min(max_side as u32)));
     }
 
-    pub fn drawn(&mut self, ctx: &Context, page: PageId, image: Option<PageImage>) {
+    /// The width and height of a page once it is turned.
+    pub fn size(&self, page: PageId, quarter_turns: u8) -> (f32, f32) {
+        let size = self.list[&page.0].sizes[page.1];
+        if quarter_turns % 2 == 1 { (size.height, size.width) } else { (size.width, size.height) }
+    }
+
+    /// Paints the thumbnail of a page as big as it fits in the middle of a square.
+    pub fn paint(&mut self, painter: &Painter, page: PageId, quarter_turns: u8, square: Rect) {
+        self.want(page);
+        let (width, height) = self.size(page, quarter_turns);
+        let size = vec2(width, height) * (square.width() / width.max(height));
+        let rect = Rect::from_center_size(square.center(), size);
+        paint_picture(painter, self.thumbnails.get(&page), quarter_turns, rect);
+    }
+
+    /// Paints a page to read it, or its thumbnail until there is something better.
+    pub fn paint_full(&self, painter: &Painter, page: PageId, quarter_turns: u8, rect: Rect) {
+        let full = self.full.get(&page).map(|(_, texture)| texture);
+        let picture = full.or_else(|| self.thumbnails.get(&page));
+        paint_picture(painter, picture, quarter_turns, rect);
+    }
+
+    pub fn drawn(&mut self, ctx: &Context, drawing: Drawing, image: Option<PageImage>) {
         let texture = image.map(|image| {
             let size = [image.width, image.height];
             let image = ColorImage::from_rgba_premultiplied(size, &image.rgba);
-            ctx.load_texture(format!("page {page:?}"), image, TextureOptions::LINEAR)
+            ctx.load_texture(format!("page {:?}", drawing.page), image, TextureOptions::LINEAR)
         });
-        self.thumbnails.insert(page, texture);
+        if drawing.full {
+            self.full.insert(drawing.page, (drawing.side, texture));
+        } else {
+            self.thumbnails.insert(drawing.page, texture);
+        }
     }
 
     /// Ends a frame: asks the worker for the pictures that are missing and drops the unused ones.
     pub fn request(&mut self, ctx: &Context, commands: &Sender<Command>) {
-        let mut wanted = HashSet::new();
-        let mut missing = std::mem::take(&mut self.wanted);
-        missing.retain(|page| wanted.insert(*page) && !self.thumbnails.contains_key(page));
-        self.thumbnails.retain(|page, _| wanted.contains(page));
+        let wanted = std::mem::take(&mut self.wanted);
+        let wanted_full = std::mem::take(&mut self.wanted_full);
+        let pages: HashSet<PageId> = wanted.iter().copied().collect();
+        self.thumbnails.retain(|page, _| pages.contains(page));
+        let pages: HashSet<PageId> = wanted_full.iter().map(|(page, _)| *page).collect();
+        self.full.retain(|page, _| pages.contains(page));
+
+        let side = (THUMBNAIL_SIDE * ctx.pixels_per_point()) as u32;
+        let thumbnails = wanted
+            .into_iter()
+            .filter(|page| !self.thumbnails.contains_key(page))
+            .map(|page| Drawing { page, side, full: false });
+        let full = wanted_full
+            .into_iter()
+            .filter(|(page, side)| self.full.get(page).is_none_or(|(drawn, _)| drawn != side))
+            .map(|(page, side)| Drawing { page, side, full: true });
+        let mut seen = HashSet::new();
+        // What the user reads comes first.
+        let missing: Vec<Drawing> =
+            full.chain(thumbnails).filter(|drawing| seen.insert(*drawing)).collect();
         // Pictures that arrive only shorten the list, and the worker already knows the rest.
-        let known = missing.iter().all(|page| self.requested.contains(page));
-        self.requested = missing.iter().copied().collect();
+        let known = seen.is_subset(&self.requested);
+        self.requested = seen;
         if !known {
-            let pixels_per_point = ctx.pixels_per_point();
-            let command = Command::Draw { pages: missing, pixels_per_point };
+            let command = Command::Draw(missing);
             commands.send(command).expect("the file thread runs as long as the editor");
         }
     }
+}
+
+/// Paints a page with a picture, if it is there yet. An empty one is of a page that failed.
+fn paint_picture(
+    painter: &Painter,
+    picture: Option<&Option<TextureHandle>>,
+    quarter_turns: u8,
+    rect: Rect,
+) {
+    style::paint_page(painter, rect);
+    match picture {
+        Some(Some(texture)) => {
+            painter.add(turned_image(texture, rect, quarter_turns));
+        }
+        Some(None) => {
+            let font = FontId::proportional(14.0);
+            let center = Align2::CENTER_CENTER;
+            painter.text(rect.center(), center, &texts().no_preview, font, Color32::DARK_RED);
+        }
+        None => {}
+    }
+    style::paint_page_frame(painter, rect);
 }
 
 /// Paints a texture turned clockwise.

@@ -354,3 +354,62 @@ fn starts_an_empty_project() {
     test.wait_for("Páginas: 0, seleccionadas: 0");
     assert!(fs::read(&project).unwrap() == saved);
 }
+
+#[test]
+fn reads_the_final_document_from_top_to_bottom() {
+    let mut test = Test::new(&[FIRST]);
+    test.wait_for("Páginas: 3, seleccionadas: 0");
+    test.click("Documento");
+    let number = |test: &Test| {
+        test.0.get_by_role_and_label(eframe::egui::Role::TextInput, "Página").value().unwrap()
+    };
+    assert_eq!(number(&test), "1");
+    // Each page is among the thumbnails at the side, and the first one also in the middle.
+    let first = "three-pages.pdf, página 1";
+    let widths = |test: &Test| -> Vec<f32> {
+        let mut widths: Vec<f32> =
+            test.0.get_all_by_label(first).map(|page| page.rect().width()).collect();
+        widths.sort_by(f32::total_cmp);
+        widths
+    };
+    let before = widths(&test);
+    assert_eq!(before.len(), 2);
+    test.click("-");
+    let after = widths(&test);
+    assert_eq!(after[0], before[0]);
+    assert!(after[1] < before[1]);
+
+    test.click("Última página");
+    test.0.run_steps(3);
+    assert_eq!(number(&test), "3");
+    let thumbnail = |test: &Test, label: &str| {
+        let pages = test.0.get_all_by_label(label).map(|page| page.rect());
+        pages.max_by(|a, b| a.left().total_cmp(&b.left())).unwrap().center()
+    };
+    let second = thumbnail(&test, "three-pages.pdf, página 2");
+    test.0.drag_at(second);
+    test.0.drop_at(second);
+    test.0.run_steps(4);
+    assert_eq!(number(&test), "2");
+    test.wait_for("Páginas: 3, seleccionadas: 1");
+
+    test.click("Quitar");
+    test.wait_for("Páginas: 2, seleccionadas: 0");
+    test.click("Seleccionar todo");
+    test.click("Quitar");
+    test.wait_for("Páginas: 0, seleccionadas: 0");
+    test.click("Mosaico");
+}
+
+#[test]
+fn typing_a_page_number_leaves_the_pages_alone() {
+    let mut test = Test::new(&[FIRST]);
+    test.wait_for("Páginas: 3, seleccionadas: 0");
+    test.click("Documento");
+    test.click("Seleccionar todo");
+    test.0.key_press_modifiers(Modifiers::COMMAND, Key::G);
+    test.0.run_steps(2);
+    test.0.key_press(Key::Delete);
+    test.0.run_steps(2);
+    test.wait_for("Páginas: 3, seleccionadas: 3");
+}

@@ -83,6 +83,8 @@ no_preview = Eelvaade puudub
 # Editor: final document
 final_document = Lõppdokument
 final_pages = Lehekülgi: {count}, valitud: {selected}
+view_grid = Pisipildid
+view_column = Dokument
 empty_final = Lisa lehekülgi lähtedokumentidest või lohista need siia
 move_back = Liiguta ettepoole
 move_forward = Liiguta tahapoole

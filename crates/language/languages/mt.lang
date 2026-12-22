@@ -83,6 +83,8 @@ no_preview = Bla previżjoni
 # Editor: final document
 final_document = Dokument finali
 final_pages = Paġni: {count}, magħżula: {selected}
+view_grid = Minjaturi
+view_column = Dokument
 empty_final = Żid paġni mid-dokumenti tas-sors, jew kaxkarhom hawn
 move_back = Mexxi lura
 move_forward = Mexxi 'l quddiem

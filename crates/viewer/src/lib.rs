@@ -1,7 +1,8 @@
 //! The document view that the apps of the suite share.
 
+pub mod controls;
 pub mod icons;
-mod layout;
+pub mod layout;
 mod outline;
 mod password;
 pub mod style;
@@ -21,27 +22,17 @@ use language::{texts, with_ctrl};
 
 pub use password::{PasswordAnswer, PasswordPrompt};
 
-use icons::{Icon, icon_button};
+use controls::{PageBar, Zoom, scroll_with_keys};
 use layout::{Anchor, Layout, MARGIN};
 use outline::Outline;
 use worker::{Command, Event, TextPosition, glyphs_between};
 
-const ZOOM_RANGE: std::ops::RangeInclusive<f32> = 0.1..=8.0;
-const ZOOM_STEP: f32 = 1.25;
-/// At 100 %, a page has its real size on a screen with 96 points per inch.
-const POINTS_PER_PAGE_POINT: f32 = 96.0 / 72.0;
 /// How many pages to keep ready before and after the visible ones.
 const PAGES_AHEAD: usize = 1;
 
 const FIND: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::F);
-const ZOOM_IN: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Plus);
-const ZOOM_IN_ALTERNATIVE: KeyboardShortcut =
-    KeyboardShortcut::new(Modifiers::COMMAND, Key::Equals);
-const ZOOM_OUT: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Minus);
 const SELECT_ALL: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::A);
-const GO_TO_PAGE: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::G);
 const OUTLINE: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::B);
-const ZOOM_RESET: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::Num0);
 
 /// Shows a PDF: its pages, and the controls to move through it, zoom and search.
 pub struct Viewer {
@@ -58,8 +49,7 @@ pub struct Viewer {
 struct DocumentView {
     path: PathBuf,
     sizes: Vec<PageSize>,
-    zoom: f32,
-    fit_width: bool,
+    zoom: Zoom,
     images: HashMap<usize, DrawnPage>,
     texts: HashMap<usize, Arc<PageText>>,
     selection: Option<Selection>,
@@ -69,8 +59,7 @@ struct DocumentView {
     shown_scale: f32,
     center: Option<Anchor>,
     current_page: usize,
-    /// What the user types to go to a page, while they do.
-    page_input: Option<String>,
+    page_bar: PageBar,
     /// The place at the top of the window.
     position: Place,
     outline: Outline,
@@ -169,7 +158,7 @@ impl Viewer {
         };
         document.outline_control(ui);
         ui.separator();
-        document.zoom_controls(ui);
+        document.zoom.show(ui);
         ui.separator();
         if document.search_controls(ui) {
             self.last_search_id += 1;
@@ -277,8 +266,7 @@ impl DocumentView {
         Self {
             path,
             sizes,
-            zoom: 1.0,
-            fit_width: true,
+            zoom: Zoom::default(),
             images: HashMap::new(),
             texts: HashMap::new(),
             selection: None,
@@ -286,7 +274,7 @@ impl DocumentView {
             shown_scale: 0.0,
             center: None,
             current_page: 0,
-            page_input: None,
+            page_bar: PageBar::default(),
             position: Place { page: 0, top: 0.0 },
             outline: Outline::default(),
             show_outline: false,
@@ -309,7 +297,12 @@ impl DocumentView {
 
     /// Shows the chapters at the side and the page counter below, and leaves the rest free.
     fn panels(&mut self, ui: &mut Ui) {
-        egui::Panel::bottom("pages").show(ui, |ui| self.page_controls(ui));
+        egui::Panel::bottom("pages").show(ui, |ui| {
+            let page = self.page_bar.show(ui, self.current_page, self.sizes.len());
+            if let Some(page) = page {
+                self.go_to = Some(Target::page(page));
+            }
+        });
         if self.show_outline {
             let panel = egui::Panel::left("outline").default_size(240.0).size_range(140.0..=500.0);
             let clicked = panel.show(ui, |ui| {
@@ -322,110 +315,6 @@ impl DocumentView {
                 self.go_to = Some(Target::Top(place));
             }
         }
-    }
-
-    fn page_controls(&mut self, ui: &mut Ui) {
-        // The width is only known once the controls have been laid out, so use the last one.
-        let id = ui.scope_id().with("width");
-        let width = ui.data(|data| data.get_temp::<f32>(id)).unwrap_or(330.0);
-        let last = self.sizes.len() - 1;
-        let mut page = None;
-        ui.add_space(2.0);
-        ui.horizontal(|ui| {
-            ui.add_space(((ui.available_width() - width) / 2.0).max(0.0));
-            let controls = ui.scope(|ui| {
-                let mut button = |ui: &mut Ui, enabled, icon, label, target| {
-                    if icon_button(ui, enabled, icon, label).clicked() {
-                        page = Some(target);
-                    }
-                };
-                let current = self.current_page;
-                button(ui, current > 0, Icon::First, &texts().first_page, 0);
-                button(
-                    ui,
-                    current > 0,
-                    Icon::Previous,
-                    &texts().previous_page,
-                    current.saturating_sub(1),
-                );
-                let typed = self.page_box(ui);
-                button(ui, current < last, Icon::Next, &texts().next_page, current + 1);
-                button(ui, current < last, Icon::Last, &texts().last_page, last);
-                page = page.or(typed);
-            });
-            let width = controls.response.rect.width();
-            ui.data_mut(|data| data.insert_temp(id, width));
-        });
-        ui.add_space(2.0);
-        if let Some(page) = page {
-            self.go_to = Some(Target::page(page));
-        }
-    }
-
-    /// Shows the number of the page in a box, and returns the page that the user types there.
-    fn page_box(&mut self, ui: &mut Ui) -> Option<usize> {
-        let count = self.sizes.len();
-        let label = ui.label(&texts().page);
-        let mut text =
-            self.page_input.clone().unwrap_or_else(|| (self.current_page + 1).to_string());
-        let input = egui::TextEdit::singleline(&mut text)
-            .desired_width(44.0)
-            .align(egui::Align2::CENTER_CENTER)
-            .show(ui);
-        let mut state = input.state;
-        let input = input.response.response.labelled_by(label.id);
-        ui.label(format!("/ {count}"));
-
-        if ui.input_mut(|input| input.consume_shortcut(&GO_TO_PAGE)) {
-            input.request_focus();
-        }
-        if input.gained_focus() {
-            // Select the number, so that typing replaces it.
-            let all = egui::text::CCursorRange::two(
-                egui::text::CCursor::new(0),
-                egui::text::CCursor::new(text.chars().count()),
-            );
-            state.cursor.set_char_range(Some(all));
-            state.store(ui.ctx(), input.id);
-        }
-        let mut page = None;
-        if input.lost_focus() {
-            if ui.input(|input| input.key_pressed(Key::Enter)) {
-                page = text.trim().parse::<usize>().ok().map(|page| page.clamp(1, count) - 1);
-            }
-            self.page_input = None;
-        } else if input.has_focus() {
-            self.page_input = Some(text);
-        }
-        input.on_hover_text(with_ctrl(&texts().go_to_page_hint, "G"));
-        page
-    }
-
-    fn zoom_controls(&mut self, ui: &mut Ui) {
-        let mut factor = ui.input(egui::InputState::zoom_delta);
-        let zoom_out = ui.button("-").on_hover_text(with_ctrl(&texts().zoom_out, "-")).clicked();
-        if zoom_out || ui.input_mut(|input| input.consume_shortcut(&ZOOM_OUT)) {
-            factor /= ZOOM_STEP;
-        }
-        let percent = format!("{:.0} %", self.zoom * 100.0);
-        let reset =
-            ui.button(percent).on_hover_text(with_ctrl(&texts().actual_size, "0")).clicked();
-        let zoom_in = ui.button("+").on_hover_text(with_ctrl(&texts().zoom_in, "+")).clicked();
-        let zoom_in_keys = ui.input_mut(|input| {
-            input.consume_shortcut(&ZOOM_IN) || input.consume_shortcut(&ZOOM_IN_ALTERNATIVE)
-        });
-        if zoom_in || zoom_in_keys {
-            factor *= ZOOM_STEP;
-        }
-        if factor != 1.0 {
-            self.zoom = (self.zoom * factor).clamp(*ZOOM_RANGE.start(), *ZOOM_RANGE.end());
-            self.fit_width = false;
-        }
-        if reset || ui.input_mut(|input| input.consume_shortcut(&ZOOM_RESET)) {
-            self.zoom = 1.0;
-            self.fit_width = false;
-        }
-        ui.toggle_value(&mut self.fit_width, &texts().fit_width);
     }
 
     /// Returns whether to start a new search.
@@ -496,14 +385,9 @@ impl DocumentView {
     /// Returns a command if other pages have to be drawn, and one if text has to be copied.
     fn show_pages(&mut self, ui: &mut Ui) -> (Option<Command>, Option<Command>) {
         let view = ui.available_size();
-        if self.fit_width {
-            let widest = self.sizes.iter().map(|size| size.width).fold(0.0, f32::max);
-            let width = view.x - 2.0 * MARGIN - ui.spacing().scroll.allocated_width();
-            self.zoom = (width / widest / POINTS_PER_PAGE_POINT)
-                .clamp(*ZOOM_RANGE.start(), *ZOOM_RANGE.end());
-        }
-        let scale = self.zoom * POINTS_PER_PAGE_POINT;
         let min_width = view.x - ui.spacing().scroll.allocated_width();
+        let widest = self.sizes.iter().map(|size| size.width).fold(0.0, f32::max);
+        let scale = self.zoom.scale(min_width, widest);
         let layout = Layout::new(&self.sizes, scale, min_width);
 
         let mut scroll_area = ScrollArea::both().auto_shrink(false);
@@ -726,28 +610,4 @@ fn to_screen(rect: engine::Rect, page: Pos2, scale: f32) -> Rect {
         page + vec2(rect.left, rect.top) * scale,
         page + vec2(rect.right, rect.bottom) * scale,
     )
-}
-
-fn scroll_with_keys(ui: &Ui, view: Vec2) {
-    const LINE: f32 = 60.0;
-
-    if ui.ctx().memory(|memory| memory.focused().is_some()) {
-        return;
-    }
-    let distance = ui.input(|input| {
-        [
-            (Key::ArrowDown, LINE),
-            (Key::ArrowUp, -LINE),
-            (Key::PageDown, 0.9 * view.y),
-            (Key::Space, 0.9 * view.y),
-            (Key::PageUp, -0.9 * view.y),
-            (Key::End, f32::MAX),
-            (Key::Home, f32::MIN),
-        ]
-        .into_iter()
-        .find_map(|(key, distance)| input.key_pressed(key).then_some(distance))
-    });
-    if let Some(distance) = distance {
-        ui.scroll_with_delta(vec2(0.0, -distance));
-    }
 }

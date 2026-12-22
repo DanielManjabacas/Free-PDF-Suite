@@ -83,6 +83,8 @@ no_preview = No preview
 # Editor: final document
 final_document = Final document
 final_pages = Pages: {count}, selected: {selected}
+view_grid = Thumbnails
+view_column = Document
 empty_final = Add pages from the source documents, or drag them here
 move_back = Move back
 move_forward = Move forward

@@ -35,6 +35,7 @@ Windows comes first. The apps use the language of Windows: see [Languages](#lang
 
 - **Open PDF** starts a new document from a PDF. **Attach PDF** adds another PDF to the ones you can take pages from, without closing anything.
 - The source documents are on the left and the final document is on the right. Add all the pages of a source, or drag single ones to their place.
+- See the final document as thumbnails, or from top to bottom as in the reader, with zoom, a page counter and a side bar to move through it.
 - Drag pages to reorder them. Turn them or leave them out.
 - Save your work as a project (`.fpdfproj`) and go on editing another day. A project has its own copy of the PDFs, so you can move it or send it alone. PDFs with a password stay protected inside it.
 - Export the final document as one PDF, export only the selected pages, or make a PDF of each page.
@@ -49,6 +50,8 @@ New files don't keep the bookmarks, the password or the validity of digital sign
 | Ctrl D | Attach PDFs |
 | Ctrl S | Save the project |
 | Ctrl E | Export the final document as a PDF |
+| Ctrl G | Type a page number to go to, in the document view |
+| Ctrl +, Ctrl -, Ctrl 0, Ctrl wheel | Zoom, in the document view |
 | Click, Ctrl click, Shift click | Select one page, several, or a range |
 | Ctrl A | Select all pages |
 | Delete | Leave out the selected pages |
@@ -132,6 +135,7 @@ Primero para Windows. Las aplicaciones usan el idioma de Windows: mira [Idiomas]
 
 - **Abrir PDF** empieza un documento nuevo a partir de un PDF. **Adjuntar PDF** añade otro PDF del que sacar páginas, sin cerrar nada.
 - A la izquierda están los documentos de origen y a la derecha el documento final. Añade todas las páginas de un origen o arrastra solo algunas a su sitio.
+- Mira el documento final en mosaico, o de arriba abajo como en el lector, con zoom, contador de páginas y una barra lateral para moverte por él.
 - Arrastra las páginas para ordenarlas. Gíralas o quítalas.
 - Guarda el trabajo como proyecto (`.fpdfproj`) y sigue editando otro día. El proyecto lleva su propia copia de los PDF, así que puedes moverlo o enviarlo solo. Los PDF con contraseña siguen protegidos dentro.
 - Exporta el documento final a un PDF, solo las páginas seleccionadas, o un PDF por página.
@@ -146,6 +150,8 @@ Los archivos nuevos no conservan los marcadores, la contraseña ni la validez de
 | Ctrl D | Adjuntar PDF |
 | Ctrl S | Guardar el proyecto |
 | Ctrl E | Exportar el documento final a PDF |
+| Ctrl G | Escribir la página a la que ir, en la vista de documento |
+| Ctrl +, Ctrl -, Ctrl 0, Ctrl rueda | Zoom, en la vista de documento |
 | Clic, Ctrl clic, Mayús clic | Seleccionar una página, varias o un rango |
 | Ctrl A | Seleccionar todas las páginas |
 | Supr | Quitar las páginas seleccionadas |

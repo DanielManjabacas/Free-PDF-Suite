@@ -83,6 +83,8 @@ no_preview = Ei esikatselua
 # Editor: final document
 final_document = Lopullinen asiakirja
 final_pages = Sivuja: {count}, valittuna: {selected}
+view_grid = Pienoiskuvat
+view_column = Asiakirja
 empty_final = Lisää sivuja lähdeasiakirjoista tai vedä ne tähän
 move_back = Siirrä taaksepäin
 move_forward = Siirrä eteenpäin

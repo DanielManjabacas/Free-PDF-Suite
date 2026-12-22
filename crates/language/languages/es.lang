@@ -83,6 +83,8 @@ no_preview = Sin vista previa
 # Editor: final document
 final_document = Documento final
 final_pages = Páginas: {count}, seleccionadas: {selected}
+view_grid = Mosaico
+view_column = Documento
 empty_final = Añade páginas desde los documentos de origen, o arrástralas aquí
 move_back = Mover antes
 move_forward = Mover después

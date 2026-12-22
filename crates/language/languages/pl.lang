@@ -83,6 +83,8 @@ no_preview = Brak podglądu
 # Editor: final document
 final_document = Dokument końcowy
 final_pages = Strony: {count}, zaznaczone: {selected}
+view_grid = Miniatury
+view_column = Dokument
 empty_final = Dodaj strony z dokumentów źródłowych lub przeciągnij je tutaj
 move_back = Przesuń wstecz
 move_forward = Przesuń dalej

@@ -83,6 +83,8 @@ no_preview = Χωρίς προεπισκόπηση
 # Editor: final document
 final_document = Τελικό έγγραφο
 final_pages = Σελίδες: {count}, επιλεγμένες: {selected}
+view_grid = Μικρογραφίες
+view_column = Έγγραφο
 empty_final = Προσθέστε σελίδες από τα έγγραφα προέλευσης ή σύρετέ τις εδώ
 move_back = Μετακίνηση πίσω
 move_forward = Μετακίνηση μπροστά

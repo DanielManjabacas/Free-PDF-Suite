@@ -83,6 +83,8 @@ no_preview = Fără previzualizare
 # Editor: final document
 final_document = Document final
 final_pages = Pagini: {count}, selectate: {selected}
+view_grid = Miniaturi
+view_column = Document
 empty_final = Adaugă pagini din documentele sursă sau trage-le aici
 move_back = Mută înapoi
 move_forward = Mută înainte

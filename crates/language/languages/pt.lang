@@ -83,6 +83,8 @@ no_preview = Sem pré-visualização
 # Editor: final document
 final_document = Documento final
 final_pages = Páginas: {count}, selecionadas: {selected}
+view_grid = Miniaturas
+view_column = Documento
 empty_final = Adicione páginas dos documentos de origem ou arraste-as para aqui
 move_back = Mover para trás
 move_forward = Mover para a frente

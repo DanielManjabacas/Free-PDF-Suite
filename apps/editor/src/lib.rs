@@ -1,6 +1,8 @@
 //! The editor: makes a new PDF out of the pages of others, and keeps the work in project files.
 
+mod column;
 mod files;
+mod grid;
 mod pages;
 mod project;
 mod sources;
@@ -12,19 +14,19 @@ use std::sync::mpsc::{Receiver, Sender};
 
 use eframe::egui::{
     self, Align2, Button, Context, CursorIcon, FontId, Frame, Id, Key, KeyboardShortcut, Modifiers,
-    Pos2, Rect, ScrollArea, Sense, Stroke, Ui, Vec2, ViewportCommand, vec2,
+    Pos2, Rect, Stroke, Ui, Vec2, ViewportCommand, vec2,
 };
 use language::{fill, texts, with_ctrl};
 use viewer::icons::{Icon, icon_button};
 use viewer::{PasswordAnswer, PasswordPrompt, style};
 
+use column::Column;
 use files::{File, Files, PageId};
 use pages::Pages;
 use worker::{Command, Event, Load, THUMBNAIL_SIDE, Work};
 
-const CELL: Vec2 = vec2(THUMBNAIL_SIDE + 24.0, THUMBNAIL_SIDE + 44.0);
-/// How many rows of thumbnails to keep ready above and below the visible ones.
-const ROWS_AHEAD: usize = 2;
+/// The size of the thumbnails next to the column of pages.
+const NAVIGATOR_SIDE: f32 = 110.0;
 
 const NEW: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::N);
 const OPEN: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::O);
@@ -52,12 +54,23 @@ pub struct Editor {
     leaving: Option<Leaving>,
     /// A page of a source on its way to the final document.
     carried: Option<PageId>,
-    /// A page to scroll to.
+    view: View,
+    column: Column,
+    /// A page to scroll to in the thumbnails.
     reveal: Option<usize>,
     /// How many files are being read or written.
     busy: usize,
     message: Option<Message>,
     title: String,
+}
+
+/// How to show the final document.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum View {
+    /// Thumbnails, to see and move many pages.
+    Grid,
+    /// One page below the other, as in the reader.
+    Column,
 }
 
 struct Protected {
@@ -87,6 +100,8 @@ enum Message {
 
 impl Editor {
     pub fn new(ctx: &Context) -> Self {
+        // Ctrl with + and - changes the size of the pages, not of the controls.
+        ctx.options_mut(|options| options.zoom_with_keyboard = false);
         let ctx = ctx.clone();
         let (commands, events) = worker::start(move || ctx.request_repaint());
         Self {
@@ -101,6 +116,8 @@ impl Editor {
             later: Vec::new(),
             leaving: None,
             carried: None,
+            view: View::Grid,
+            column: Column::default(),
             reveal: None,
             busy: 0,
             message: None,
@@ -189,8 +206,8 @@ impl Editor {
             .inner;
         self.source_action(ui, action);
         egui::Panel::top("final").show(ui, |ui| self.final_controls(ui));
-        let background = Frame::new().fill(style::page_background(ui.visuals()));
-        egui::CentralPanel::default().frame(background).show(ui, |ui| self.grid(ui));
+        self.final_view(ui);
+        self.carried_page(ui);
 
         self.files.request(ui.ctx(), &self.commands);
         self.ask_password(ui.ctx());
@@ -214,6 +231,7 @@ impl Editor {
         let old = std::mem::take(&mut self.files);
         self.send(Command::Detach(old.list.into_keys().collect()));
         self.pages = Pages::default();
+        self.column.go_to(0);
         self.project = None;
         self.opened = None;
         self.saved = Work::default();
@@ -264,7 +282,7 @@ impl Editor {
                     let prompt = PasswordPrompt::new(name, wrong);
                     self.prompts.push_front(Protected { load, path, passwords, prompt });
                 }
-                Event::Drawn { page, image } => self.files.drawn(ctx, page, image),
+                Event::Drawn { drawing, image } => self.files.drawn(ctx, drawing, image),
                 Event::ProjectSaved { path, work } => {
                     self.message = Some(Message::Done(fill(
                         &texts().project_saved,
@@ -462,16 +480,25 @@ impl Editor {
     fn insert(&mut self, index: usize, pages: &[PageId]) {
         self.pages.insert(index, pages);
         self.reveal = Some(index);
+        self.column.go_to(index);
     }
 
     fn final_controls(&mut self, ui: &mut Ui) {
-        let keys = !self.asking();
+        // Ctrl A and Delete are for the page number while the user types it.
+        let keys = !self.asking() && !ui.ctx().text_edit_focused();
         let count = self.pages.items().len();
         let selected = self.pages.selected().len();
         ui.add_space(4.0);
         ui.horizontal_wrapped(|ui| {
             ui.heading(&texts().final_document);
             ui.label(fill(&texts().final_pages, &[("count", &count), ("selected", &selected)]));
+            ui.separator();
+            ui.selectable_value(&mut self.view, View::Grid, &texts().view_grid);
+            ui.selectable_value(&mut self.view, View::Column, &texts().view_column);
+            if self.view == View::Column && count > 0 {
+                ui.separator();
+                self.column.zoom.show(ui);
+            }
         });
         ui.horizontal_wrapped(|ui| {
             self.page_controls(ui, keys, count > 0, selected > 0);
@@ -551,126 +578,97 @@ impl Editor {
         });
     }
 
-    fn grid(&mut self, ui: &mut Ui) {
+    /// The final document, in the way that the user chose.
+    fn final_view(&mut self, ui: &mut Ui) {
         let count = self.pages.items().len();
-        let place = ui.max_rect();
-        let bar = ui.spacing().scroll.allocated_width();
-        let columns = ((ui.available_width() - bar) / CELL.x).max(1.0) as usize;
-        let rows = count.div_ceil(columns);
-        let output = ScrollArea::vertical().auto_shrink(false).show_viewport(ui, |ui, viewport| {
-            let size = vec2(ui.available_width(), rows as f32 * CELL.y);
-            let (area, _) = ui.allocate_exact_size(size, Sense::hover());
-            let first = (viewport.top() / CELL.y).max(0.0) as usize;
-            let last = ((viewport.bottom() / CELL.y).ceil().max(0.0) as usize).min(rows);
-            let grid = Grid { origin: area.min, columns, count };
-            for index in first * columns..(last * columns).min(count) {
-                self.cell(ui, index, &grid);
+        let background = Frame::new().fill(style::page_background(ui.visuals()));
+        if self.view == View::Column && count > 0 {
+            let width = NAVIGATOR_SIDE + 24.0 + ui.spacing().scroll.allocated_width() + 4.0;
+            egui::Panel::right("navigator")
+                .resizable(false)
+                .exact_size(width)
+                .frame(background)
+                .show(ui, |ui| self.grid(ui, NAVIGATOR_SIDE, Some(self.column.current)));
+            // The thumbnails can only move pages, so there are still as many.
+            egui::Panel::bottom("pages").show(ui, |ui| {
+                if let Some(page) = self.column.bar.show(ui, self.column.current, count) {
+                    self.column.go_to(page);
+                }
+            });
+        }
+        egui::CentralPanel::default().frame(background).show(ui, |ui| {
+            // A page may have been dropped on the thumbnails, but none can have gone.
+            if self.view == View::Column && count > 0 {
+                self.column(ui);
+                return;
             }
-            if let Some(index) = self.reveal.take() {
-                ui.scroll_to_rect(grid.cell(index), None);
+            let place = ui.max_rect();
+            self.grid(ui, THUMBNAIL_SIDE, None);
+            if count == 0 {
+                let text = if self.files.list.is_empty() {
+                    &texts().drop_here
+                } else {
+                    &texts().empty_final
+                };
+                ui.painter().text(
+                    place.center(),
+                    Align2::CENTER_CENTER,
+                    text,
+                    FontId::proportional(18.0),
+                    style::page_caption(ui.visuals()),
+                );
             }
-            self.carry(ui, place, &grid);
-            first..last
         });
-        if count == 0 {
-            let text =
-                if self.files.list.is_empty() { &texts().drop_here } else { &texts().empty_final };
-            ui.painter().text(
-                place.center(),
-                Align2::CENTER_CENTER,
-                text,
-                FontId::proportional(18.0),
-                style::page_caption(ui.visuals()),
-            );
-        }
-
-        let rows = output.inner;
-        let near = rows.start.saturating_sub(ROWS_AHEAD) * columns
-            ..((rows.end + ROWS_AHEAD) * columns).min(self.pages.items().len());
-        // Removing pages can leave the rows of this frame past the end.
-        let near = near.start.min(near.end)..near.end;
-        for item in &self.pages.items()[near] {
-            self.files.want((item.choice.source, item.choice.page));
-        }
     }
 
-    fn cell(&mut self, ui: &mut Ui, index: usize, grid: &Grid) {
-        // A click on an earlier cell can't change how many pages there are, so the index is valid.
-        let item = self.pages.items()[index];
-        let rect = grid.cell(index);
-        let id = ui.scope_id().with(("page", index));
-        let response = ui.interact(rect.shrink(4.0), id, Sense::click_and_drag());
-        let page = (item.choice.source, item.choice.page);
-        let description = self.files.describe(page);
-        response.widget_info(|| {
-            egui::WidgetInfo::selected(egui::Role::CheckBox, true, item.selected, &description)
-        });
-
-        if item.selected {
-            ui.painter().rect_filled(rect.shrink(4.0), 4.0, ui.visuals().selection.bg_fill);
-        }
-        let square = Rect::from_center_size(
-            rect.center_top() + vec2(0.0, 12.0 + THUMBNAIL_SIDE / 2.0),
-            Vec2::splat(THUMBNAIL_SIDE),
-        );
-        self.files.paint(ui.painter(), page, item.choice.quarter_turns, square);
-        ui.painter().text(
-            rect.center_bottom() - vec2(0.0, 8.0),
-            Align2::CENTER_BOTTOM,
-            index + 1,
-            FontId::proportional(14.0),
-            style::page_caption(ui.visuals()),
-        );
-
-        if response.clicked() {
-            let modifiers = ui.input(|input| input.modifiers);
-            if modifiers.shift {
-                self.pages.select_to(index);
-            } else if modifiers.command {
-                self.pages.toggle(index);
-            } else {
-                self.pages.select_only(index);
-            }
-        }
-        if response.drag_started() && !item.selected {
+    /// Selects a page, or several with Ctrl and Shift.
+    fn click(&mut self, ui: &Ui, index: usize) {
+        let modifiers = ui.input(|input| input.modifiers);
+        if modifiers.shift {
+            self.pages.select_to(index);
+        } else if modifiers.command {
+            self.pages.toggle(index);
+        } else {
             self.pages.select_only(index);
         }
-        if let Some(pointer) = response.interact_pointer_pos()
-            && (response.dragged() || response.drag_stopped())
-        {
-            let target = grid.gap_at(pointer);
-            if response.drag_stopped() {
-                self.pages.move_selected(target);
-            } else {
-                show_target(ui, grid, target, pointer);
-            }
-        }
-        response.on_hover_text(description);
     }
 
-    /// Follows a page that is dragged from the sources, and puts it where it is dropped.
-    fn carry(&mut self, ui: &Ui, place: Rect, grid: &Grid) {
+    /// Shows where a page that is dragged from the sources would go, and puts it there when it is
+    /// dropped on this place.
+    fn carry(&mut self, ui: &Ui, place: Rect, places: &impl Places) {
         let Some(page) = self.carried else { return };
         let (pointer, down) =
             ui.input(|input| (input.pointer.latest_pos(), input.pointer.primary_down()));
-        let target = pointer
-            .filter(|pointer| place.contains(*pointer))
-            .map(|pointer| (grid.gap_at(pointer), pointer));
+        let Some(pointer) = pointer.filter(|pointer| place.contains(*pointer)) else { return };
+        let index = places.gap_at(pointer);
+        if down {
+            show_target(ui, places, index, pointer);
+        } else {
+            self.carried = None;
+            self.insert(index, &[page]);
+        }
+    }
+
+    /// Paints the dragged page at the pointer, until it is dropped anywhere.
+    fn carried_page(&mut self, ui: &Ui) {
+        let Some(page) = self.carried else { return };
+        let (pointer, down) =
+            ui.input(|input| (input.pointer.latest_pos(), input.pointer.primary_down()));
         if !down {
             self.carried = None;
-            if let Some((index, _)) = target {
-                self.insert(index, &[page]);
-            }
-            return;
-        }
-        if let Some((index, pointer)) = target {
-            show_target(ui, grid, index, pointer);
-        }
-        if let Some(pointer) = pointer {
+        } else if let Some(pointer) = pointer {
             let square = Rect::from_center_size(pointer, Vec2::splat(70.0));
             self.files.paint(&foreground(ui), page, 0, square);
         }
     }
+}
+
+/// Where pages are on the screen, to put others between them.
+trait Places {
+    /// The place between two pages that is nearest to a point, as the index of the second one.
+    fn gap_at(&self, point: Pos2) -> usize;
+    /// A line for a gap.
+    fn gap(&self, index: usize, pointer: Pos2) -> [Pos2; 2];
 }
 
 fn is_project(path: &Path) -> bool {
@@ -687,44 +685,12 @@ fn foreground(ui: &Ui) -> egui::Painter {
 }
 
 /// Marks where dragged pages would go, and scrolls near the edges.
-fn show_target(ui: &Ui, grid: &Grid, index: usize, pointer: Pos2) {
+fn show_target(ui: &Ui, places: &impl Places, index: usize, pointer: Pos2) {
     ui.ctx().set_cursor_icon(CursorIcon::Grabbing);
     ui.scroll_to_rect(Rect::from_center_size(pointer, vec2(1.0, 60.0)), None);
     let stroke = Stroke::new(3.0, style::page_caption(ui.visuals()));
-    foreground(ui).line_segment(grid.gap(index, pointer), stroke);
-}
-
-/// Where the cells are on the screen.
-struct Grid {
-    origin: Pos2,
-    columns: usize,
-    count: usize,
-}
-
-impl Grid {
-    fn cell(&self, index: usize) -> Rect {
-        let place = vec2((index % self.columns) as f32, (index / self.columns) as f32);
-        Rect::from_min_size(self.origin + place * CELL, CELL)
-    }
-
-    /// The place between two pages that is nearest to a point, as the index of the second one.
-    fn gap_at(&self, point: Pos2) -> usize {
-        let place = (point - self.origin) / CELL;
-        let row = place.y.max(0.0) as usize;
-        let column = (place.x.max(0.0).round() as usize).min(self.columns);
-        (row * self.columns + column).min(self.count)
-    }
-
-    /// A line for a gap. At the end of a row it can also be at the start of the next one, so this
-    /// takes the side where the pointer is.
-    fn gap(&self, index: usize, pointer: Pos2) -> [Pos2; 2] {
-        let after = index > 0 && (index == self.count || pointer.y < self.cell(index).top());
-        if after {
-            let cell = self.cell(index - 1);
-            [cell.right_top(), cell.right_bottom()]
-        } else {
-            let cell = self.cell(index);
-            [cell.left_top(), cell.left_bottom()]
-        }
-    }
+    // A gap out of view is marked at the edge that is nearest to it.
+    let view = ui.clip_rect().shrink(2.0);
+    let line = places.gap(index, pointer).map(|point| view.clamp(point));
+    foreground(ui).line_segment(line, stroke);
 }

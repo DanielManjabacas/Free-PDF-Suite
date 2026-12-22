@@ -83,6 +83,8 @@ no_preview = Gan réamhamharc
 # Editor: final document
 final_document = Doiciméad críochnaitheach
 final_pages = Leathanaigh: {count}, roghnaithe: {selected}
+view_grid = Mionsamhlacha
+view_column = Doiciméad
 empty_final = Cuir leathanaigh leis ó na doiciméid fhoinseacha, nó tarraing anseo iad
 move_back = Bog siar
 move_forward = Bog ar aghaidh

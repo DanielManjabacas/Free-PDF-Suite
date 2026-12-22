@@ -37,6 +37,16 @@ pub struct Work {
     pub pages: Vec<PageChoice>,
 }
 
+/// A picture of a page.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Drawing {
+    pub page: PageId,
+    /// The longer side, in pixels.
+    pub side: u32,
+    /// Whether it is for reading, and not a thumbnail.
+    pub full: bool,
+}
+
 pub enum Command {
     Load {
         load: Load,
@@ -47,7 +57,7 @@ pub enum Command {
     /// Forget these sources.
     Detach(Vec<usize>),
     /// Draw these pages. Replaces the previous list.
-    Draw { pages: Vec<PageId>, pixels_per_point: f32 },
+    Draw(Vec<Drawing>),
     /// Write a project.
     SaveProject { path: PathBuf, work: Work },
     /// Write one PDF.
@@ -79,7 +89,7 @@ pub enum Event {
     },
     /// `image` is missing if the page could not be drawn.
     Drawn {
-        page: PageId,
+        drawing: Drawing,
         image: Option<PageImage>,
     },
     ProjectSaved {
@@ -139,8 +149,7 @@ type Files = BTreeMap<usize, OpenFile>;
 fn run(commands: &Receiver<Command>, emit: impl Fn(Event)) {
     let mut files = Files::new();
     let mut next_number = 0;
-    let mut to_draw = VecDeque::new();
-    let mut pixels_per_point = 1.0;
+    let mut to_draw: VecDeque<Drawing> = VecDeque::new();
     loop {
         // Commands come before thumbnails. Block only when there is nothing to draw.
         let command = if to_draw.is_empty() {
@@ -169,21 +178,18 @@ fn run(commands: &Receiver<Command>, emit: impl Fn(Event)) {
             Ok(Command::Detach(sources)) => {
                 files.retain(|number, _| !sources.contains(number));
             }
-            Ok(Command::Draw { pages, pixels_per_point: new }) => {
-                to_draw = pages.into();
-                pixels_per_point = new;
-            }
+            Ok(Command::Draw(drawings)) => to_draw = drawings.into(),
             Ok(Command::SaveProject { path, work }) => emit(save_project(&files, path, work)),
             Ok(Command::Export { path, pages, work }) => {
                 emit(export(&files, &path, &pages, work));
             }
             Ok(Command::Split { folder, pages }) => emit(split(&files, &folder, &pages)),
             Err(mpsc::TryRecvError::Empty) => {
-                if let Some((number, page)) = to_draw.pop_front()
-                    && let Some(file) = files.get(&number)
+                if let Some(drawing) = to_draw.pop_front()
+                    && let Some(file) = files.get(&drawing.page.0)
                 {
-                    let image = draw(file, page, pixels_per_point);
-                    emit(Event::Drawn { page: (number, page), image });
+                    let image = draw(file, drawing);
+                    emit(Event::Drawn { drawing, image });
                 }
             }
             Err(mpsc::TryRecvError::Disconnected) => return,
@@ -279,11 +285,12 @@ fn read_pdf(name: String, data: Arc<Vec<u8>>, keys: &mut Keys) -> Result<OpenFil
     Err(ReadError::Password { name, wrong })
 }
 
-fn draw(file: &OpenFile, page: usize, pixels_per_point: f32) -> Option<PageImage> {
+fn draw(file: &OpenFile, drawing: Drawing) -> Option<PageImage> {
+    let page = drawing.page.1;
     let size = file.sizes[page];
-    let side = THUMBNAIL_SIDE * pixels_per_point;
-    let scale = side / size.width.max(size.height);
-    catch_unwind(AssertUnwindSafe(|| file.document.render(page, scale, side as usize))).ok()
+    let scale = drawing.side as f32 / size.width.max(size.height);
+    let side = drawing.side as usize;
+    catch_unwind(AssertUnwindSafe(|| file.document.render(page, scale, side))).ok()
 }
 
 fn save_project(files: &Files, path: PathBuf, work: Work) -> Event {

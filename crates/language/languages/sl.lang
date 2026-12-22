@@ -83,6 +83,8 @@ no_preview = Ni predogleda
 # Editor: final document
 final_document = Končni dokument
 final_pages = Strani: {count}, izbrane: {selected}
+view_grid = Sličice
+view_column = Dokument
 empty_final = Dodajte strani iz izvornih dokumentov ali jih povlecite sem
 move_back = Premakni nazaj
 move_forward = Premakni naprej

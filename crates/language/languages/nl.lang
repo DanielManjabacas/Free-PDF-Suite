@@ -83,6 +83,8 @@ no_preview = Geen voorbeeld
 # Editor: final document
 final_document = Einddocument
 final_pages = Pagina's: {count}, geselecteerd: {selected}
+view_grid = Miniaturen
+view_column = Document
 empty_final = Voeg pagina's uit de brondocumenten toe of sleep ze hierheen
 move_back = Naar voren verplaatsen
 move_forward = Naar achteren verplaatsen

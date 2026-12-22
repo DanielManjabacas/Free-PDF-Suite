@@ -83,6 +83,8 @@ no_preview = Peržiūros nėra
 # Editor: final document
 final_document = Galutinis dokumentas
 final_pages = Puslapių: {count}, pažymėta: {selected}
+view_grid = Miniatiūros
+view_column = Dokumentas
 empty_final = Pridėkite puslapių iš šaltinio dokumentų arba nuvilkite juos čia
 move_back = Perkelti atgal
 move_forward = Perkelti pirmyn
