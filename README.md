@@ -1,3 +1,5 @@
+![Free PDF Suite](assets/banner.png)
+
 # Free PDF Suite
 
 **English** · [Español](#español)
@@ -91,12 +93,13 @@ cargo test --workspace
 - `crates/language`: the texts of the apps in every language.
 - `crates/viewer`: the document view of the reader, and the menus, controls and password prompt that both apps share.
 - `apps/reader` and `apps/editor`: the apps.
+- `assets`: the logo and the icons of the apps.
 
 To publish a version, push a tag such as `v0.1.0`. GitHub Actions then builds the apps and creates the release.
 
 ## License
 
-[GPL-3.0](LICENSE)
+[GPL-3.0](LICENSE). The font, [IBM Plex Sans](https://github.com/IBM/plex), has the [SIL Open Font License](crates/viewer/fonts/LICENSE-IBMPlexSans.txt), and the icons of the buttons, from [Lucide](https://lucide.dev), the [ISC and MIT licenses](crates/viewer/fonts/LICENSE-Lucide.txt).
 
 ---
 
@@ -193,9 +196,10 @@ cargo test --workspace
 - `crates/language`: los textos de las aplicaciones en cada idioma.
 - `crates/viewer`: la vista de documento del lector, y los menús, los controles y la petición de contraseña que comparten las dos aplicaciones.
 - `apps/reader` y `apps/editor`: las aplicaciones.
+- `assets`: el logo y los iconos de las aplicaciones.
 
 Para publicar una versión, sube una etiqueta como `v0.1.0`. GitHub Actions compila las aplicaciones y crea la Release.
 
 ## Licencia
 
-[GPL-3.0](LICENSE)
+[GPL-3.0](LICENSE). El tipo de letra, [IBM Plex Sans](https://github.com/IBM/plex), tiene la [SIL Open Font License](crates/viewer/fonts/LICENSE-IBMPlexSans.txt), y los iconos de los botones, de [Lucide](https://lucide.dev), las [licencias ISC y MIT](crates/viewer/fonts/LICENSE-Lucide.txt).

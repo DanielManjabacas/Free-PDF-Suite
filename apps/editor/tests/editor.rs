@@ -29,11 +29,11 @@ impl Test {
         let files: Vec<PathBuf> = files.iter().map(|name| sample(name)).collect();
         Self(Harness::builder().with_size([1200.0, 700.0]).build_ui_state(
             move |ui, editor: &mut Option<Editor>| {
-                let editor = editor.get_or_insert_with(|| {
-                    let mut editor = Editor::new(ui.ctx());
-                    editor.receive_files(files.clone());
-                    editor
-                });
+                // The fonts are ready in the frame after this one.
+                let Some(editor) = editor else {
+                    editor.insert(Editor::new(ui.ctx())).receive_files(files.clone());
+                    return;
+                };
                 editor.show(ui);
             },
             None,
@@ -382,7 +382,7 @@ fn reads_the_final_document_from_top_to_bottom() {
     };
     let before = widths(&test);
     assert_eq!(before.len(), 2);
-    test.click("-");
+    test.click("Alejar");
     let after = widths(&test);
     assert_eq!(after[0], before[0]);
     assert!(after[1] < before[1]);

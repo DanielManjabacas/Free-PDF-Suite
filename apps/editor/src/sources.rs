@@ -1,19 +1,23 @@
 //! The panel with the source documents, from which pages go to the final document.
 
 use eframe::egui::{
-    self, Align2, Button, CursorIcon, FontId, Rect, RichText, ScrollArea, Sense, Ui, vec2,
+    self, Align, Align2, CursorIcon, FontId, Label, Layout, Rect, RichText, ScrollArea, Sense, Ui,
+    vec2,
 };
-use language::{fill, texts, with_ctrl};
-use viewer::icons::{Icon, icon_button};
+use language::{fill, texts};
+use viewer::icons::{Icon, ToolButton, icon_button};
+use viewer::style::{self, MEDIUM, family};
 
 use crate::files::{Files, PageId};
 use crate::pages::Pages;
 
 const SIDE: f32 = 88.0;
-const CELL: egui::Vec2 = vec2(SIDE + 16.0, SIDE + 32.0);
+const CELL: egui::Vec2 = vec2(SIDE + 28.0, SIDE + 48.0);
+
+/// The panel is wide enough for two pages in a row.
+pub const WIDTH: f32 = 2.0 * CELL.x + 28.0;
 
 pub enum Action {
-    Attach,
     /// Add these pages at the end of the final document.
     Add(Vec<PageId>),
     /// The user started to drag a page.
@@ -23,13 +27,10 @@ pub enum Action {
 
 pub fn show(ui: &mut Ui, files: &mut Files, pages: &Pages) -> Option<Action> {
     let mut action = None;
-    ui.add_space(4.0);
+    ui.add_space(8.0);
     ui.heading(&texts().sources);
-    ui.label(RichText::new(&texts().sources_hint).weak());
-    let attach = ui.button(&texts().attach_pdf);
-    if attach.on_hover_text(with_ctrl(&texts().attach_pdf_hint, "D")).clicked() {
-        action = Some(Action::Attach);
-    }
+    ui.label(RichText::new(&texts().sources_hint).small().weak());
+    ui.add_space(4.0);
     ui.separator();
     ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
         let sources: Vec<usize> = files.list.keys().copied().collect();
@@ -59,22 +60,28 @@ fn document(ui: &mut Ui, files: &mut Files, pages: &Pages, source: usize) -> Opt
         if icon_button(ui, true, icon, label).clicked() {
             file.open ^= true;
         }
-        ui.add(egui::Label::new(RichText::new(&file.name).strong()).truncate());
-    });
-    ui.label(
-        RichText::new(fill(&texts().source_pages, &[("count", &count), ("used", &used)])).weak(),
-    );
-    ui.horizontal_wrapped(|ui| {
-        let add = ui.button(&texts().add_all);
-        if add.on_hover_text(&texts().add_hint).clicked() {
-            action = Some(Action::Add((0..count).map(|page| (source, page)).collect()));
-        }
-        let detach = ui
-            .add_enabled(used == 0, Button::new(&texts().remove_source))
-            .on_disabled_hover_text(&texts().source_in_use);
-        if detach.clicked() {
-            action = Some(Action::Detach(source));
-        }
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            let detach = ToolButton::icon(Icon::Remove, &texts().remove_source)
+                .enabled(used == 0)
+                .show(ui)
+                .on_hover_text(&texts().remove_source)
+                .on_disabled_hover_text(&texts().source_in_use);
+            if detach.clicked() {
+                action = Some(Action::Detach(source));
+            }
+            let add = ToolButton::icon(Icon::AddAll, &texts().add_all).show(ui);
+            let hint = format!("{}: {}", texts().add_all, texts().add_hint);
+            if add.on_hover_text(hint).clicked() {
+                action = Some(Action::Add((0..count).map(|page| (source, page)).collect()));
+            }
+            ui.with_layout(Layout::top_down(Align::Min), |ui| {
+                ui.spacing_mut().item_spacing.y = 0.0;
+                let name = RichText::new(&file.name).family(family(MEDIUM));
+                ui.add(Label::new(name).truncate()).on_hover_text(&file.name);
+                let pages = fill(&texts().source_pages, &[("count", &count), ("used", &used)]);
+                ui.add(Label::new(RichText::new(pages).small().weak()).truncate());
+            });
+        });
     });
     if !file.open {
         return action;
@@ -113,8 +120,8 @@ fn page_cell(
         ui.painter().rect_filled(cell.shrink(2.0), 4.0, ui.visuals().widgets.hovered.bg_fill);
     }
     let square =
-        Rect::from_center_size(cell.center_top() + vec2(0.0, 6.0 + SIDE / 2.0), vec2(SIDE, SIDE));
-    files.paint(ui.painter(), page, 0, square);
+        Rect::from_center_size(cell.center_top() + vec2(0.0, 12.0 + SIDE / 2.0), vec2(SIDE, SIDE));
+    let picture = files.paint(ui.painter(), page, 0, square);
 
     let used = pages.contains(page);
     let caption = if used {
@@ -122,17 +129,21 @@ fn page_cell(
     } else {
         (page.1 + 1).to_string()
     };
+    if used {
+        let (accent, on_accent) = style::accent(ui.visuals());
+        ui.painter().circle_filled(picture.right_top(), 9.0, accent);
+        Icon::Check.paint(ui.painter(), picture.right_top(), 12.0, on_accent);
+    }
     ui.painter().text(
-        cell.left_bottom() + vec2(10.0, -6.0),
+        cell.left_bottom() + vec2(12.0, -10.0),
         Align2::LEFT_BOTTOM,
         caption,
-        FontId::proportional(12.0),
+        FontId::proportional(13.0),
         ui.visuals().text_color(),
     );
-    let button = Rect::from_min_size(cell.right_bottom() - vec2(28.0, 24.0), vec2(22.0, 20.0));
-    let add = ui.put(button, Button::new("+"));
+    let button = Rect::from_min_size(cell.right_bottom() - vec2(34.0, 34.0), vec2(32.0, 32.0));
     let label = fill(&texts().add_page, &[("page", &description)]);
-    add.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &label));
+    let add = ui.place(button, |ui: &mut Ui| ToolButton::icon(Icon::Add, &label).show(ui));
     if add.on_hover_text(&texts().add_hint).clicked() || response.double_clicked() {
         Some(Action::Add(vec![page]))
     } else if response.drag_started() {

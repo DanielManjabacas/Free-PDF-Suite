@@ -16,8 +16,8 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender};
 
 use egui::{
-    Align, Color32, ColorImage, Context, Key, KeyboardShortcut, Modifiers, Pos2, Rect, RichText,
-    ScrollArea, TextureHandle, TextureOptions, Ui, UiBuilder, Vec2, pos2, vec2,
+    Align, Color32, ColorImage, Context, Key, KeyboardShortcut, Modifiers, Pos2, Rect, ScrollArea,
+    TextureHandle, TextureOptions, Ui, UiBuilder, Vec2, pos2, vec2,
 };
 use engine::{PageImage, PageSize, PageText, Place};
 use language::{texts, with_ctrl};
@@ -25,6 +25,7 @@ use language::{texts, with_ctrl};
 pub use password::{PasswordAnswer, PasswordPrompt};
 
 use controls::{PageBar, Zoom, scroll_with_keys};
+use icons::{Icon, ToolButton, icon_button};
 use layout::{Anchor, Layout, MARGIN};
 use menu::{ctrl, item, toggle};
 use outline::Outline;
@@ -126,6 +127,7 @@ struct Match {
 
 impl Viewer {
     pub fn new(ctx: &Context) -> Self {
+        style::install(ctx);
         // Ctrl with + and - changes the size of the pages, not of the controls.
         ctx.options_mut(|options| options.zoom_with_keyboard = false);
         let ctx = ctx.clone();
@@ -211,6 +213,11 @@ impl Viewer {
         };
         document.outline_control(ui);
         ui.separator();
+        let count = document.sizes.len();
+        if let Some(page) = document.page_bar.controls(ui, document.current_page, count) {
+            document.go_to = Some(Target::page(page));
+        }
+        ui.separator();
         document.zoom.show(ui);
         ui.separator();
         if document.search_controls(ui) {
@@ -238,8 +245,14 @@ impl Viewer {
         } else if self.opening {
             ui.centered_and_justified(|ui| ui.spinner());
         } else {
-            ui.centered_and_justified(|ui| {
-                ui.label(RichText::new(&texts().drop_here).heading());
+            let place = ui.available_rect_before_wrap();
+            let background = style::page_background(ui.visuals());
+            ui.painter().rect_filled(place, 0.0, background);
+            style::paint_welcome(ui.painter(), place, &texts().drop_here);
+            // There is a label under the paint, for screen readers.
+            let response = ui.allocate_rect(place, egui::Sense::hover());
+            response.widget_info(|| {
+                egui::WidgetInfo::labeled(egui::Role::Label, true, &texts().drop_here)
             });
         }
         self.password_prompt(ui.ctx());
@@ -340,8 +353,10 @@ impl DocumentView {
 
     fn outline_control(&mut self, ui: &mut Ui) {
         let enabled = !self.outline.is_empty();
-        let button = ui
-            .add_enabled(enabled, egui::Button::selectable(self.show_outline, &texts().outline))
+        let button = ToolButton::new(Icon::Outline, &texts().outline)
+            .enabled(enabled)
+            .on(self.show_outline)
+            .show(ui)
             .on_hover_text(with_ctrl(&texts().outline_hint, "B"))
             .on_disabled_hover_text(&texts().no_outline);
         let keys = ui.input_mut(|input| input.consume_shortcut(&OUTLINE));
@@ -350,20 +365,14 @@ impl DocumentView {
         }
     }
 
-    /// Shows the chapters at the side and the page counter below, and leaves the rest free.
+    /// Shows the chapters at the side, and leaves the rest free.
     fn panels(&mut self, ui: &mut Ui) {
-        egui::Panel::bottom("pages").show(ui, |ui| {
-            let page = self.page_bar.show(ui, self.current_page, self.sizes.len());
-            if let Some(page) = page {
-                self.go_to = Some(Target::page(page));
-            }
-        });
         if self.show_outline {
-            let panel = egui::Panel::left("outline").default_size(240.0).size_range(140.0..=500.0);
+            let panel = egui::Panel::left("outline").default_size(284.0).size_range(140.0..=500.0);
             let clicked = panel.show(ui, |ui| {
+                ui.add_space(8.0);
+                ui.heading(&texts().outline);
                 ui.add_space(4.0);
-                ui.strong(&texts().outline);
-                ui.separator();
                 self.outline.show(ui, self.position)
             });
             if let Some(place) = clicked.inner {
@@ -374,6 +383,8 @@ impl DocumentView {
 
     /// Returns whether to start a new search.
     fn search_controls(&mut self, ui: &mut Ui) -> bool {
+        let (icon, _) = ui.allocate_exact_size(vec2(20.0, 32.0), egui::Sense::hover());
+        Icon::Search.paint(ui.painter(), icon.center(), 16.0, ui.visuals().weak_text_color());
         let input = ui.add(
             egui::TextEdit::singleline(&mut self.search.query)
                 .hint_text(with_ctrl(&texts().search, "F"))
@@ -391,8 +402,8 @@ impl DocumentView {
         if !self.search.query.trim().is_empty() {
             let count = self.search.matches.len();
             let enabled = count > 0;
-            let previous = ui.add_enabled(enabled, egui::Button::new(&texts().previous)).clicked();
-            let next = ui.add_enabled(enabled, egui::Button::new(&texts().next)).clicked();
+            let previous = icon_button(ui, enabled, Icon::Up, &texts().previous).clicked();
+            let next = icon_button(ui, enabled, Icon::Down, &texts().next).clicked();
             let (keys, shift) =
                 ui.input(|input| (input.key_pressed(Key::F3) || entered, input.modifiers.shift));
             if previous || (keys && shift) {
@@ -609,7 +620,7 @@ impl DocumentView {
         if let Some((start, end)) = self.selection.and_then(Selection::ordered)
             && let Some(text) = self.texts.get(&page)
         {
-            let color = Color32::from_rgba_unmultiplied(0, 110, 255, 80);
+            let color = Color32::from_rgba_unmultiplied(11, 107, 82, 80);
             for line in text.rects(glyphs_between(start, end, page, text.glyph_count())) {
                 ui.painter().rect_filled(to_screen(line, rect.min, scale), 0.0, color);
             }
@@ -619,9 +630,9 @@ impl DocumentView {
         let on_page = self.search.matches[first..].iter().take_while(|found| found.page == page);
         for (index, found) in on_page.enumerate() {
             let color = if self.search.current == Some(first + index) {
-                Color32::from_rgba_unmultiplied(255, 120, 0, 120)
+                Color32::from_rgba_unmultiplied(245, 150, 0, 150)
             } else {
-                Color32::from_rgba_unmultiplied(255, 220, 0, 90)
+                Color32::from_rgba_unmultiplied(245, 185, 46, 90)
             };
             for found in &found.rects {
                 ui.painter().rect_filled(to_screen(*found, rect.min, scale), 1.0, color);

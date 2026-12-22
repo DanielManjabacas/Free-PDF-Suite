@@ -1,10 +1,11 @@
 use std::collections::HashSet;
 
-use egui::{Button, Label, RichText, ScrollArea, Sense, Ui, vec2};
+use egui::{Button, Label, RichText, Role, ScrollArea, Sense, Ui, WidgetInfo, vec2};
 use engine::{OutlineItem, Place};
 use language::{fill, texts};
 
 use crate::icons::{Icon, icon_button};
+use crate::style::{SEMIBOLD, family};
 
 /// The panel with the chapters of a document.
 #[derive(Default)]
@@ -64,7 +65,7 @@ impl Outline {
                 ui.push_id(index, |ui| {
                     ui.horizontal(|ui| {
                         ui.add_space(INDENT * item.depth.min(8) as f32);
-                        let size = vec2(22.0, 18.0);
+                        ui.spacing_mut().item_spacing.x = 0.0;
                         if has_inner {
                             let (icon, label) = if is_open {
                                 (Icon::Open, &texts().collapse)
@@ -76,19 +77,27 @@ impl Outline {
                                 self.open.insert(index);
                             }
                         } else {
-                            ui.allocate_exact_size(size, Sense::hover());
+                            ui.allocate_exact_size(vec2(32.0, 28.0), Sense::hover());
                         }
                         let title =
                             if item.title.is_empty() { &texts().untitled } else { &item.title };
                         let mut text = RichText::new(title);
                         if current == Some(index) {
-                            text = text.strong().background_color(ui.visuals().selection.bg_fill);
+                            text = text.family(family(SEMIBOLD));
                         }
                         let Some(place) = item.place else {
                             ui.add(Label::new(text.weak()).truncate());
                             return;
                         };
-                        let button = ui.add(Button::new(text).frame(false).truncate());
+                        let width = ui.available_width();
+                        let button = Button::new(text)
+                            .selected(current == Some(index))
+                            .frame_when_inactive(current == Some(index))
+                            .truncate()
+                            .right_text("")
+                            .min_size(vec2(width, 28.0));
+                        let button = ui.add(button);
+                        button.widget_info(|| WidgetInfo::labeled(Role::Button, true, title));
                         if button.clicked() {
                             clicked = Some(place);
                         }
