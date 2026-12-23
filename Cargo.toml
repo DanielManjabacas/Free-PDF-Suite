@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*", "apps/*"]
 
 [workspace.package]
-version = "0.8.0"
+version = "0.8.1"
 edition = "2024"
 rust-version = "1.95"
 license = "GPL-3.0-only"
@@ -32,6 +32,8 @@ subsetter = "0.2"
 sys-locale = "0.3"
 ttf-parser = "0.25"
 ureq = { version = "3.6", default-features = false }
+windows = "0.101"
+windows-core = "0.101"
 windows-registry = "0.101"
 winresource = "0.1"
 zip = { version = "9", default-features = false }

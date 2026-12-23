@@ -7,6 +7,10 @@
 #endif
 #define Reader "free-pdf-reader.exe"
 #define Editor "free-pdf-editor.exe"
+; Shows the first page of PDFs in the Explorer, which can have it open at any time. Each build has
+; another name, so that updates never have to replace a file in use.
+#define Thumbnails "free_pdf_thumbnails.dll"
+#define InstalledThumbnails "thumbnails-" + Copy(GetSHA1OfFile(AddBackslash(Apps) + Thumbnails), 1, 8) + ".dll"
 #define Version GetStringFileInfo(AddBackslash(Apps) + Reader, "ProductVersion")
 #define Site "https://github.com/DanielManjabacas/Free-PDF-Suite"
 
@@ -82,6 +86,7 @@ Name: desktopicon; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm
 [Files]
 Source: "{#Apps}\{#Reader}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#Apps}\{#Editor}"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Apps}\{#Thumbnails}"; DestDir: "{app}"; DestName: "{#InstalledThumbnails}"; Flags: ignoreversion onlyifdoesntexist
 Source: "..\assets\suite.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 
@@ -105,6 +110,17 @@ Root: HKA; Subkey: "{#Classes}\{#EditorPdf}\DefaultIcon"; ValueType: string; Val
 Root: HKA; Subkey: "{#Classes}\{#EditorPdf}\shell\open\command"; ValueType: string; ValueData: """{app}\{#Editor}"" ""%1"""
 Root: HKA; Subkey: "{#Classes}\.pdf\OpenWithProgids"; ValueType: string; ValueName: "{#ReaderPdf}"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "{#Classes}\.pdf\OpenWithProgids"; ValueType: string; ValueName: "{#EditorPdf}"; Flags: uninsdeletevalue
+
+; The first page of PDFs as their picture, while they open with one of the apps: see
+; crates\thumbnails. The first code is the one of that library, and the second one is what Windows
+; calls thumbnails.
+#define ThumbnailsClass "{{8F0D5A64-2C1B-4E8E-A3F7-51C9D27BE604}"
+#define ThumbnailsKey "ShellEx\{{E357FCCD-A995-4576-B01F-234630154E96}"
+Root: HKA; Subkey: "{#Classes}\CLSID\{#ThumbnailsClass}"; ValueType: string; ValueData: "Free PDF Suite thumbnails"; Flags: uninsdeletekey
+Root: HKA; Subkey: "{#Classes}\CLSID\{#ThumbnailsClass}\InprocServer32"; ValueType: string; ValueData: "{app}\{#InstalledThumbnails}"
+Root: HKA; Subkey: "{#Classes}\CLSID\{#ThumbnailsClass}\InprocServer32"; ValueType: string; ValueName: "ThreadingModel"; ValueData: "Apartment"
+Root: HKA; Subkey: "{#Classes}\{#ReaderPdf}\{#ThumbnailsKey}"; ValueType: string; ValueData: "{#ThumbnailsClass}"
+Root: HKA; Subkey: "{#Classes}\{#EditorPdf}\{#ThumbnailsKey}"; ValueType: string; ValueData: "{#ThumbnailsClass}"
 
 ; Projects open with the editor.
 Root: HKA; Subkey: "{#Classes}\{#Project}"; ValueType: string; ValueData: "Free PDF Editor"; Flags: uninsdeletekey
@@ -136,3 +152,20 @@ Filename: "{#Settings}?registeredAppUser=FreePDFReader"; Description: "{cm:MakeD
 Filename: "{#Settings}?registeredAppMachine=FreePDFReader"; Description: "{cm:MakeDefault}"; Flags: shellexec nowait postinstall skipifsilent; Check: IsAdminInstallMode
 Filename: "{app}\{#Reader}"; Description: "{cm:LaunchProgram,Free PDF Reader}"; Flags: nowait postinstall skipifsilent unchecked
 Filename: "{app}\{#Editor}"; Description: "{cm:LaunchProgram,Free PDF Editor}"; Flags: nowait postinstall skipifsilent unchecked
+
+[Code]
+{ Removes the libraries of other versions. Those in use stay until the next time. }
+procedure CurStepChanged(Step: TSetupStep);
+var
+  Found: TFindRec;
+begin
+  if (Step = ssPostInstall) and FindFirst(ExpandConstant('{app}\thumbnails-*.dll'), Found) then
+  try
+    repeat
+      if CompareText(Found.Name, '{#InstalledThumbnails}') <> 0 then
+        DeleteFile(ExpandConstant('{app}\') + Found.Name);
+    until not FindNext(Found);
+  finally
+    FindClose(Found);
+  end;
+end;

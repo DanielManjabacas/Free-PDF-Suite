@@ -27,6 +27,49 @@ foreach ($app in "Reader", "Editor") {
 $kind = (Get-ItemProperty "$classes\.fpdfproj")."(default)"
 Assert ($kind -eq "FreePDFSuite.Project") "projects open with the editor"
 
+# Asks Windows for the picture of a PDF, as the Explorer does. Only the user can choose the default
+# app, so the test has a kind of file of its own that opens with the reader.
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+
+[ComImport, Guid("bcc18b79-ba16-442f-80c4-8a59c30c463b"),
+ InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+interface IShellItemImageFactory {
+    [PreserveSig] int GetImage(long size, int flags, out IntPtr image);
+}
+
+public static class Shell {
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)]
+    static extern void SHCreateItemFromParsingName(
+        string path, IntPtr context, [MarshalAs(UnmanagedType.LPStruct)] Guid kind,
+        [MarshalAs(UnmanagedType.Interface)] out IShellItemImageFactory item);
+
+    [DllImport("gdi32.dll")] static extern bool DeleteObject(IntPtr image);
+
+    // Zero if there is a thumbnail, and not only an icon.
+    public static int Thumbnail(string path) {
+        IShellItemImageFactory item;
+        SHCreateItemFromParsingName(path, IntPtr.Zero, typeof(IShellItemImageFactory).GUID, out item);
+        const int ThumbnailOnly = 8;
+        IntPtr image;
+        int result = item.GetImage(256L << 32 | 256L, ThumbnailOnly, out image);
+        if (image != IntPtr.Zero) DeleteObject(image);
+        return result;
+    }
+}
+"@
+$samples = Resolve-Path "$PSScriptRoot\..\crates\engine\tests\samples"
+New-Item "$classes\.fpdftest" -Value "FreePDFSuite.Reader.pdf" | Out-Null
+foreach ($name in "three-pages", "password-secreto") {
+    Copy-Item "$samples\$name.pdf" "$env:TEMP\$name.fpdftest"
+}
+$result = [Shell]::Thumbnail("$env:TEMP\three-pages.fpdftest")
+Assert ($result -eq 0) "PDFs show their first page ($result)"
+$result = [Shell]::Thumbnail("$env:TEMP\password-secreto.fpdftest")
+Assert ($result -ne 0) "PDFs with a password show the icon ($result)"
+Remove-Item "$classes\.fpdftest", "$env:TEMP\*.fpdftest"
+
 # An update that finds an app open gives up by itself, and leaves what there was.
 $inUse = [IO.File]::Open("$folder\free-pdf-reader.exe", "Open", "Read", "Read")
 $update = Start-Process $setup ($options + "/NOCLOSEAPPLICATIONS") -Wait -PassThru

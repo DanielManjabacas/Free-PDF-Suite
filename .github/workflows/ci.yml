@@ -25,6 +25,6 @@ jobs:
       - run: cargo test --package updates --locked -- --ignored
         continue-on-error: true
       # The apps of the tests are bigger and slower, but good enough for the installer.
-      - run: cargo build --locked --package reader --package editor
+      - run: cargo build --locked --package reader --package editor --package thumbnails
       - run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DApps=..\target\debug" installer\setup.iss'
       - run: ./installer/test.ps1
