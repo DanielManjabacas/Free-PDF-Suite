@@ -20,6 +20,11 @@ if ($me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     Remove-LocalUser $name
     exit $test.ExitCode
 }
+# These can still be the ones of the administrator.
+$env:APPDATA = [Environment]::GetFolderPath("ApplicationData")
+$env:LOCALAPPDATA = [Environment]::GetFolderPath("LocalApplicationData")
+$env:TEMP = $env:TMP = "$env:LOCALAPPDATA\Temp"
+New-Item $env:TEMP -ItemType Directory -Force | Out-Null
 
 function Assert($condition, $what) {
     if (-not $condition) { throw "Failed: $what" }
@@ -29,10 +34,12 @@ function Assert($condition, $what) {
 $setup = Resolve-Path "$PSScriptRoot\..\target\installer\free-pdf-suite-setup.exe"
 $folder = "$env:LOCALAPPDATA\Programs\Free PDF Suite"
 $classes = "HKCU:\Software\Classes"
-$options = "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER"
+$log = "$env:TEMP\free-pdf-setup.log"
+$options = "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/LOG=$log"
 
 $install = Start-Process $setup $options -Wait -PassThru
-Assert ($install.ExitCode -eq 0) "the installer ends well"
+if ($install.ExitCode -ne 0 -and (Test-Path $log)) { Get-Content $log -Tail 30 }
+Assert ($install.ExitCode -eq 0) "the installer ends well ($($install.ExitCode))"
 foreach ($app in "Reader", "Editor") {
     $exe = "$folder\free-pdf-$($app.ToLower()).exe"
     Assert (Test-Path $exe) "$app is installed"
