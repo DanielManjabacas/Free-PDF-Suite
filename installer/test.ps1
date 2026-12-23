@@ -20,9 +20,11 @@ if ($me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     Remove-LocalUser $name
     exit $test.ExitCode
 }
-# These can still be the ones of the administrator.
-$env:APPDATA = [Environment]::GetFolderPath("ApplicationData")
-$env:LOCALAPPDATA = [Environment]::GetFolderPath("LocalApplicationData")
+# The new user gets the variables of the administrator, and Windows finds the other folders by them.
+$profiles = "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList"
+$env:USERPROFILE = Get-ItemPropertyValue "$profiles\$($me.Identity.User)" ProfileImagePath
+$env:APPDATA = "$env:USERPROFILE\AppData\Roaming"
+$env:LOCALAPPDATA = "$env:USERPROFILE\AppData\Local"
 $env:TEMP = $env:TMP = "$env:LOCALAPPDATA\Temp"
 New-Item $env:TEMP -ItemType Directory -Force | Out-Null
 
