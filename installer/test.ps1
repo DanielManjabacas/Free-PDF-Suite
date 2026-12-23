@@ -1,6 +1,26 @@
 # Installs the apps without questions, checks what is there, and removes them again.
 $ErrorActionPreference = "Stop"
 
+# The apps are for ordinary users. In a process of an administrator, as those of GitHub Actions are,
+# Windows ignores the libraries of the user, such as the one of the thumbnails. The rest of the test
+# then goes on as a new user.
+$me = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+if ($me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    $name = "pdf-$(Get-Random)"
+    $password = ConvertTo-SecureString "$(New-Guid)-A" -AsPlainText -Force
+    New-LocalUser $name -Password $password | Out-Null
+    Add-LocalGroupMember -Group "Users" -Member $name
+    $output = New-TemporaryFile
+    $errors = New-TemporaryFile
+    $test = Start-Process pwsh "-NoProfile", "-File", "`"$PSCommandPath`"" -Wait -PassThru `
+        -Credential ([PSCredential]::new($name, $password)) -LoadUserProfile `
+        -WorkingDirectory $PSScriptRoot `
+        -RedirectStandardOutput $output -RedirectStandardError $errors
+    Get-Content $output, $errors
+    Remove-LocalUser $name
+    exit $test.ExitCode
+}
+
 function Assert($condition, $what) {
     if (-not $condition) { throw "Failed: $what" }
     Write-Output "ok: $what"
@@ -65,9 +85,9 @@ foreach ($name in "three-pages", "password-secreto") {
     Copy-Item "$samples\$name.pdf" "$env:TEMP\$name.fpdftest"
 }
 $result = [Shell]::Thumbnail("$env:TEMP\three-pages.fpdftest")
-Assert ($result -eq 0) "PDFs show their first page ($result)"
+Assert ($result -eq 0) "PDFs show their first page (0x$($result.ToString('x')))"
 $result = [Shell]::Thumbnail("$env:TEMP\password-secreto.fpdftest")
-Assert ($result -ne 0) "PDFs with a password show the icon ($result)"
+Assert ($result -ne 0) "PDFs with a password show the icon (0x$($result.ToString('x')))"
 Remove-Item "$classes\.fpdftest", "$env:TEMP\*.fpdftest"
 
 # An update that finds an app open gives up by itself, and leaves what there was.
