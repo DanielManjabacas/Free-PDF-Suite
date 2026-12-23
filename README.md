@@ -88,6 +88,8 @@ Each version is in [Releases](https://github.com/DanielManjabacas/Free-PDF-Suite
 
 They are not signed yet, so Windows can show a warning the first time.
 
+With the apps installed, and one of them as the default one, the Explorer shows the first page of each PDF instead of an icon. PDFs with a password keep the icon.
+
 ### Updates
 
 From version 0.8.0 on, the installed apps keep themselves up to date. Once a day they ask GitHub for the list of versions, download the installer of a newer one in the background and check that it is the published file. It is installed when you close the reader and the editor, so it never interrupts your work. GitHub gets nothing about you or your files, other than the request itself.
@@ -111,6 +113,7 @@ cargo test --workspace
 - `crates/engine`: opens, draws and searches PDFs. Only this crate knows the [hayro](https://github.com/LaurenzV/hayro) library, so that it can be replaced with our own code.
 - `crates/assembler`: builds new PDFs out of pages of others. Only this crate knows the [lopdf](https://github.com/J-F-Liu/lopdf) library.
 - `crates/language`: the texts of the apps in every language.
+- `crates/thumbnails`: shows the first page of PDFs in the Explorer of Windows.
 - `crates/updates`: finds, downloads and installs new versions.
 - `crates/viewer`: the document view of the reader, and the menus, controls and password prompt that both apps share.
 - `apps/reader` and `apps/editor`: the apps.
@@ -213,6 +216,8 @@ Cada versión está en [Releases](https://github.com/DanielManjabacas/Free-PDF-S
 
 Todavía no están firmadas, así que Windows puede mostrar un aviso la primera vez.
 
+Con las aplicaciones instaladas, y una de ellas como predeterminada, el Explorador muestra la primera página de cada PDF en lugar de un icono. Los PDF con contraseña siguen con el icono.
+
 ### Actualizaciones
 
 Desde la versión 0.8.0, las aplicaciones instaladas se mantienen al día solas. Una vez al día piden a GitHub la lista de versiones, descargan en segundo plano el instalador de la que sea más nueva y comprueban que es el archivo publicado. Se instala cuando cierras el lector y el editor, así que nunca interrumpe tu trabajo. GitHub no recibe nada sobre ti ni sobre tus archivos, aparte de la propia petición.
@@ -236,6 +241,7 @@ cargo test --workspace
 - `crates/engine`: abre, dibuja y busca en los PDF. Solo él conoce la librería [hayro](https://github.com/LaurenzV/hayro), para poder sustituirla por código propio.
 - `crates/assembler`: crea PDF nuevos con páginas de otros. Solo él conoce la librería [lopdf](https://github.com/J-F-Liu/lopdf).
 - `crates/language`: los textos de las aplicaciones en cada idioma.
+- `crates/thumbnails`: muestra la primera página de los PDF en el Explorador de Windows.
 - `crates/updates`: busca, descarga e instala las versiones nuevas.
 - `crates/viewer`: la vista de documento del lector, y los menús, los controles y la petición de contraseña que comparten las dos aplicaciones.
 - `apps/reader` y `apps/editor`: las aplicaciones.
