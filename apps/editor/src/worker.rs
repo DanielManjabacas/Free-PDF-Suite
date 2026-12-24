@@ -69,6 +69,8 @@ pub enum Command {
     },
     /// Write one PDF per page.
     Split { folder: PathBuf, pages: Vec<PageChoice> },
+    /// Make one PDF to print, without a file.
+    Print(Vec<PageChoice>),
 }
 
 pub enum Event {
@@ -100,6 +102,8 @@ pub enum Event {
         text: String,
         work: Option<Work>,
     },
+    /// The PDF to print, or why there is none.
+    ToPrint(Result<Vec<u8>, String>),
     Failed(String),
 }
 
@@ -188,6 +192,7 @@ fn run(commands: &Receiver<Command>, emit: impl Fn(Event)) {
                 emit(export(&files, &path, &pages, work));
             }
             Ok(Command::Split { folder, pages }) => emit(split(&files, &folder, &pages)),
+            Ok(Command::Print(pages)) => emit(Event::ToPrint(make(&files, &pages))),
             Err(mpsc::TryRecvError::Empty) => {
                 if let Some(drawing) = to_draw.pop_front()
                     && let PageOrigin::Source { source, page } = drawing.page
@@ -373,13 +378,17 @@ fn renumber<'a>(
 }
 
 fn write(files: &Files, path: &Path, pages: &[PageChoice]) -> Result<(), String> {
+    replace_file(path, &make(files, pages)?)
+}
+
+/// The bytes of a PDF with these pages.
+fn make(files: &Files, pages: &[PageChoice]) -> Result<Vec<u8>, String> {
     let sources: Vec<&Source> = files.values().map(|file| &file.source).collect();
     let pages = renumber(pages, files.keys());
-    let data = catch_unwind(AssertUnwindSafe(|| assemble(&sources, &pages)))
+    catch_unwind(AssertUnwindSafe(|| assemble(&sources, &pages)))
         .ok()
         .and_then(Result::ok)
-        .ok_or(texts().damaged_page.as_str())?;
-    replace_file(path, &data)
+        .ok_or_else(|| texts().damaged_page.clone())
 }
 
 /// Writes next to the final place first, so that a failure never leaves half a file there.

@@ -35,6 +35,10 @@ password_wrong = Het wachtwoord is niet juist.
 cannot_read = Kan ‘{name}’ niet lezen: {error}
 unsupported_encryption = ‘{name}’ gebruikt een soort versleuteling die nog niet kan worden geopend.
 invalid_pdf = ‘{name}’ is geen geldige PDF of is beschadigd.
+print = Afdrukken
+printing = Bezig met afdrukken...
+print_progress = Pagina {number} van {total}
+print_failed = Afdrukken is mislukt: {error}
 
 # Reader
 first_page = Eerste pagina

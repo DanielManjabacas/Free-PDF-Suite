@@ -35,6 +35,10 @@ password_wrong = Il-password mhix korretta.
 cannot_read = “{name}” ma setax jinqara: {error}
 unsupported_encryption = “{name}” juża tip ta' kriptaġġ li għadu ma jistax jinfetaħ.
 invalid_pdf = “{name}” mhux PDF validu jew fih ħsara.
+print = Ipprintja
+printing = Qed jipprintja...
+print_progress = Paġna {number} minn {total}
+print_failed = Ma setax jiġi pprintjat: {error}
 
 # Reader
 first_page = L-ewwel paġna

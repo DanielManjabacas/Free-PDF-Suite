@@ -35,6 +35,10 @@ password_wrong = Adgangskoden er ikke korrekt.
 cannot_read = »{name}« kunne ikke læses: {error}
 unsupported_encryption = »{name}« bruger en type kryptering, som endnu ikke kan åbnes.
 invalid_pdf = »{name}« er ikke en gyldig PDF eller er beskadiget.
+print = Udskriv
+printing = Udskriver...
+print_progress = Side {number} af {total}
+print_failed = Kunne ikke udskrive: {error}
 
 # Reader
 first_page = Første side

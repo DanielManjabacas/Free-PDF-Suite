@@ -35,6 +35,10 @@ password_wrong = Ο κωδικός δεν είναι σωστός.
 cannot_read = Δεν ήταν δυνατή η ανάγνωση του «{name}»: {error}
 unsupported_encryption = Το «{name}» χρησιμοποιεί έναν τύπο κρυπτογράφησης που δεν μπορεί να ανοίξει ακόμη.
 invalid_pdf = Το «{name}» δεν είναι έγκυρο PDF ή είναι κατεστραμμένο.
+print = Εκτύπωση
+printing = Γίνεται εκτύπωση...
+print_progress = Σελίδα {number} από {total}
+print_failed = Η εκτύπωση απέτυχε: {error}
 
 # Reader
 first_page = Πρώτη σελίδα

@@ -35,6 +35,10 @@ password_wrong = Heslo není správné.
 cannot_read = Soubor „{name}“ se nepodařilo přečíst: {error}
 unsupported_encryption = Soubor „{name}“ používá druh šifrování, který zatím nelze otevřít.
 invalid_pdf = Soubor „{name}“ není platné PDF nebo je poškozený.
+print = Tisk
+printing = Tiskne se...
+print_progress = Strana {number} z {total}
+print_failed = Tisk se nezdařil: {error}
 
 # Reader
 first_page = První strana

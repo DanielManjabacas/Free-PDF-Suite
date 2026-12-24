@@ -35,6 +35,10 @@ password_wrong = Parool ei ole õige.
 cannot_read = Faili „{name}“ ei saanud lugeda: {error}
 unsupported_encryption = Faili „{name}“ krüptimisviisi ei saa veel avada.
 invalid_pdf = „{name}“ ei ole korrektne PDF või on kahjustatud.
+print = Prindi
+printing = Printimine...
+print_progress = Lehekülg {number} / {total}
+print_failed = Printimine ebaõnnestus: {error}
 
 # Reader
 first_page = Esimene lehekülg

@@ -35,6 +35,10 @@ password_wrong = Lösenordet är inte rätt.
 cannot_read = Det gick inte att läsa ”{name}”: {error}
 unsupported_encryption = ”{name}” använder en typ av kryptering som ännu inte går att öppna.
 invalid_pdf = ”{name}” är inte en giltig PDF eller är skadad.
+print = Skriv ut
+printing = Skriver ut...
+print_progress = Sida {number} av {total}
+print_failed = Det gick inte att skriva ut: {error}
 
 # Reader
 first_page = Första sidan

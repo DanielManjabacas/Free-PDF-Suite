@@ -35,6 +35,10 @@ password_wrong = Lozinka nije točna.
 cannot_read = Datoteku „{name}” nije moguće pročitati: {error}
 unsupported_encryption = Datoteka „{name}” koristi vrstu šifriranja koja se još ne može otvoriti.
 invalid_pdf = Datoteka „{name}” nije valjani PDF ili je oštećena.
+print = Ispis
+printing = Ispisivanje...
+print_progress = Stranica {number} od {total}
+print_failed = Ispis nije uspio: {error}
 
 # Reader
 first_page = Prva stranica

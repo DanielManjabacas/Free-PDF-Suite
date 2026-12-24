@@ -35,6 +35,10 @@ password_wrong = Níl an focal faire ceart.
 cannot_read = Níorbh fhéidir “{name}” a léamh: {error}
 unsupported_encryption = Úsáideann “{name}” cineál criptithe nach féidir a oscailt fós.
 invalid_pdf = Ní PDF bailí é “{name}” nó tá sé damáistithe.
+print = Priontáil
+printing = Ag priontáil...
+print_progress = Leathanach {number} as {total}
+print_failed = Níorbh fhéidir priontáil: {error}
 
 # Reader
 first_page = An chéad leathanach

@@ -35,6 +35,10 @@ password_wrong = Geslo ni pravilno.
 cannot_read = Datoteke »{name}« ni bilo mogoče prebrati: {error}
 unsupported_encryption = Datoteka »{name}« uporablja vrsto šifriranja, ki je še ni mogoče odpreti.
 invalid_pdf = Datoteka »{name}« ni veljaven PDF ali je poškodovana.
+print = Natisni
+printing = Tiskanje...
+print_progress = Stran {number} od {total}
+print_failed = Tiskanje ni uspelo: {error}
 
 # Reader
 first_page = Prva stran

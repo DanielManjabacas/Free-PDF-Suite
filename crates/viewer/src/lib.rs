@@ -6,8 +6,10 @@ pub mod icons;
 pub mod language_menu;
 pub mod layout;
 pub mod menu;
+mod notes;
 mod outline;
 mod password;
+pub mod print;
 pub mod style;
 mod worker;
 
@@ -20,7 +22,7 @@ use egui::{
     Align, Color32, ColorImage, Context, Key, KeyboardShortcut, Modifiers, Pos2, Rect, ScrollArea,
     TextureHandle, TextureOptions, Ui, UiBuilder, Vec2, pos2, vec2,
 };
-use engine::{PageImage, PageSize, PageText, Place};
+use engine::{Note, PageImage, PageSize, PageText, Place};
 use language::{texts, with_ctrl};
 
 pub use password::{PasswordAnswer, PasswordPrompt};
@@ -30,7 +32,8 @@ use icons::{Icon, ToolButton, icon_button};
 use layout::{Anchor, Layout, MARGIN};
 use menu::{ctrl, item, toggle};
 use outline::Outline;
-use worker::{Command, Event, TextPosition, glyphs_between};
+use print::Print;
+use worker::{Command, Event, OpenedFile, TextPosition, glyphs_between};
 
 /// How many pages to keep ready before and after the visible ones.
 const PAGES_AHEAD: usize = 1;
@@ -53,10 +56,12 @@ pub struct Viewer {
 
 struct DocumentView {
     path: PathBuf,
+    file: OpenedFile,
     sizes: Vec<PageSize>,
     zoom: Zoom,
     images: HashMap<usize, DrawnPage>,
     texts: HashMap<usize, Arc<PageText>>,
+    notes: HashMap<usize, Vec<Note>>,
     selection: Option<Selection>,
     /// The last list of pages sent to the worker, and their scale.
     requested: (Vec<usize>, f32),
@@ -165,6 +170,16 @@ impl Viewer {
         self.document.is_some()
     }
 
+    /// Asks for a printer and prints the document on it.
+    pub fn print(&self, print: &mut Print) {
+        if let Some(DocumentView { path, file, sizes, .. }) = &self.document {
+            let name = path.file_name().unwrap_or_default().to_string_lossy();
+            if print.choose(&name, sizes.len()) {
+                print.start(file.data.clone(), file.password.clone());
+            }
+        }
+    }
+
     /// Shows the options for the text of the document, for a menu.
     pub fn edit_menu(&mut self, ui: &mut Ui) {
         let mut document = self.document.as_mut();
@@ -267,9 +282,9 @@ impl Viewer {
     pub fn receive(&mut self, ctx: &Context) {
         while let Ok(event) = self.events.try_recv() {
             match event {
-                Event::Opened { path, sizes } => {
+                Event::Opened { path, file, sizes } => {
                     self.opening = false;
-                    self.document = Some(DocumentView::new(path, sizes));
+                    self.document = Some(DocumentView::new(path, file, sizes));
                 }
                 Event::Outline(items) => {
                     if let Some(document) = &mut self.document {
@@ -293,9 +308,10 @@ impl Viewer {
                         document.images.insert(page, DrawnPage { scale, texture });
                     }
                 }
-                Event::Text { page, text } => {
+                Event::Text { page, text, notes } => {
                     if let Some(document) = &mut self.document {
                         document.texts.insert(page, text);
+                        document.notes.insert(page, notes);
                     }
                 }
                 Event::Copied(text) => ctx.copy_text(text),
@@ -330,13 +346,15 @@ fn load_texture(ctx: &Context, page: usize, image: &PageImage) -> TextureHandle 
 }
 
 impl DocumentView {
-    fn new(path: PathBuf, sizes: Vec<PageSize>) -> Self {
+    fn new(path: PathBuf, file: OpenedFile, sizes: Vec<PageSize>) -> Self {
         Self {
             path,
+            file,
             sizes,
             zoom: Zoom::default(),
             images: HashMap::new(),
             texts: HashMap::new(),
+            notes: HashMap::new(),
             selection: None,
             requested: (Vec::new(), 0.0),
             shown_scale: 0.0,
@@ -638,6 +656,10 @@ impl DocumentView {
             for found in &found.rects {
                 ui.painter().rect_filled(to_screen(*found, rect.min, scale), 1.0, color);
             }
+        }
+
+        if let Some(notes) = self.notes.get(&page) {
+            notes::show(ui, notes, page, rect.min, scale);
         }
     }
 

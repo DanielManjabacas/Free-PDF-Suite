@@ -8,7 +8,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
-use engine::{Document, OpenError, OutlineItem, PageImage, PageSize, PageText, Rect};
+use engine::{Document, Note, OpenError, OutlineItem, PageImage, PageSize, PageText, Rect};
 use language::{fill, texts};
 
 pub enum Command {
@@ -34,6 +34,13 @@ pub enum Command {
     },
 }
 
+/// What it takes to open the document again.
+#[derive(Clone)]
+pub struct OpenedFile {
+    pub data: Arc<Vec<u8>>,
+    pub password: String,
+}
+
 /// A place between two glyphs.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct TextPosition {
@@ -45,6 +52,7 @@ pub struct TextPosition {
 pub enum Event {
     Opened {
         path: PathBuf,
+        file: OpenedFile,
         sizes: Vec<PageSize>,
     },
     /// The outline of the document that was opened. Sent once.
@@ -60,10 +68,11 @@ pub enum Event {
         scale: f32,
         image: Option<PageImage>,
     },
-    /// The text of a page that was drawn or searched. Sent once for each page.
+    /// The text and the notes of a page that was drawn or searched. Sent once for each page.
     Text {
         page: usize,
         text: Arc<PageText>,
+        notes: Vec<Note>,
     },
     Copied(String),
     /// The matches of one page. Pages are reported in order, also those without matches.
@@ -144,9 +153,10 @@ fn load(path: PathBuf, password: &str) -> Result<(OpenDocument, Event), Event> {
     let data = std::fs::read(&path).map_err(|error| {
         Event::OpenFailed(fill(&texts().cannot_read, &[("name", &name), ("error", &error)]))
     })?;
+    let data = Arc::new(data);
     // The engine reads untrusted files. A bug in it must not take the app down.
     let opened = catch_unwind(|| {
-        engine::open(data, password).map(|document| {
+        engine::open(data.clone(), password).map(|document| {
             let sizes = document.page_sizes();
             (document, sizes)
         })
@@ -163,7 +173,8 @@ fn load(path: PathBuf, password: &str) -> Result<(OpenDocument, Event), Event> {
                 max_side: 0,
                 search: None,
             };
-            Ok((open, Event::Opened { path, sizes }))
+            let file = OpenedFile { data, password: password.to_owned() };
+            Ok((open, Event::Opened { path, file, sizes }))
         }
         Err(OpenError::Password) => {
             Err(Event::PasswordNeeded { wrong: !password.is_empty(), path })
@@ -232,6 +243,7 @@ impl OpenDocument {
             }
         }
     }
+
     /// The text of a page, read only once.
     fn text(&mut self, page: usize, emit: impl Fn(Event)) -> Arc<PageText> {
         if let Some(text) = &self.texts[page] {
@@ -241,7 +253,8 @@ impl OpenDocument {
             .unwrap_or_else(|_| PageText::new(Vec::new()));
         let text = Arc::new(text);
         self.texts[page] = Some(text.clone());
-        emit(Event::Text { page, text: text.clone() });
+        let notes = catch_unwind(AssertUnwindSafe(|| self.document.notes(page)));
+        emit(Event::Text { page, text: text.clone(), notes: notes.unwrap_or_default() });
         text
     }
 

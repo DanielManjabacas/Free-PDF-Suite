@@ -35,6 +35,10 @@ password_wrong = A jelszó nem helyes.
 cannot_read = Nem sikerült beolvasni: „{name}”. {error}
 unsupported_encryption = A(z) „{name}” olyan titkosítást használ, amely még nem nyitható meg.
 invalid_pdf = A(z) „{name}” nem érvényes PDF, vagy sérült.
+print = Nyomtatás
+printing = Nyomtatás folyamatban...
+print_progress = {number}. oldal, összesen: {total}
+print_failed = Nem sikerült nyomtatni: {error}
 
 # Reader
 first_page = Első oldal

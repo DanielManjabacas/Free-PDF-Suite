@@ -6,7 +6,7 @@
 
 A free and open source PDF suite, written in Rust. It is made of two separate apps, so that reading stays light and fast:
 
-- **Reader** (`free-pdf-reader`): opens, shows and searches PDFs.
+- **Reader** (`free-pdf-reader`): opens, shows, searches and prints PDFs.
 - **Editor** (`free-pdf-editor`): merges and splits PDFs, starts new ones from blank pages, and puts text, notes, drawings, signatures and watermarks on them.
 
 Windows comes first. Both apps have the usual menus at the top, which show the keys of each option, and use the language of Windows: see [Languages](#languages).
@@ -19,10 +19,13 @@ Windows comes first. Both apps have the usual menus at the top, which show the k
 - See the page number at all times, and type another one to go there.
 - Search for text, ignoring case and accents.
 - Select text with the mouse and copy it. A double click selects a word.
+- Read the notes that others left: rest the pointer on one, or on a highlighted text with a comment, to see who wrote it and what it says.
+- Print all pages or some of them, on any printer of Windows.
 
 | Key | Action |
 | --- | --- |
 | Ctrl O | Open a PDF |
+| Ctrl P | Print |
 | Ctrl F | Search |
 | Ctrl G | Type a page number to go to |
 | Ctrl B | Show or hide the chapters |
@@ -46,7 +49,10 @@ Windows comes first. Both apps have the usual menus at the top, which show the k
 - Undo and redo any change to the final document.
 - Save your work as a project (`.fpdfproj`) and go on editing another day. A project has its own copy of the PDFs, so you can move it or send it alone. PDFs with a password stay protected inside it.
 - Export the final document as one PDF, export only the selected pages, or make a PDF of each page.
+- Print the final document, without having to export it first.
 - Originals are never changed. Pages are copied as they are, without losing quality.
+
+Printed pages keep their real size, or are made smaller to fit on the paper. Wide pages are turned to fill it.
 
 New files don't keep the bookmarks, the password or the validity of digital signatures of the originals.
 
@@ -57,6 +63,7 @@ New files don't keep the bookmarks, the password or the validity of digital sign
 | Ctrl D | Attach PDFs |
 | Ctrl S | Save the project |
 | Ctrl E | Export the final document as a PDF |
+| Ctrl P | Print the final document |
 | Ctrl Z, Ctrl Y | Undo, redo |
 | Ctrl G | Type a page number to go to, in the document view |
 | Ctrl +, Ctrl -, Ctrl 0, Ctrl wheel | Zoom, in the document view |
@@ -113,6 +120,7 @@ cargo test --workspace
 - `crates/engine`: opens, draws and searches PDFs. Only this crate knows the [hayro](https://github.com/LaurenzV/hayro) library, so that it can be replaced with our own code.
 - `crates/assembler`: builds new PDFs out of pages of others. Only this crate knows the [lopdf](https://github.com/J-F-Liu/lopdf) library.
 - `crates/language`: the texts of the apps in every language.
+- `crates/printing`: prints PDFs on the printers of Windows.
 - `crates/thumbnails`: shows the first page of PDFs in the Explorer of Windows.
 - `crates/updates`: finds, downloads and installs new versions.
 - `crates/viewer`: the document view of the reader, and the menus, controls and password prompt that both apps share.
@@ -134,7 +142,7 @@ To publish a version, push a tag such as `v0.1.0`. GitHub Actions then builds th
 
 Suite de PDF gratuita y de código abierto, escrita en Rust. Son dos aplicaciones separadas, para que leer sea ligero y rápido:
 
-- **Lector** (`free-pdf-reader`): abre, muestra y busca en los PDF.
+- **Lector** (`free-pdf-reader`): abre, muestra e imprime los PDF, y busca en ellos.
 - **Editor** (`free-pdf-editor`): une y separa PDF, empieza otros nuevos con páginas en blanco y les pone texto, notas, dibujos, firmas y marcas de agua.
 
 Primero para Windows. Las dos aplicaciones tienen arriba los menús de siempre, que muestran las teclas de cada opción, y usan el idioma de Windows: mira [Idiomas](#idiomas).
@@ -147,10 +155,13 @@ Primero para Windows. Las dos aplicaciones tienen arriba los menús de siempre, 
 - Muestra siempre el número de página; escribe otro para ir a ella.
 - Busca texto sin distinguir mayúsculas ni acentos.
 - Selecciona texto con el ratón y cópialo. Un doble clic selecciona una palabra.
+- Lee las notas que dejaron otros: deja el puntero sobre una, o sobre un texto resaltado con comentario, para ver quién la escribió y qué dice.
+- Imprime todas las páginas o algunas, en cualquier impresora de Windows.
 
 | Tecla | Acción |
 | --- | --- |
 | Ctrl O | Abrir un PDF |
+| Ctrl P | Imprimir |
 | Ctrl F | Buscar |
 | Ctrl G | Escribir la página a la que ir |
 | Ctrl B | Mostrar u ocultar el índice |
@@ -174,7 +185,10 @@ Primero para Windows. Las dos aplicaciones tienen arriba los menús de siempre, 
 - Deshaz y rehaz cualquier cambio del documento final.
 - Guarda el trabajo como proyecto (`.fpdfproj`) y sigue editando otro día. El proyecto lleva su propia copia de los PDF, así que puedes moverlo o enviarlo solo. Los PDF con contraseña siguen protegidos dentro.
 - Exporta el documento final a un PDF, solo las páginas seleccionadas, o un PDF por página.
+- Imprime el documento final, sin tener que exportarlo antes.
 - Los originales nunca se modifican. Las páginas se copian tal cual, sin perder calidad.
+
+Las páginas se imprimen a su tamaño real, o más pequeñas si no caben en el papel. Las apaisadas se giran para llenarlo.
 
 Los archivos nuevos no conservan los marcadores, la contraseña ni la validez de las firmas digitales de los originales.
 
@@ -185,6 +199,7 @@ Los archivos nuevos no conservan los marcadores, la contraseña ni la validez de
 | Ctrl D | Adjuntar PDF |
 | Ctrl S | Guardar el proyecto |
 | Ctrl E | Exportar el documento final a PDF |
+| Ctrl P | Imprimir el documento final |
 | Ctrl Z, Ctrl Y | Deshacer, rehacer |
 | Ctrl G | Escribir la página a la que ir, en la vista de documento |
 | Ctrl +, Ctrl -, Ctrl 0, Ctrl rueda | Zoom, en la vista de documento |
@@ -241,6 +256,7 @@ cargo test --workspace
 - `crates/engine`: abre, dibuja y busca en los PDF. Solo él conoce la librería [hayro](https://github.com/LaurenzV/hayro), para poder sustituirla por código propio.
 - `crates/assembler`: crea PDF nuevos con páginas de otros. Solo él conoce la librería [lopdf](https://github.com/J-F-Liu/lopdf).
 - `crates/language`: los textos de las aplicaciones en cada idioma.
+- `crates/printing`: imprime los PDF en las impresoras de Windows.
 - `crates/thumbnails`: muestra la primera página de los PDF en el Explorador de Windows.
 - `crates/updates`: busca, descarga e instala las versiones nuevas.
 - `crates/viewer`: la vista de documento del lector, y los menús, los controles y la petición de contraseña que comparten las dos aplicaciones.
