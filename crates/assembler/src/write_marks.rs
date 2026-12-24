@@ -8,7 +8,7 @@ use lopdf::{Dictionary, Document, Object, ObjectId, Stream, StringFormat, dictio
 use subsetter::GlyphRemapper;
 
 use crate::PageChoice;
-use crate::marks::{Color, Content, FACE, FONT, LINE_HEIGHT, Mark, NOTE_SIDE, Picture};
+use crate::marks::{Area, Color, Content, FACE, FONT, LINE_HEIGHT, Mark, NOTE_SIDE, Picture};
 use crate::marks::{advance, glyph};
 
 /// A4, which is what readers take if a page does not say its size.
@@ -45,7 +45,7 @@ impl MarkWriter {
         let mut content = format!("q {} cm\n", numbers(&to_page));
         let mut images = Dictionary::new();
         let mut states = Dictionary::new();
-        let mut notes = Vec::new();
+        let mut annotations = Vec::new();
         if let Some(watermark) = &choice.watermark {
             let [left, bottom, right, top] = page_box(page, output);
             let mut size = [right - left, top - bottom];
@@ -69,9 +69,17 @@ impl MarkWriter {
             states.set("S", dictionary! { "ca" => opacity.clone(), "CA" => opacity });
         }
         for mark in choice.marks.iter() {
-            if let Content::Note(text) = &mark.content {
-                notes.push(add_note(mark, text, &to_page, output));
-                continue;
+            // Other apps can change these too.
+            match &mark.content {
+                Content::Note(text) => {
+                    annotations.push(add_note(mark, text, &to_page, output));
+                    continue;
+                }
+                Content::Highlight { areas, color } => {
+                    annotations.push(add_highlight(mark, areas, *color, &to_page, output));
+                    continue;
+                }
+                _ => {}
             }
             let [x, y] = mark.to_page([0.0, 0.0]);
             let [a, b] = mark.to_page([1.0, 0.0]);
@@ -83,7 +91,7 @@ impl MarkWriter {
         }
         content.push_str("Q\n");
 
-        if choice.watermark.is_some() || notes.len() < choice.marks.len() {
+        if choice.watermark.is_some() || annotations.len() < choice.marks.len() {
             let bounds = page_box(page, output);
             let form = output.add_object(Stream::new(
                 dictionary! {
@@ -100,12 +108,12 @@ impl MarkWriter {
             ));
             draw_on_top(page, form, output);
         }
-        if !notes.is_empty() {
-            let mut annotations = resolved(page, b"Annots", output)
+        if !annotations.is_empty() {
+            let mut all = resolved(page, b"Annots", output)
                 .and_then(|annotations| annotations.as_array().ok().cloned())
                 .unwrap_or_default();
-            annotations.extend(notes.into_iter().map(Object::Reference));
-            page.set("Annots", annotations);
+            all.extend(annotations.into_iter().map(Object::Reference));
+            page.set("Annots", all);
         }
     }
 
@@ -124,13 +132,8 @@ impl MarkWriter {
                 let _ = writeln!(content, "BT /F {} Tf {} rg", number(*size), color_of(*color));
                 for (index, line) in text.split('\n').enumerate() {
                     let baseline = (index as f32 * LINE_HEIGHT + ascent) * size;
-                    let _ = write!(content, "1 0 0 -1 0 {} Tm <", number(baseline));
-                    for letter in line.chars() {
-                        let new = self.glyphs.remap(glyph(letter));
-                        self.letters.entry(new).or_insert(letter);
-                        let _ = write!(content, "{new:04X}");
-                    }
-                    content.push_str("> Tj\n");
+                    let glyphs = self.glyphs(line);
+                    let _ = writeln!(content, "1 0 0 -1 0 {} Tm <{glyphs}> Tj", number(baseline));
                 }
                 content.push_str("ET\n");
             }
@@ -159,8 +162,23 @@ impl MarkWriter {
                     content.push_str("S\n");
                 }
             }
-            Content::Note(_) => {}
+            Content::Note(_) | Content::Highlight { .. } => {}
         }
+    }
+
+    /// The font of the glyphs below.
+    pub fn font(&self) -> ObjectId {
+        self.font
+    }
+
+    /// The codes of some letters in the font, which will have them.
+    pub fn glyphs(&mut self, text: &str) -> String {
+        text.chars().fold(String::new(), |mut codes, letter| {
+            let new = self.glyphs.remap(glyph(letter));
+            self.letters.entry(new).or_insert(letter);
+            let _ = write!(codes, "{new:04X}");
+            codes
+        })
     }
 
     /// Writes the font with the letters that were used. Call it after the last page.
@@ -307,6 +325,54 @@ fn add_note(mark: &Mark, text: &str, to_page: &[f32; 6], output: &mut Document) 
     })
 }
 
+fn add_highlight(
+    mark: &Mark,
+    areas: &[Area],
+    color: Color,
+    to_page: &[f32; 6],
+    output: &mut Document,
+) -> ObjectId {
+    let mut corners = Vec::new();
+    let mut commands = format!("/M gs {} rg\n", color_of(color));
+    let mut rect = [f32::INFINITY, f32::INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY];
+    for &[left, top, right, bottom] in areas {
+        let area = [[left, top], [right, top], [left, bottom], [right, bottom]]
+            .map(|corner| transform(to_page, mark.to_page(corner)));
+        for [x, y] in area {
+            rect = [rect[0].min(x), rect[1].min(y), rect[2].max(x), rect[3].max(y)];
+        }
+        let [start, .., end] = area;
+        let sides = [start[0], start[1], end[0] - start[0], end[1] - start[1]];
+        let _ = writeln!(commands, "{} re", numbers(&sides));
+        corners.extend(area.into_iter().flatten().map(Object::from));
+    }
+    // All at once, so that areas that meet don't get darker.
+    commands.push_str("f\n");
+    let rect = rect.map(Object::from).to_vec();
+    let look = output.add_object(Stream::new(
+        dictionary! {
+            "Type" => "XObject",
+            "Subtype" => "Form",
+            "BBox" => rect.clone(),
+            "Resources" => dictionary! {
+                "ExtGState" => dictionary! { "M" => dictionary! { "BM" => "Multiply" } },
+            },
+        },
+        commands.into_bytes(),
+    ));
+    let color = color.map(|part| Object::from(f32::from(part) / 255.0));
+    output.add_object(dictionary! {
+        "Type" => "Annot",
+        "Subtype" => "Highlight",
+        "Rect" => rect,
+        "QuadPoints" => corners,
+        "C" => color.to_vec(),
+        // Print it.
+        "F" => 4,
+        "AP" => dictionary! { "N" => look },
+    })
+}
+
 fn add_image(picture: &Picture, output: &mut Document) -> ObjectId {
     let (width, height) = picture.dimensions();
     let base = |space: &str| {
@@ -356,7 +422,7 @@ fn page_box(page: &Dictionary, output: &Document) -> [f32; 4] {
 }
 
 /// Takes points of the page as it looks, from its top left corner down, to those of the PDF.
-fn page_matrix(page: &Dictionary, rotation: i64, output: &Document) -> [f32; 6] {
+pub(crate) fn page_matrix(page: &Dictionary, rotation: i64, output: &Document) -> [f32; 6] {
     let [left, bottom, right, top] = page_box(page, output);
     match rotation.rem_euclid(360) {
         90 => [0.0, 1.0, 1.0, 0.0, left, bottom],
@@ -370,6 +436,13 @@ fn transform([a, b, c, d, e, f]: &[f32; 6], [x, y]: [f32; 2]) -> [f32; 2] {
     [a * x + c * y + e, b * x + d * y + f]
 }
 
+/// The way back of `transform`.
+pub(crate) fn to_view([a, b, c, d, e, f]: &[f32; 6], [x, y]: [f32; 2]) -> [f32; 2] {
+    // These matrices only turn and move, so this is enough.
+    let (x, y) = (x - e, y - f);
+    [a * x + b * y, c * x + d * y]
+}
+
 /// A value of a dictionary, also if it is somewhere else in the file.
 fn resolved(dictionary: &Dictionary, key: &[u8], output: &Document) -> Option<Object> {
     dictionary.get_deref(key, output).ok().cloned()
@@ -379,12 +452,12 @@ fn color_of(color: Color) -> String {
     numbers(&color.map(|part| f32::from(part) / 255.0))
 }
 
-fn numbers(values: &[f32]) -> String {
+pub(crate) fn numbers(values: &[f32]) -> String {
     values.iter().map(|&value| number(value)).collect::<Vec<_>>().join(" ")
 }
 
 /// PDFs don't have exponents. Four decimals are far smaller than a dot of a printer.
-fn number(value: f32) -> String {
+pub(crate) fn number(value: f32) -> String {
     format!("{value:.4}")
 }
 

@@ -6,7 +6,8 @@ use assembler::{Color, Picture, Stamp, Watermark};
 use eframe::egui::{self, Context, Id, Modal, Rect, Sense, Slider, Ui, Vec2, vec2};
 use language::texts;
 
-use crate::marking::{ask_for_image, colors};
+use crate::form;
+use crate::marking::{COLORS, ask_for_image, colors};
 use crate::menus::Action;
 use crate::{Editor, View};
 
@@ -86,7 +87,7 @@ impl WatermarkOptions {
             if std::mem::take(&mut self.focus) {
                 edit.request_focus();
             }
-            ui.horizontal(|ui| colors(ui, &mut self.color));
+            ui.horizontal(|ui| colors(ui, &COLORS, &mut self.color));
         }
         ui.add_space(4.0);
         ui.add(part(&mut self.width, 0.1).text(&texts().size));
@@ -196,6 +197,8 @@ impl Editor {
         self.files.want_full(ui.ctx(), choice.origin, size);
         self.files.paint_full(ui.painter(), choice.origin, choice.quarter_turns, rect);
         let view = self.page_view(options.page, rect);
+        self.files.paint_highlights(ui.painter(), choice.origin, view, &choice.marks);
+        form::paint(ui.painter(), view, &self.files, &choice);
         self.marking.painter.paint(ui.painter(), view, &choice);
     }
 }

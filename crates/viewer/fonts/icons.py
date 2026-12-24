@@ -15,9 +15,9 @@ from fontTools.ttLib import TTFont
 
 ICONS = """
 arrow-left arrow-right check chevron-down chevron-left chevron-right chevron-up chevrons-left
-chevrons-right download file file-plus-corner file-text folder-open image-plus layout-grid list-checks
+chevrons-right download file file-plus-corner file-text folder-open highlighter image-plus layout-grid list-checks
 list-plus list-tree move-horizontal pencil plus printer redo-2 rotate-cw save scissors search signature stamp
-sticky-note trash-2 type undo-2 x zoom-in zoom-out
+sticky-note text-cursor-input trash-2 type undo-2 x zoom-in zoom-out
 """.split()
 
 source = Path(sys.argv[1])

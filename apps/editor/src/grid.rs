@@ -5,6 +5,7 @@ use eframe::egui::{
 };
 use viewer::style;
 
+use crate::form;
 use crate::{Editor, Places, show_target};
 
 /// How many rows of thumbnails to keep ready above and below the visible ones.
@@ -66,6 +67,8 @@ impl Editor {
         let square = Rect::from_center_size(center, Vec2::splat(side));
         let picture = self.files.paint(ui.painter(), page, item.choice.quarter_turns, square);
         let view = self.page_view(index, picture);
+        self.files.paint_highlights(ui.painter(), page, view, &item.choice.marks);
+        form::paint(ui.painter(), view, &self.files, &item.choice);
         self.marking.painter.paint(ui.painter(), view, &item.choice);
         let number =
             Rect::from_center_size(rect.center_bottom() - vec2(0.0, 16.0), vec2(30.0, 20.0));

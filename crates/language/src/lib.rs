@@ -62,7 +62,7 @@ texts! {
     save_project_as project_type new_document unsaved unsaved_question save_and_continue
     discard sources sources_hint source_pages add_all add_hint add_page page_of_file
     page_in_use drag_hint remove_source source_in_use no_preview final_document final_pages
-    view_grid view_column undo redo add_text add_note add_note_hint draw sign sign_hint
+    view_grid view_column undo redo add_text add_note add_note_hint highlight highlight_hint fill_form fill_form_hint draw sign sign_hint
     add_image signature signature_hint use_signature use_image clear done write_here text_size
     thickness color resize remove_paper remove_paper_hint place_hint draw_hint note image
     drawing images invalid_image blank_page blank_page_hint watermark watermark_hint text size

@@ -7,7 +7,7 @@
 A free and open source PDF suite, written in Rust. It is made of two separate apps, so that reading stays light and fast:
 
 - **Reader** (`free-pdf-reader`): opens, shows, searches and prints PDFs.
-- **Editor** (`free-pdf-editor`): merges and splits PDFs, starts new ones from blank pages, and puts text, notes, drawings, signatures and watermarks on them.
+- **Editor** (`free-pdf-editor`): merges and splits PDFs, starts new ones from blank pages, fills in forms, and puts text, notes, highlights, drawings, signatures and watermarks on them.
 
 Windows comes first. Both apps have the usual menus at the top, which show the keys of each option, and use the language of Windows: see [Languages](#languages).
 
@@ -44,6 +44,8 @@ Windows comes first. Both apps have the usual menus at the top, which show the k
 - Drag pages to reorder them. Turn them or leave them out.
 - Insert blank pages, also to make a document without any PDF. They are as big as the page before them, or A4.
 - Add text, notes, images and drawings on top of the pages. Click one to move it, change its size or color, or remove it. In a project they stay editable.
+- Highlight text in several colors. Where there is no text, as in scanned pages, any area can be highlighted.
+- Fill in forms: texts, check boxes, options and lists. The new PDF still has the form, so it can be changed later. Calculations and other scripts of forms don't run.
 - Sign by hand, or with an image of your signature, whose white background can be removed. This is a picture of a signature, not a digital signature with a certificate.
 - Put a watermark, which can be a text or an image, on all pages or on the selected ones.
 - Undo and redo any change to the final document.
@@ -143,7 +145,7 @@ To publish a version, push a tag such as `v0.1.0`. GitHub Actions then builds th
 Suite de PDF gratuita y de código abierto, escrita en Rust. Son dos aplicaciones separadas, para que leer sea ligero y rápido:
 
 - **Lector** (`free-pdf-reader`): abre, muestra e imprime los PDF, y busca en ellos.
-- **Editor** (`free-pdf-editor`): une y separa PDF, empieza otros nuevos con páginas en blanco y les pone texto, notas, dibujos, firmas y marcas de agua.
+- **Editor** (`free-pdf-editor`): une y separa PDF, empieza otros nuevos con páginas en blanco, rellena formularios y les pone texto, notas, resaltados, dibujos, firmas y marcas de agua.
 
 Primero para Windows. Las dos aplicaciones tienen arriba los menús de siempre, que muestran las teclas de cada opción, y usan el idioma de Windows: mira [Idiomas](#idiomas).
 
@@ -180,6 +182,8 @@ Primero para Windows. Las dos aplicaciones tienen arriba los menús de siempre, 
 - Arrastra las páginas para ordenarlas. Gíralas o quítalas.
 - Inserta páginas en blanco, también para hacer un documento sin partir de ningún PDF. Tienen el tamaño de la página anterior, o A4.
 - Añade texto, notas, imágenes y dibujos encima de las páginas. Haz clic en uno para moverlo, cambiar su tamaño o su color, o quitarlo. En un proyecto siguen siendo editables.
+- Resalta texto en varios colores. Donde no hay texto, como en las páginas escaneadas, se puede resaltar cualquier zona.
+- Rellena formularios: textos, casillas, opciones y listas. El PDF nuevo conserva el formulario, así que se puede cambiar después. Los cálculos y otros programas de los formularios no se ejecutan.
 - Firma a mano o con una imagen de tu firma, a la que se le puede quitar el fondo blanco. Es el dibujo de una firma, no una firma digital con certificado.
 - Pon una marca de agua, de texto o de imagen, en todas las páginas o en las seleccionadas.
 - Deshaz y rehaz cualquier cambio del documento final.

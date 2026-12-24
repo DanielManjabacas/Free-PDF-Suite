@@ -29,6 +29,8 @@ pub enum Action {
     Redo,
     AddText,
     AddNote,
+    Highlight,
+    FillForm,
     Draw,
     Sign,
     AddImage,
@@ -82,6 +84,8 @@ impl Action {
             Self::Redo => &texts.redo,
             Self::AddText => &texts.add_text,
             Self::AddNote => &texts.add_note,
+            Self::Highlight => &texts.highlight,
+            Self::FillForm => &texts.fill_form,
             Self::Draw => &texts.draw,
             Self::Sign => &texts.sign,
             Self::AddImage | Self::SignatureImage | Self::WatermarkImage => &texts.add_image,
@@ -105,6 +109,8 @@ impl Action {
             Self::Turn => &texts.rotate_hint,
             Self::Remove => &texts.remove_hint,
             Self::AddNote => &texts.add_note_hint,
+            Self::Highlight => &texts.highlight_hint,
+            Self::FillForm => &texts.fill_form_hint,
             Self::Sign => &texts.sign_hint,
             Self::BlankPage => &texts.blank_page_hint,
             Self::Watermark => &texts.watermark_hint,
@@ -177,7 +183,8 @@ impl Editor {
                 self.column.bar.menu(ui, column);
             });
             ui.menu_button(&texts().menu_tools, |ui| {
-                self.options(ui, &[Action::AddText, Action::AddNote]);
+                self.options(ui, &[Action::AddText, Action::AddNote, Action::Highlight]);
+                self.options(ui, &[Action::FillForm]);
                 ui.separator();
                 self.options(
                     ui,

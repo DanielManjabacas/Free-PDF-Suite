@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use assembler::{Color, Content, Ink, Mark, Picture};
+use assembler::{Color, Content, Ink, Mark, PageOrigin, Picture};
 use eframe::egui::{
     self, Align2, Area, Color32, Context, CursorIcon, Id, Key, Modal, Order, PointerButton, Pos2,
     Rect, Sense, Stroke, StrokeKind, Ui, Vec2, pos2, vec2,
@@ -11,11 +11,17 @@ use language::{fill, texts};
 
 use viewer::icons::{Icon, icon_button};
 
+use crate::files::PageId;
+use crate::form;
 use crate::menus::Action;
 use crate::page_view::{MarkPainter, PageView, color_of, paint_ink, put_corner};
 use crate::{Editor, Message, View};
 
-const COLORS: [Color; 5] = [[0, 0, 0], [20, 50, 160], [190, 20, 20], [0, 110, 50], [120, 120, 120]];
+pub const COLORS: [Color; 5] =
+    [[0, 0, 0], [20, 50, 160], [190, 20, 20], [0, 110, 50], [120, 120, 120]];
+/// Light, because the text is seen through them.
+const PEN_COLORS: [Color; 5] =
+    [[255, 236, 64], [160, 240, 130], [140, 214, 255], [255, 170, 210], [255, 200, 110]];
 const TEXT_SIZES: std::ops::RangeInclusive<f32> = 4.0..=200.0;
 const WIDTHS: std::ops::RangeInclusive<f32> = 5.0..=5000.0;
 /// The width of the area to sign, on the screen and on the page.
@@ -31,6 +37,8 @@ pub enum Tool {
     Text,
     Note,
     Draw,
+    /// Colors text, or any area where there is none.
+    Highlight,
     /// Puts something that is ready: a signature or an image.
     Place(Content),
 }
@@ -44,11 +52,14 @@ pub struct Marking {
     focus: bool,
     /// What is being drawn, in points of its page.
     drawn: Option<(usize, Vec<Vec<[f32; 2]>>)>,
+    /// Where a highlight started, in points of its page.
+    pen: Option<(usize, [f32; 2])>,
     pad: Option<Pad>,
     text_size: f32,
     color: Color,
     ink_color: Color,
     thickness: f32,
+    pen_color: Color,
 }
 
 impl Default for Marking {
@@ -59,11 +70,13 @@ impl Default for Marking {
             selected: None,
             focus: false,
             drawn: None,
+            pen: None,
             pad: None,
             text_size: 14.0,
             color: COLORS[0],
             ink_color: COLORS[1],
             thickness: 2.0,
+            pen_color: PEN_COLORS[0],
         }
     }
 }
@@ -86,6 +99,7 @@ impl Marking {
             Tool::Text => action == Action::AddText,
             Tool::Note => action == Action::AddNote,
             Tool::Draw => action == Action::Draw,
+            Tool::Highlight => action == Action::Highlight,
             Tool::Place(Content::Image { .. }) => action == Action::AddImage,
             Tool::Place(_) => action == Action::Sign,
         }
@@ -106,6 +120,7 @@ impl Marking {
         self.tool = Tool::Select;
         self.selected = None;
         self.drawn = None;
+        self.pen = None;
         self.pad = None;
     }
 }
@@ -118,11 +133,13 @@ impl Editor {
         self.message = match tool {
             Tool::Select => None,
             Tool::Draw => Some(Message::Done(texts().draw_hint.clone())),
+            Tool::Highlight => Some(Message::Done(texts().highlight_hint.clone())),
             _ => Some(Message::Done(texts().place_hint.clone())),
         };
         if tool != Tool::Select {
             self.view = View::Column;
         }
+        self.marking.pen = None;
         self.marking.tool = tool;
     }
 
@@ -170,10 +187,22 @@ impl Editor {
     pub(crate) fn marks(&mut self, ui: &mut Ui, index: usize, rect: Rect, page: Id) -> bool {
         let view = self.page_view(index, rect);
         let marks = self.pages.items()[index].choice.marks.clone();
+        let origin = self.pages.items()[index].choice.origin;
+        self.files.paint_highlights(ui.painter(), origin, view, &marks);
+        let select = self.marking.tool == Tool::Select;
+        let is_highlight = |mark: &Mark| matches!(mark.content, Content::Highlight { .. });
+        if select {
+            // First, because clicks are for what comes last.
+            for (number, mark) in marks.iter().enumerate().filter(|(_, mark)| is_highlight(mark)) {
+                self.mark(ui, view, (index, number), mark);
+            }
+            self.fields(ui, view, index);
+        } else {
+            form::paint(ui.painter(), view, &self.files, &self.pages.items()[index].choice);
+        }
         self.marking.painter.paint(ui.painter(), view, &self.pages.items()[index].choice);
-
-        if self.marking.tool == Tool::Select {
-            for (number, mark) in marks.iter().enumerate() {
+        if select {
+            for (number, mark) in marks.iter().enumerate().filter(|(_, mark)| !is_highlight(mark)) {
                 self.mark(ui, view, (index, number), mark);
             }
             return true;
@@ -187,6 +216,10 @@ impl Editor {
             self.draw(ui, view, index, &response);
             return false;
         }
+        if self.marking.tool == Tool::Highlight {
+            self.highlight(ui, view, index, &response);
+            return false;
+        }
         let content = match &self.marking.tool {
             Tool::Text => Content::Text {
                 text: String::new(),
@@ -195,7 +228,7 @@ impl Editor {
             },
             Tool::Note => Content::Note(String::new()),
             Tool::Place(content) => content.clone(),
-            Tool::Select | Tool::Draw => return false,
+            Tool::Select | Tool::Draw | Tool::Highlight => return false,
         };
         // A finger is already gone when its touch becomes a click.
         let pointer = response.interact_pointer_pos().or(response.hover_pos());
@@ -230,13 +263,17 @@ impl Editor {
         let id = ui.scope_id().with(("mark", place));
         // Thin things would be hard to hit.
         let rect = view.mark(mark).expand(3.0);
-        let response = ui.interact(rect, id, Sense::click_and_drag());
+        // Highlights stay on their text.
+        let fixed = matches!(mark.content, Content::Highlight { .. });
+        let sense = if fixed { Sense::click() } else { Sense::click_and_drag() };
+        let response = ui.interact(rect, id, sense);
         let name = describe(mark);
         let selected = self.marking.selected == Some(place);
         response
             .widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, selected, &name));
         if response.hovered() {
-            ui.ctx().set_cursor_icon(CursorIcon::Move);
+            let icon = if fixed { CursorIcon::PointingHand } else { CursorIcon::Move };
+            ui.ctx().set_cursor_icon(icon);
         }
         if (response.clicked() || response.drag_started()) && !selected {
             self.leave_mark();
@@ -269,7 +306,7 @@ impl Editor {
         let stroke = Stroke::new(1.5, ui.visuals().selection.bg_fill);
         ui.painter().rect_stroke(rect, 0.0, stroke, StrokeKind::Outside);
         let (width, height) = mark.content_size();
-        if matches!(mark.content, Content::Note(_)) || width <= 0.0 {
+        if fixed || matches!(mark.content, Content::Note(_)) || width <= 0.0 {
             return;
         }
         let corner = view.to_screen(mark.to_page([width, height]));
@@ -314,6 +351,66 @@ impl Editor {
         }
     }
 
+    /// Highlights from where the button was pressed to where it is.
+    fn highlight(&mut self, ui: &Ui, view: PageView, index: usize, response: &egui::Response) {
+        let page = self.pages.items()[index].choice.origin;
+        let color = self.marking.pen_color;
+        // Ask for it now, so that it is there when it is needed.
+        let text = self.files.text(page);
+        if response.hovered() && text.is_some_and(|text| text.glyph_count() > 0) {
+            ui.ctx().set_cursor_icon(CursorIcon::Text);
+        }
+        let pointer = response.interact_pointer_pos();
+        if response.double_clicked()
+            && let Some([x, y]) = pointer.map(|pointer| view.to_page(pointer))
+            && let Some(text) = self.files.text(page)
+            && let Some(glyph) = text.glyph_at(x, y)
+        {
+            let areas = text.rects(text.word_at(glyph)).into_iter().map(area_of).collect();
+            self.pages.marks_mut(index).extend(Mark::highlight(areas, color));
+        }
+        if response.drag_started()
+            && let Some(start) = ui.input(|input| input.pointer.press_origin()).or(pointer)
+        {
+            self.marking.pen = Some((index, view.to_page(start)));
+        }
+        let Some((_, start)) = self.marking.pen.filter(|(page, _)| *page == index) else { return };
+        let mark = pointer.and_then(|pointer| {
+            let end = view.to_page(view.rect.clamp(pointer));
+            Mark::highlight(self.highlighted(page, start, end), color)
+        });
+        if response.drag_stopped() {
+            self.marking.pen = None;
+            self.pages.marks_mut(index).extend(mark);
+        } else if let Some(mark) = mark {
+            self.files.paint_highlights(ui.painter(), page, view, &[mark]);
+        }
+    }
+
+    /// The text from one point to another, or all that is between them if there is none near.
+    fn highlighted(&mut self, page: PageId, start: [f32; 2], end: [f32; 2]) -> Vec<[f32; 4]> {
+        // How far from the text one can start, across and down.
+        const NEAR: [f32; 2] = [40.0, 8.0];
+
+        if let PageOrigin::Source { .. } = page {
+            let Some(text) = self.files.text(page) else { return Vec::new() };
+            let is_near = |line: engine::Rect| {
+                (line.left - NEAR[0]..line.right + NEAR[0]).contains(&start[0])
+                    && (line.top - NEAR[1]..line.bottom + NEAR[1]).contains(&start[1])
+            };
+            if text.rects(0..text.glyph_count()).into_iter().any(is_near) {
+                let [a, b] = [start, end].map(|[x, y]| text.boundary_at(x, y));
+                return text.rects(a.min(b)..a.max(b)).into_iter().map(area_of).collect();
+            }
+        }
+        vec![[
+            start[0].min(end[0]),
+            start[1].min(end[1]),
+            start[0].max(end[0]),
+            start[1].max(end[1]),
+        ]]
+    }
+
     /// Makes a mark of the lines that have been drawn.
     fn finish_drawing(&mut self) {
         let Some((page, strokes)) = self.marking.drawn.take() else { return };
@@ -344,7 +441,7 @@ impl Editor {
     /// Shows what floats over the pages: the options of the selected mark, of the drawing, and the
     /// question for a signature.
     pub(crate) fn mark_options(&mut self, ui: &Ui, place: Rect, selected: Option<Rect>) {
-        if self.marking.tool == Tool::Draw {
+        if matches!(self.marking.tool, Tool::Draw | Tool::Highlight) {
             self.drawing_options(ui.ctx(), place);
         }
         if let Some(rect) = selected {
@@ -394,13 +491,17 @@ impl Editor {
                                     .speed(0.2)
                                     .max_decimals(1);
                                 ui.add(drag).on_hover_text(&texts().text_size);
-                                colors(ui, color);
+                                colors(ui, &COLORS, color);
                                 self.marking.text_size = *size;
                                 self.marking.color = *color;
                             }
                             Content::Drawing { color, .. } => {
-                                colors(ui, color);
+                                colors(ui, &COLORS, color);
                                 self.marking.ink_color = *color;
+                            }
+                            Content::Highlight { color, .. } => {
+                                colors(ui, &PEN_COLORS, color);
+                                self.marking.pen_color = *color;
                             }
                             Content::Image { picture, .. } => {
                                 let button = ui.button(&texts().remove_paper);
@@ -433,7 +534,12 @@ impl Editor {
             .show(ctx, |ui| {
                 egui::Frame::popup(ui.style()).show(ui, |ui| {
                     ui.horizontal(|ui| {
-                        colors(ui, &mut self.marking.ink_color);
+                        if self.marking.tool == Tool::Highlight {
+                            colors(ui, &PEN_COLORS, &mut self.marking.pen_color);
+                            done = ui.button(&texts().done).clicked();
+                            return;
+                        }
+                        colors(ui, &COLORS, &mut self.marking.ink_color);
                         let drag = egui::DragValue::new(&mut self.marking.thickness)
                             .range(0.5..=30.0)
                             .speed(0.1)
@@ -490,7 +596,7 @@ impl Editor {
                 }
                 image = ui.button(&texts().use_image).clicked();
                 cancel = ui.button(&texts().cancel).clicked();
-                colors(ui, color);
+                colors(ui, &COLORS, color);
             });
         });
         let color = *color;
@@ -552,7 +658,7 @@ fn resize(mark: &mut Mark, point: [f32; 2]) {
         Content::Image { width, .. } | Content::Drawing { width, .. } => {
             *width = (*width * factor).clamp(*WIDTHS.start(), *WIDTHS.end());
         }
-        Content::Note(_) => {}
+        Content::Note(_) | Content::Highlight { .. } => {}
     }
     put_corner(mark, corner);
 }
@@ -562,8 +668,8 @@ pub fn ask_for_image() -> Option<std::path::PathBuf> {
 }
 
 /// Buttons to choose a color.
-pub fn colors(ui: &mut Ui, chosen: &mut Color) {
-    for color in COLORS {
+pub fn colors(ui: &mut Ui, palette: &[Color], chosen: &mut Color) {
+    for &color in palette {
         let (rect, response) = ui.allocate_exact_size(Vec2::splat(18.0), Sense::click());
         let selected = *chosen == color;
         let [red, green, blue] = color;
@@ -580,6 +686,10 @@ pub fn colors(ui: &mut Ui, chosen: &mut Color) {
     }
 }
 
+fn area_of(rect: engine::Rect) -> [f32; 4] {
+    [rect.left, rect.top, rect.right, rect.bottom]
+}
+
 /// How a mark is called for screen readers.
 fn describe(mark: &Mark) -> String {
     match &mark.content {
@@ -587,5 +697,6 @@ fn describe(mark: &Mark) -> String {
         Content::Note(text) => format!("{}: {text}", texts().note),
         Content::Image { .. } => texts().image.clone(),
         Content::Drawing { .. } => texts().drawing.clone(),
+        Content::Highlight { .. } => texts().highlight.clone(),
     }
 }

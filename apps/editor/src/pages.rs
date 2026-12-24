@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use assembler::{Mark, PageChoice, PageOrigin, Watermark};
+use assembler::{Field, FieldValue, Mark, PageChoice, PageOrigin, Watermark};
 
 use crate::files::PageId;
 
@@ -33,7 +33,17 @@ impl Pages {
     pub fn insert(&mut self, index: usize, pages: &[PageId]) {
         self.items.iter_mut().for_each(|item| item.selected = false);
         let index = index.min(self.items.len());
-        let new = pages.iter().map(|&page| Item { choice: page.into(), selected: true });
+        let new = pages.iter().map(|&page| {
+            let mut choice = PageChoice::from(page);
+            // What the user wrote in the form of a source is the same on all of its pages.
+            if let Some(other) =
+                self.items.iter().find(|item| same_source(item.choice.origin, page))
+            {
+                choice.filled = other.choice.filled.clone();
+            }
+            Item { choice, selected: true }
+        });
+        let new: Vec<_> = new.collect();
         self.items.splice(index..index, new);
         self.anchor = index;
     }
@@ -63,6 +73,22 @@ impl Pages {
     /// What is on top of a page, to change it.
     pub fn marks_mut(&mut self, index: usize) -> &mut Vec<Mark> {
         Arc::make_mut(&mut self.items[index].choice.marks)
+    }
+
+    /// Writes something in a field of the page at `index`, and wherever else the field is.
+    pub fn fill(&mut self, index: usize, field: &Field, value: FieldValue) {
+        let choice = &self.items[index].choice;
+        let page = choice.origin;
+        let mut filled = choice.filled.clone();
+        let values = Arc::make_mut(&mut filled);
+        if value == field.value {
+            values.remove(&field.id);
+        } else {
+            values.insert(field.id, value);
+        }
+        for item in self.items.iter_mut().filter(|item| same_source(item.choice.origin, page)) {
+            item.choice.filled = filled.clone();
+        }
     }
 
     /// Changes the watermark of all pages, or only of the selected ones.
@@ -135,6 +161,13 @@ impl Pages {
     }
 }
 
+fn same_source(a: PageId, b: PageId) -> bool {
+    match (a, b) {
+        (PageOrigin::Source { source: a, .. }, PageOrigin::Source { source: b, .. }) => a == b,
+        _ => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -179,6 +212,30 @@ mod tests {
         assert_eq!((pages.count_from(0), pages.count_from(1)), (5, 2));
         assert!(pages.contains(PageOrigin::Source { source: 1, page: 8 }));
         assert!(!pages.contains(PageOrigin::Source { source: 0, page: 8 }));
+    }
+
+    #[test]
+    fn fills_in_fields_on_all_the_pages_of_a_source() {
+        let text = |text: &str| FieldValue::Text(text.to_owned());
+        let field = Field {
+            id: (7, 0),
+            name: String::new(),
+            area: [0.0; 4],
+            kind: assembler::FieldKind::Text { multiline: false, max_length: None },
+            size: None,
+            alignment: 0,
+            value: text("old"),
+        };
+        let mut pages = pages(&[]);
+        let other = PageOrigin::Source { source: 1, page: 0 };
+        pages.insert(0, &[other, PageOrigin::Blank { width: 5, height: 5 }]);
+        pages.fill(3, &field, text("new"));
+        pages.insert(0, &[PageOrigin::Source { source: 0, page: 9 }]);
+        let filled: Vec<_> = pages.items.iter().map(|item| item.choice.filled.len()).collect();
+        assert_eq!(filled, [1, 0, 0, 1, 1, 1, 1, 1]);
+        // The value of the file is no change.
+        pages.fill(4, &field, text("old"));
+        assert!(pages.items.iter().all(|item| item.choice.filled.is_empty()));
     }
 
     #[test]

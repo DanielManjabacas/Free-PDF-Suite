@@ -8,7 +8,10 @@ use std::collections::HashMap;
 use std::io::{Cursor, Read, Write};
 use std::sync::Arc;
 
-use assembler::{Color, Content, Ink, Mark, PageChoice, PageOrigin, Picture, Stamp, Watermark};
+use assembler::{
+    Area, Color, Content, FieldId, FieldValue, Filled, Ink, Mark, PageChoice, PageOrigin, Picture,
+    Stamp, Watermark,
+};
 use serde::{Deserialize, Serialize};
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
@@ -16,10 +19,12 @@ use zip::{CompressionMethod, ZipArchive, ZipWriter};
 pub const EXTENSION: &str = "fpdfproj";
 const MANIFEST: &str = "project.json";
 /// Goes up when older versions of the app could not read new projects correctly.
-const FORMAT: u32 = 3;
-/// Older versions can read projects without blank pages and watermarks.
+const FORMAT: u32 = 4;
+/// Older versions can read projects without highlights and forms that are filled in.
+const FORMAT_WITH_WATERMARKS: u32 = 3;
+/// Even older ones, those without blank pages and watermarks.
 const FORMAT_WITH_MARKS: u32 = 2;
-/// Even older ones, those without marks.
+/// The first ones, those without marks.
 const FIRST_FORMAT: u32 = 1;
 
 pub struct Project {
@@ -53,6 +58,24 @@ struct ManifestSource {
     name: String,
     /// The PDF inside the project.
     file: String,
+    /// What the user wrote in its form.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    fields: Vec<ManifestField>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct ManifestField {
+    /// The number and the generation of the field in the PDF.
+    id: FieldId,
+    #[serde(flatten)]
+    value: ManifestValue,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum ManifestValue {
+    Text(String),
+    State(String),
 }
 
 #[derive(Serialize, Deserialize)]
@@ -122,6 +145,10 @@ enum ManifestContent {
         color: Color,
         strokes: Vec<Vec<[f32; 2]>>,
     },
+    Highlight {
+        color: Color,
+        areas: Vec<Area>,
+    },
 }
 
 impl Project {
@@ -137,11 +164,17 @@ impl Project {
         let manifest: Manifest =
             serde_json::from_value(value).map_err(|_| ProjectError::Damaged)?;
 
+        let mut filled = Vec::new();
         let sources = manifest
             .sources
             .into_iter()
             .map(|source| {
                 let data = Arc::new(read_entry(&mut archive, &source.file)?);
+                let values = source.fields.into_iter().map(|field| match field.value {
+                    ManifestValue::Text(text) => (field.id, FieldValue::Text(text)),
+                    ManifestValue::State(state) => (field.id, FieldValue::State(state)),
+                });
+                filled.push(Arc::new(values.collect::<Filled>()));
                 Ok(ProjectSource { name: source.name, data })
             })
             .collect::<Result<Vec<_>, _>>()?;
@@ -163,6 +196,10 @@ impl Project {
                 quarter_turns: page.quarter_turns % 4,
                 watermark: watermark.transpose()?,
                 marks: Arc::new(marks),
+                filled: match page.blank {
+                    Some(_) => Arc::default(),
+                    None => filled.get(page.source).cloned().unwrap_or_default(),
+                },
             })
         });
         let pages = pages.collect::<Result<_, _>>()?;
@@ -174,10 +211,17 @@ impl Project {
         let sources = self.sources.iter().enumerate();
         let mut pictures: Vec<&Picture> = Vec::new();
         let is_new = |page: &PageChoice| {
+            let mut marks = page.marks.iter();
+            !page.filled.is_empty()
+                || marks.any(|mark| matches!(mark.content, Content::Highlight { .. }))
+        };
+        let has_watermark = |page: &PageChoice| {
             page.watermark.is_some() || matches!(page.origin, PageOrigin::Blank { .. })
         };
         let format = if self.pages.iter().any(is_new) {
             FORMAT
+        } else if self.pages.iter().any(has_watermark) {
+            FORMAT_WITH_WATERMARKS
         } else if self.pages.iter().any(|page| !page.marks.is_empty()) {
             FORMAT_WITH_MARKS
         } else {
@@ -189,6 +233,7 @@ impl Project {
                 .map(|(index, source)| ManifestSource {
                     name: source.name.clone(),
                     file: file(index),
+                    fields: write_fields(index, &self.pages),
                 })
                 .collect(),
             pages: self
@@ -286,6 +331,20 @@ fn read_watermark(
     Ok(Arc::new(Watermark { stamp, width, angle, opacity }))
 }
 
+/// What the user wrote in the form of a source. All of its pages have the same.
+fn write_fields(source: usize, pages: &[PageChoice]) -> Vec<ManifestField> {
+    let is_from = |choice: &&PageChoice| matches!(choice.origin, PageOrigin::Source { source: it, .. } if it == source);
+    let filled = pages.iter().find(is_from).map(|choice| choice.filled.iter());
+    let field = |(&id, value): (&FieldId, &FieldValue)| {
+        let value = match value.clone() {
+            FieldValue::Text(text) => ManifestValue::Text(text),
+            FieldValue::State(state) => ManifestValue::State(state),
+        };
+        ManifestField { id, value }
+    };
+    filled.into_iter().flatten().map(field).collect()
+}
+
 fn write_mark<'a>(mark: &'a Mark, pictures: &mut Vec<&'a Picture>) -> ManifestMark {
     let content = match &mark.content {
         Content::Text { text, size, color } => {
@@ -302,6 +361,9 @@ fn write_mark<'a>(mark: &'a Mark, pictures: &mut Vec<&'a Picture>) -> ManifestMa
             color: *color,
             strokes: ink.strokes.clone(),
         },
+        Content::Highlight { areas, color } => {
+            ManifestContent::Highlight { color: *color, areas: areas.to_vec() }
+        }
     };
     ManifestMark { x: mark.x, y: mark.y, quarter_turns: mark.quarter_turns, content }
 }
@@ -319,6 +381,9 @@ fn read_mark(
         }
         ManifestContent::Drawing { width, height, thickness, color, strokes } => {
             Content::Drawing { ink: Arc::new(Ink { height, thickness, strokes }), width, color }
+        }
+        ManifestContent::Highlight { color, areas } => {
+            Content::Highlight { areas: Arc::new(areas), color }
         }
     };
     Ok(Mark { x: mark.x, y: mark.y, quarter_turns: mark.quarter_turns % 4, content })
@@ -374,6 +439,10 @@ mod tests {
             Content::Image { picture: picture.clone(), width: 80.0 },
             Content::Image { picture: picture.clone(), width: 40.0 },
             Content::Drawing { ink: Arc::new(ink), width: 33.3, color: [0, 0, 255] },
+            Content::Highlight {
+                areas: Arc::new(vec![[0.0, 0.5, 30.0, 12.0]]),
+                color: [255, 230, 0],
+            },
         ];
         let marks = contents.map(|content| Mark { x: 1.25, y: 700.1, quarter_turns: 1, content });
         let mut project = project();
@@ -383,6 +452,11 @@ mod tests {
         let text = Stamp::Text { text: "Borrador".to_owned(), color: [9, 8, 7] };
         project.pages[2].watermark = Some(Arc::new(watermark(text)));
         project.pages[0].watermark = Some(Arc::new(watermark(Stamp::Image(picture))));
+        let values = [
+            ((12, 0), FieldValue::Text("Año".to_owned())),
+            ((3, 1), FieldValue::State("Yes".to_owned())),
+        ];
+        project.pages[0].filled = Arc::new(Filled::from(values));
         let data = project.write().unwrap();
         assert!(Project::read(&data).ok().unwrap().pages == project.pages);
         // The image is there once.
@@ -406,7 +480,7 @@ mod tests {
         let mut archive = ZipWriter::new(Cursor::new(Vec::new()));
         let options = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
         archive.start_file(MANIFEST, options).unwrap();
-        archive.write_all(br#"{"format": 4, "layers": []}"#).unwrap();
+        archive.write_all(br#"{"format": 5, "layers": []}"#).unwrap();
         let later = archive.finish().unwrap().into_inner();
         assert_eq!(Project::read(&later).err(), Some(ProjectError::TooNew));
     }

@@ -693,3 +693,122 @@ fn puts_watermarks_on_all_pages_or_some() {
     test.0.run_steps(3);
     assert_eq!(count(&mut test, "otra.pdf"), [1, 1, 1]);
 }
+
+#[test]
+fn highlights_text() {
+    let folder = folder("highlight");
+    let mut test = Test::new(&[FIRST]);
+    test.wait_for("Páginas: 3, seleccionadas: 0");
+    let title = engine::open(fs::read(sample(FIRST)).unwrap(), "").unwrap();
+    let size = title.page_sizes()[0];
+    let title = title.text(0).find("Página uno")[0][0];
+
+    test.choose("Herramientas", "Resaltar texto");
+    test.wait_for("Arrastra sobre el texto");
+    let page = big_page(&test);
+    let scale = page.width() / size.width;
+    let point = |x: f32| page.min + vec2(x, (title.top + title.bottom) / 2.0) * scale;
+    // The text of the page is read in the meantime.
+    std::thread::sleep(Duration::from_millis(300));
+    test.0.run_steps(3);
+    drag(&mut test, &[point(title.left - 5.0), point(title.right + 5.0)]);
+    let highlights = |test: &Test| {
+        let marks = test.0.query_all_by_label("Resaltar texto").map(|mark| mark.rect());
+        // The button of the toolbar has the same name.
+        marks.filter(|rect| rect.top() > page.top()).collect::<Vec<_>>()
+    };
+    // The tool is for more than one.
+    assert!(highlights(&test).is_empty());
+    test.click("Listo");
+    let found = highlights(&test);
+    assert_eq!(found.len(), 1);
+    assert!((found[0].width() / scale - (title.right - title.left)).abs() < 12.0, "{found:?}");
+
+    // It has the color of the last choice, and is in the new file.
+    click_at(&mut test, found[0].center());
+    test.click("Color #a0f082");
+    let path = folder.join("resaltado.pdf");
+    test.editor().export(path.clone());
+    test.wait_for("PDF creado:");
+    let result = engine::open(fs::read(&path).unwrap(), "").unwrap().render(0, 1.0, 10_000);
+    let count = result.rgba.chunks(4).filter(|pixel| pixel[..3] == [160, 240, 130]).count();
+    assert!(count > 200, "{count}");
+    test.0.key_press(Key::Delete);
+    test.0.run_steps(3);
+    assert!(highlights(&test).is_empty());
+}
+
+#[test]
+fn fills_in_a_form() {
+    use eframe::egui::Role;
+
+    let folder = folder("form");
+    let mut test = Test::new(&["form.pdf"]);
+    test.wait_for("Páginas: 2, seleccionadas: 0");
+    test.choose("Herramientas", "Rellenar formulario");
+    test.wait_for("Haz clic en los campos");
+    // Small enough to have the whole form in the window.
+    test.choose("Ver", "Tamaño real");
+    (0..3).for_each(|_| test.click("Alejar"));
+    let value = |test: &Test, role, name| {
+        test.0.get_by_role_and_label(role, name).value().unwrap_or_default().to_owned()
+    };
+    assert_eq!(value(&test, Role::TextInput, "Name"), "Ana");
+    // Only what can be changed is there.
+    assert!(test.0.query_by_label("Number").is_none());
+
+    test.0.get_by_role_and_label(Role::TextInput, "Name").click();
+    test.0.run_steps(3);
+    test.0.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    test.0.event(Event::Text("Dani Ñ".to_owned()));
+    test.0.run_steps(3);
+    test.0.get_by_role_and_label(Role::TextInput, "Postal code").click();
+    test.0.run_steps(3);
+    // There is only room for five.
+    test.0.event(Event::Text("280013".to_owned()));
+    test.0.run_steps(3);
+    test.click("Newsletter");
+    test.0.get_all_by_label("Size").last().unwrap().click();
+    test.0.run_steps(3);
+    test.0.get_by_role_and_label(Role::ComboBox, "Country").click();
+    test.0.run_steps(3);
+    test.click("Italy");
+
+    // The project keeps it.
+    let project = folder.join("form.fpdfproj");
+    test.editor().save_project(project.clone());
+    test.wait_for("Proyecto guardado");
+    let mut test = Test::new(&[]);
+    test.wait_for("Páginas: 0");
+    test.editor().open(project);
+    test.wait_for("Páginas: 2, seleccionadas: 0");
+    let path = folder.join("relleno.pdf");
+    test.editor().export(path.clone());
+    test.wait_for("PDF creado:");
+    let source = assembler::Source::read(&fs::read(&path).unwrap(), "").unwrap();
+    let values: Vec<_> = source.fields()[0]
+        .iter()
+        .map(|field| match &field.value {
+            assembler::FieldValue::Text(value) | assembler::FieldValue::State(value) => {
+                value.clone()
+            }
+        })
+        .collect();
+    assert_eq!(values, ["Dani Ñ", "28001", "", "Yes", "L", "L", "L", "Italy", "Red"]);
+
+    // Undo goes back one change at a time.
+    test.choose("Herramientas", "Rellenar formulario");
+    // Small enough to have the whole form in the window.
+    test.choose("Ver", "Tamaño real");
+    (0..3).for_each(|_| test.click("Alejar"));
+    let is_on = |test: &Test| {
+        let toggled = test.0.get_by_label("Newsletter").accesskit_node().toggled();
+        toggled == Some(eframe::egui::accesskit::Toggled::True)
+    };
+    assert!(is_on(&test));
+    test.click("Newsletter");
+    assert!(!is_on(&test));
+    test.0.key_press_modifiers(Modifiers::COMMAND, Key::Z);
+    test.0.run_steps(3);
+    assert!(is_on(&test));
+}
