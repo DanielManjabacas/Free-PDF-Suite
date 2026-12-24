@@ -39,6 +39,9 @@ print = Afdrukken
 printing = Bezig met afdrukken...
 print_progress = Pagina {number} van {total}
 print_failed = Afdrukken is mislukt: {error}
+edit_document = Dit document bewerken
+editor_missing = Free PDF Editor staat niet op deze computer. Het installatieprogramma bevat beide apps.
+editor_failed = Free PDF Editor kan niet worden geopend: {error}
 
 # Reader
 first_page = Eerste pagina
@@ -126,6 +129,13 @@ export_pdf = PDF exporteren
 export_pdf_hint = De uiteindelijke PDF met al deze pagina's maken
 export_selected = Selectie exporteren
 export_selected_hint = Een aparte PDF maken met alleen de geselecteerde pagina's
+export_smaller = Kleinere pdf exporteren
+export_smaller_hint = Een lichtere pdf maken, met minder details in foto's en scans. De tekst verandert niet.
+quality_high = Hoge kwaliteit, om af te drukken
+quality_medium = Gemiddelde kwaliteit, om op een scherm te lezen
+quality_low = Lage kwaliteit, zo klein mogelijk
+smaller_created = Pdf gemaakt: {path}. Deze is {size} in plaats van {before}.
+file_smaller = verkleind
 split = Pagina's splitsen
 split_hint = Eén PDF per pagina maken: van de geselecteerde pagina's of van alle
 

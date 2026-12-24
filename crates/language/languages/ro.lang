@@ -39,6 +39,9 @@ print = Tipărire
 printing = Se tipărește...
 print_progress = Pagina {number} din {total}
 print_failed = Nu s-a putut tipări: {error}
+edit_document = Editați acest document
+editor_missing = Free PDF Editor nu este pe acest computer. Programul de instalare conține ambele aplicații.
+editor_failed = Free PDF Editor nu a putut fi deschis: {error}
 
 # Reader
 first_page = Prima pagină
@@ -126,6 +129,13 @@ export_pdf = Exportă PDF
 export_pdf_hint = Creează PDF-ul final cu toate aceste pagini
 export_selected = Exportă selecția
 export_selected_hint = Creează un PDF separat doar cu paginile selectate
+export_smaller = Exportare PDF redus
+export_smaller_hint = Creați un PDF mai mic, cu mai puține detalii în fotografii și scanări. Textul nu se schimbă.
+quality_high = Calitate înaltă, pentru imprimare
+quality_medium = Calitate medie, pentru citit pe ecran
+quality_low = Calitate scăzută, cât mai mic posibil
+smaller_created = PDF creat: {path}. Ocupă {size} în loc de {before}.
+file_smaller = redus
 split = Separă paginile
 split_hint = Creează câte un PDF pentru fiecare pagină: cele selectate sau toate
 

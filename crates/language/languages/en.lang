@@ -39,6 +39,9 @@ print = Print
 printing = Printing...
 print_progress = Page {number} of {total}
 print_failed = Could not print: {error}
+edit_document = Edit this document
+editor_missing = Free PDF Editor is not on this computer. The installer has both apps.
+editor_failed = Free PDF Editor could not be opened: {error}
 
 # Reader
 first_page = First page
@@ -126,6 +129,13 @@ export_pdf = Export PDF
 export_pdf_hint = Create the final PDF with all these pages
 export_selected = Export selection
 export_selected_hint = Create a separate PDF with only the selected pages
+export_smaller = Export smaller PDF
+export_smaller_hint = Create a lighter PDF, whose photos and scans have less detail. Text stays the same.
+quality_high = High quality, to print
+quality_medium = Medium quality, to read on a screen
+quality_low = Low quality, as small as possible
+smaller_created = PDF created: {path}. It takes {size}, instead of {before}.
+file_smaller = smaller
 split = Split pages
 split_hint = Create one PDF per page: of the selected pages, or of all of them
 

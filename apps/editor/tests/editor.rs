@@ -812,3 +812,34 @@ fn fills_in_a_form() {
     test.0.run_steps(3);
     assert!(is_on(&test));
 }
+
+#[test]
+fn exports_smaller_files() {
+    let folder = folder("smaller");
+    let image = folder.join("foto.png");
+    let pixels = image::RgbImage::from_fn(800, 800, |x, y| {
+        image::Rgb([(x / 4) as u8, (y / 4) as u8, ((x * y) % 61) as u8])
+    });
+    pixels.save(&image).unwrap();
+    let mut test = Test::new(&[FIRST]);
+    test.wait_for("Páginas: 3, seleccionadas: 0");
+    test.editor().place_image(&image, true);
+    test.0.run_steps(3);
+    let page = big_page(&test);
+    click_at(&mut test, page.min + vec2(300.0, 300.0));
+
+    test.choose("Archivo", "Exportar PDF reducido");
+    test.0.run_steps(3);
+    test.0.get_by_label("Calidad media, para leer en pantalla");
+    test.click("Cancelar");
+    assert!(test.0.query_by_label("Calidad media, para leer en pantalla").is_none());
+
+    let (normal, smaller) = (folder.join("normal.pdf"), folder.join("reducido.pdf"));
+    test.editor().export(normal.clone());
+    test.wait_for("normal.pdf");
+    test.editor().export_smaller(smaller.clone(), editor::Quality::Medium);
+    test.wait_for("en lugar de");
+    let size = |path: &Path| fs::metadata(path).unwrap().len();
+    assert!(size(&smaller) * 3 < size(&normal), "{} {}", size(&smaller), size(&normal));
+    assert_eq!(titles(&smaller), ["uno", "dos", "tres"]);
+}

@@ -39,6 +39,9 @@ print = Εκτύπωση
 printing = Γίνεται εκτύπωση...
 print_progress = Σελίδα {number} από {total}
 print_failed = Η εκτύπωση απέτυχε: {error}
+edit_document = Επεξεργασία αυτού του εγγράφου
+editor_missing = Το Free PDF Editor δεν υπάρχει σε αυτόν τον υπολογιστή. Το πρόγραμμα εγκατάστασης έχει και τις δύο εφαρμογές.
+editor_failed = Δεν ήταν δυνατό το άνοιγμα του Free PDF Editor: {error}
 
 # Reader
 first_page = Πρώτη σελίδα
@@ -126,6 +129,13 @@ export_pdf = Εξαγωγή PDF
 export_pdf_hint = Δημιουργία του τελικού PDF με όλες αυτές τις σελίδες
 export_selected = Εξαγωγή επιλογής
 export_selected_hint = Δημιουργία ξεχωριστού PDF μόνο με τις επιλεγμένες σελίδες
+export_smaller = Εξαγωγή μικρότερου PDF
+export_smaller_hint = Δημιουργία ελαφρύτερου PDF, με λιγότερη λεπτομέρεια σε φωτογραφίες και σαρώσεις. Το κείμενο δεν αλλάζει.
+quality_high = Υψηλή ποιότητα, για εκτύπωση
+quality_medium = Μέτρια ποιότητα, για ανάγνωση στην οθόνη
+quality_low = Χαμηλή ποιότητα, όσο πιο μικρό γίνεται
+smaller_created = Το PDF δημιουργήθηκε: {path}. Πιάνει {size} αντί για {before}.
+file_smaller = μικρότερο
 split = Διαχωρισμός σελίδων
 split_hint = Δημιουργία ενός PDF ανά σελίδα: από τις επιλεγμένες ή από όλες
 

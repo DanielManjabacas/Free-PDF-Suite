@@ -39,6 +39,9 @@ print = Prindi
 printing = Printimine...
 print_progress = Lehekülg {number} / {total}
 print_failed = Printimine ebaõnnestus: {error}
+edit_document = Muuda seda dokumenti
+editor_missing = Free PDF Editor ei ole selles arvutis. Paigaldusprogrammis on mõlemad rakendused.
+editor_failed = Free PDF Editori ei saanud avada: {error}
 
 # Reader
 first_page = Esimene lehekülg
@@ -126,6 +129,13 @@ export_pdf = Ekspordi PDF
 export_pdf_hint = Loo kõigist nendest lehekülgedest lõplik PDF
 export_selected = Ekspordi valik
 export_selected_hint = Loo eraldi PDF ainult valitud lehekülgedest
+export_smaller = Ekspordi väiksem PDF
+export_smaller_hint = Loo väiksem PDF, mille fotodel ja skannitud lehtedel on vähem detaile. Tekst ei muutu.
+quality_high = Kõrge kvaliteet, printimiseks
+quality_medium = Keskmine kvaliteet, ekraanilt lugemiseks
+quality_low = Madal kvaliteet, võimalikult väike
+smaller_created = PDF loodud: {path}. Selle suurus on {size}, mitte {before}.
+file_smaller = väiksem
 split = Eralda leheküljed
 split_hint = Loo iga lehekülje kohta üks PDF: valitutest või kõigist
 

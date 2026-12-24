@@ -39,6 +39,9 @@ print = Udskriv
 printing = Udskriver...
 print_progress = Side {number} af {total}
 print_failed = Kunne ikke udskrive: {error}
+edit_document = Rediger dette dokument
+editor_missing = Free PDF Editor findes ikke på denne computer. Installationsprogrammet har begge apps.
+editor_failed = Free PDF Editor kunne ikke åbnes: {error}
 
 # Reader
 first_page = Første side
@@ -126,6 +129,13 @@ export_pdf = Eksportér PDF
 export_pdf_hint = Opret den endelige PDF med alle disse sider
 export_selected = Eksportér markering
 export_selected_hint = Opret en separat PDF med kun de markerede sider
+export_smaller = Eksportér mindre PDF
+export_smaller_hint = Opret en PDF, der fylder mindre, med færre detaljer i fotos og scanninger. Teksten ændres ikke.
+quality_high = Høj kvalitet, til udskrivning
+quality_medium = Middel kvalitet, til læsning på skærm
+quality_low = Lav kvalitet, så lille som muligt
+smaller_created = PDF oprettet: {path}. Den fylder {size} i stedet for {before}.
+file_smaller = mindre
 split = Opdel sider
 split_hint = Opret én PDF pr. side: af de markerede sider eller af alle
 

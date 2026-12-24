@@ -39,6 +39,9 @@ print = Tulosta
 printing = Tulostetaan...
 print_progress = Sivu {number}/{total}
 print_failed = Tulostus epäonnistui: {error}
+edit_document = Muokkaa tätä asiakirjaa
+editor_missing = Free PDF Editor ei ole tällä tietokoneella. Asennusohjelmassa on molemmat sovellukset.
+editor_failed = Free PDF Editoria ei voitu avata: {error}
 
 # Reader
 first_page = Ensimmäinen sivu
@@ -126,6 +129,13 @@ export_pdf = Vie PDF
 export_pdf_hint = Luo lopullinen PDF kaikista näistä sivuista
 export_selected = Vie valinta
 export_selected_hint = Luo erillinen PDF vain valituista sivuista
+export_smaller = Vie pienempi PDF
+export_smaller_hint = Luo kevyempi PDF, jonka valokuvissa ja skannauksissa on vähemmän yksityiskohtia. Teksti ei muutu.
+quality_high = Korkea laatu, tulostukseen
+quality_medium = Keskitaso, näytöltä lukemiseen
+quality_low = Matala laatu, mahdollisimman pieni
+smaller_created = PDF luotu: {path}. Sen koko on {size}, ennen {before}.
+file_smaller = pienempi
 split = Erota sivut
 split_hint = Luo yksi PDF sivua kohti: valituista sivuista tai kaikista
 

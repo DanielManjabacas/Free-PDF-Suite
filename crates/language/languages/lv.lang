@@ -39,6 +39,9 @@ print = Drukāt
 printing = Drukā...
 print_progress = {number}. lapa no {total}
 print_failed = Neizdevās izdrukāt: {error}
+edit_document = Rediģēt šo dokumentu
+editor_missing = Free PDF Editor nav šajā datorā. Instalētājā ir abas lietotnes.
+editor_failed = Free PDF Editor neizdevās atvērt: {error}
 
 # Reader
 first_page = Pirmā lapa
@@ -126,6 +129,13 @@ export_pdf = Eksportēt PDF
 export_pdf_hint = Izveidot gala PDF ar visām šīm lapām
 export_selected = Eksportēt atlasi
 export_selected_hint = Izveidot atsevišķu PDF tikai ar atlasītajām lapām
+export_smaller = Eksportēt mazāku PDF
+export_smaller_hint = Izveidot mazāku PDF, kura fotoattēlos un skenējumos ir mazāk detaļu. Teksts nemainās.
+quality_high = Augsta kvalitāte, drukāšanai
+quality_medium = Vidēja kvalitāte, lasīšanai ekrānā
+quality_low = Zema kvalitāte, cik mazs vien iespējams
+smaller_created = PDF izveidots: {path}. Tas aizņem {size}, nevis {before}.
+file_smaller = samazināts
 split = Sadalīt lapas
 split_hint = Izveidot vienu PDF katrai lapai: no atlasītajām vai no visām
 

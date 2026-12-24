@@ -39,6 +39,9 @@ print = Skriv ut
 printing = Skriver ut...
 print_progress = Sida {number} av {total}
 print_failed = Det gick inte att skriva ut: {error}
+edit_document = Redigera det här dokumentet
+editor_missing = Free PDF Editor finns inte på den här datorn. Installationsprogrammet har båda apparna.
+editor_failed = Free PDF Editor kunde inte öppnas: {error}
 
 # Reader
 first_page = Första sidan
@@ -126,6 +129,13 @@ export_pdf = Exportera PDF
 export_pdf_hint = Skapa den färdiga PDF:en med alla dessa sidor
 export_selected = Exportera markering
 export_selected_hint = Skapa en separat PDF med bara de markerade sidorna
+export_smaller = Exportera mindre PDF
+export_smaller_hint = Skapa en lättare PDF, med färre detaljer i foton och skanningar. Texten ändras inte.
+quality_high = Hög kvalitet, för utskrift
+quality_medium = Medelhög kvalitet, för läsning på skärm
+quality_low = Låg kvalitet, så liten som möjligt
+smaller_created = PDF skapad: {path}. Den tar {size} i stället för {before}.
+file_smaller = mindre
 split = Dela upp sidor
 split_hint = Skapa en PDF per sida: av de markerade sidorna eller av alla
 

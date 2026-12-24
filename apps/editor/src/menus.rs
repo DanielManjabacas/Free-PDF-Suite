@@ -1,5 +1,6 @@
 //! What the user can do from the menus, the buttons and the keyboard.
 
+use assembler::Quality;
 use eframe::egui::{Key, KeyboardShortcut, Modifiers, Response, Ui};
 use language::texts;
 use viewer::menu::{bar, ctrl, item, toggle};
@@ -17,6 +18,10 @@ pub enum Action {
     SaveAs,
     Export,
     ExportSelected,
+    /// Asks for the quality first.
+    ExportSmaller,
+    /// An export with the quality that the user chose.
+    ExportSmallerFile(Quality),
     Split,
     Print,
     Quit,
@@ -72,6 +77,7 @@ impl Action {
             Self::SaveAs => &texts.save_project_as,
             Self::Export => &texts.export_pdf,
             Self::ExportSelected => &texts.export_selected,
+            Self::ExportSmaller | Self::ExportSmallerFile(_) => &texts.export_smaller,
             Self::Split => &texts.split,
             Self::Print => &texts.print,
             Self::Quit => &texts.quit,
@@ -105,6 +111,7 @@ impl Action {
             Self::Save => &texts.save_project_hint,
             Self::Export => &texts.export_pdf_hint,
             Self::ExportSelected => &texts.export_selected_hint,
+            Self::ExportSmaller => &texts.export_smaller_hint,
             Self::Split => &texts.split_hint,
             Self::Turn => &texts.rotate_hint,
             Self::Remove => &texts.remove_hint,
@@ -152,7 +159,7 @@ impl Editor {
                 ui.separator();
                 self.options(ui, &[Action::OpenPdf, Action::Attach]);
                 ui.separator();
-                self.options(ui, &[Action::Export, Action::ExportSelected]);
+                self.options(ui, &[Action::Export, Action::ExportSmaller, Action::ExportSelected]);
                 ui.separator();
                 if print::AVAILABLE {
                     self.options(ui, &[Action::Print]);

@@ -24,6 +24,7 @@ zip.workspace = true
 
 [dev-dependencies]
 egui_kittest.workspace = true
+image.workspace = true
 
 [build-dependencies]
 winresource.workspace = true

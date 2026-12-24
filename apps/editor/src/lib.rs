@@ -10,6 +10,7 @@ mod menus;
 mod page_view;
 mod pages;
 mod project;
+mod smaller;
 mod sources;
 mod watermarking;
 mod worker;
@@ -18,6 +19,7 @@ use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender};
 
+pub use assembler::Quality;
 use assembler::{PageChoice, PageOrigin};
 use eframe::egui::{
     self, Align, Align2, Context, CursorIcon, FontId, Frame, Id, Layout, Pos2, Rect, RichText,
@@ -55,6 +57,8 @@ pub struct Editor {
     marking: Marking,
     /// The options of the watermark, while they are open.
     watermark: Option<WatermarkOptions>,
+    /// The quality of a smaller PDF, while the app asks for it.
+    quality: Option<Quality>,
     /// The project file, once there is one.
     project: Option<PathBuf>,
     /// The name of the PDF that was opened, if this did not start with a project.
@@ -133,6 +137,7 @@ impl Editor {
             history: History::default(),
             marking: Marking::default(),
             watermark: None,
+            quality: None,
             project: None,
             opened: None,
             saved: Work::default(),
@@ -197,12 +202,25 @@ impl Editor {
     /// Writes the final document.
     pub fn export(&mut self, path: PathBuf) {
         let work = self.work();
-        self.start(Command::Export { path, pages: work.pages.clone(), work: Some(work) });
+        let pages = work.pages.clone();
+        self.start(Command::Export { path, pages, quality: None, work: Some(work) });
+    }
+
+    /// Writes the final document with less detail in its photos.
+    pub fn export_smaller(&mut self, path: PathBuf, quality: Quality) {
+        // This is not all of the work, so it does not count as saved.
+        let pages = self.pages.all();
+        self.start(Command::Export { path, pages, quality: Some(quality), work: None });
     }
 
     /// Writes the selected pages to one file.
     pub fn export_selected(&mut self, path: PathBuf) {
-        self.start(Command::Export { path, pages: self.pages.selected(), work: None });
+        self.start(Command::Export {
+            path,
+            pages: self.pages.selected(),
+            quality: None,
+            work: None,
+        });
     }
 
     /// Writes each of the selected pages, or of all pages if none is, to a file of its own.
@@ -253,6 +271,7 @@ impl Editor {
         self.carried_page(ui);
         self.signature(ui.ctx());
         self.ask_watermark(ui.ctx());
+        self.ask_quality(ui.ctx());
         self.record(ui.ctx());
 
         self.files.request(ui.ctx(), &self.commands);
@@ -278,6 +297,7 @@ impl Editor {
             || self.print.asking()
             || self.marking.asking()
             || self.watermark.is_some()
+            || self.quality.is_some()
     }
 
     fn clear(&mut self) {
@@ -287,6 +307,7 @@ impl Editor {
         self.history = History::default();
         self.marking.reset();
         self.watermark = None;
+        self.quality = None;
         self.column.go_to(0);
         self.project = None;
         self.opened = None;
@@ -489,7 +510,11 @@ impl Editor {
             Action::Save => any,
             Action::SaveAs => any && self.project.is_some(),
             Action::Print => print::AVAILABLE && !self.pages.items().is_empty(),
-            Action::Export | Action::Split | Action::SelectAll => !self.pages.items().is_empty(),
+            Action::Export
+            | Action::ExportSmaller
+            | Action::ExportSmallerFile(_)
+            | Action::Split
+            | Action::SelectAll => !self.pages.items().is_empty(),
             Action::ExportSelected | Action::MoveBack | Action::MoveForward | Action::Turn => {
                 self.pages.any_selected()
             }
@@ -535,6 +560,14 @@ impl Editor {
             Action::Export => {
                 let dialog = pdf().set_file_name(name(self, &texts().file_edited));
                 dialog.save_file().into_iter().for_each(|path| self.export(path));
+            }
+            Action::ExportSmaller => {
+                self.leave_mark();
+                self.quality = Some(Quality::Medium);
+            }
+            Action::ExportSmallerFile(quality) => {
+                let dialog = pdf().set_file_name(name(self, &texts().file_smaller));
+                dialog.save_file().into_iter().for_each(|path| self.export_smaller(path, quality));
             }
             Action::ExportSelected => {
                 let dialog = pdf().set_file_name(name(self, &texts().file_pages));
@@ -674,6 +707,7 @@ impl Editor {
             editor.button(ui, Action::Remove, Icon::Remove, false);
             ui.separator();
             editor.button(ui, Action::Split, Icon::Split, false);
+            editor.button(ui, Action::ExportSmaller, Icon::Smaller, false);
         });
     }
 

@@ -9,12 +9,13 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
-use assembler::{Field, PageChoice, PageOrigin, Source, assemble};
+use assembler::{Field, PageChoice, PageOrigin, Quality, Source, assemble, assemble_smaller};
 use engine::{Document, OpenError, PageImage, PageSize, PageText};
 use language::{fill, texts};
 
 use crate::files::PageId;
 use crate::project::{Project, ProjectError, ProjectSource};
+use crate::smaller::describe_size;
 
 /// The longer side of a thumbnail in points of the screen.
 pub const THUMBNAIL_SIDE: f32 = 180.0;
@@ -66,6 +67,8 @@ pub enum Command {
     Export {
         path: PathBuf,
         pages: Vec<PageChoice>,
+        /// How good the photos have to be, if the file has to be smaller.
+        quality: Option<Quality>,
         /// The work, if these are all of its pages.
         work: Option<Work>,
     },
@@ -201,8 +204,8 @@ fn run(commands: &Receiver<Command>, emit: impl Fn(Event)) {
                 emit(Event::TextRead { page, text: read_text(&files, page) });
             }
             Ok(Command::SaveProject { path, work }) => emit(save_project(&files, path, work)),
-            Ok(Command::Export { path, pages, work }) => {
-                emit(export(&files, &path, &pages, work));
+            Ok(Command::Export { path, pages, quality, work }) => {
+                emit(export(&files, &path, &pages, quality, work));
             }
             Ok(Command::Split { folder, pages }) => emit(split(&files, &folder, &pages)),
             Ok(Command::Print(pages)) => emit(Event::ToPrint(make(&files, &pages))),
@@ -350,15 +353,24 @@ fn save_project(files: &Files, path: PathBuf, work: Work) -> Event {
     }
 }
 
-fn export(files: &Files, path: &Path, pages: &[PageChoice], work: Option<Work>) -> Event {
+fn export(
+    files: &Files,
+    path: &Path,
+    pages: &[PageChoice],
+    quality: Option<Quality>,
+    work: Option<Work>,
+) -> Event {
     let mut originals = files.values().filter_map(|file| file.path.as_deref());
     if originals.any(|original| is_same_file(original, path)) {
         return Event::Failed(texts().is_original.clone());
     }
-    match write(files, path, pages) {
-        Ok(()) => {
-            Event::Exported { text: fill(&texts().pdf_created, &[("path", &path.display())]), work }
-        }
+    let written = match quality {
+        Some(quality) => write_smaller(files, path, pages, quality),
+        None => write(files, path, pages)
+            .map(|()| fill(&texts().pdf_created, &[("path", &path.display())])),
+    };
+    match written {
+        Ok(text) => Event::Exported { text, work },
         Err(error) => Event::Failed(cannot_save(path, error)),
     }
 }
@@ -410,8 +422,34 @@ fn write(files: &Files, path: &Path, pages: &[PageChoice]) -> Result<(), String>
     replace_file(path, &make(files, pages)?)
 }
 
+/// Writes a smaller PDF, and tells how much smaller it is.
+fn write_smaller(
+    files: &Files,
+    path: &Path,
+    pages: &[PageChoice],
+    quality: Quality,
+) -> Result<String, String> {
+    let normal = make(files, pages)?.len();
+    let data = make_with(files, pages, |sources, pages| assemble_smaller(sources, pages, quality))?;
+    replace_file(path, &data)?;
+    let values: [(&str, &dyn std::fmt::Display); 3] = [
+        ("path", &path.display()),
+        ("size", &describe_size(data.len())),
+        ("before", &describe_size(normal)),
+    ];
+    Ok(fill(&texts().smaller_created, &values))
+}
+
 /// The bytes of a PDF with these pages.
 fn make(files: &Files, pages: &[PageChoice]) -> Result<Vec<u8>, String> {
+    make_with(files, pages, assemble)
+}
+
+fn make_with(
+    files: &Files,
+    pages: &[PageChoice],
+    assemble: impl Fn(&[&Source], &[PageChoice]) -> Result<Vec<u8>, assembler::Error>,
+) -> Result<Vec<u8>, String> {
     let sources: Vec<&Source> = files.values().map(|file| &file.source).collect();
     let pages = renumber(pages, files.keys());
     catch_unwind(AssertUnwindSafe(|| assemble(&sources, &pages)))

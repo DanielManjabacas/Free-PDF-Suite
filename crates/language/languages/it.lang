@@ -39,6 +39,9 @@ print = Stampa
 printing = Stampa in corso...
 print_progress = Pagina {number} di {total}
 print_failed = Impossibile stampare: {error}
+edit_document = Modifica questo documento
+editor_missing = Free PDF Editor non è su questo computer. Il programma di installazione contiene entrambe le app.
+editor_failed = Impossibile aprire Free PDF Editor: {error}
 
 # Reader
 first_page = Prima pagina
@@ -126,6 +129,13 @@ export_pdf = Esporta PDF
 export_pdf_hint = Crea il PDF finale con tutte queste pagine
 export_selected = Esporta selezione
 export_selected_hint = Crea un PDF a parte solo con le pagine selezionate
+export_smaller = Esporta PDF ridotto
+export_smaller_hint = Crea un PDF più leggero, con meno dettagli nelle foto e nelle scansioni. Il testo non cambia.
+quality_high = Qualità alta, per stampare
+quality_medium = Qualità media, per leggere sullo schermo
+quality_low = Qualità bassa, il più piccolo possibile
+smaller_created = PDF creato: {path}. Occupa {size} invece di {before}.
+file_smaller = ridotto
 split = Separa pagine
 split_hint = Crea un PDF per pagina: di quelle selezionate o di tutte
 

@@ -39,6 +39,9 @@ print = Tlačiť
 printing = Tlačí sa...
 print_progress = Strana {number} z {total}
 print_failed = Tlač zlyhala: {error}
+edit_document = Upraviť tento dokument
+editor_missing = Free PDF Editor v tomto počítači nie je. Inštalátor obsahuje obe aplikácie.
+editor_failed = Free PDF Editor sa nepodarilo otvoriť: {error}
 
 # Reader
 first_page = Prvá strana
@@ -126,6 +129,13 @@ export_pdf = Exportovať PDF
 export_pdf_hint = Vytvoriť výsledné PDF so všetkými týmito stranami
 export_selected = Exportovať výber
 export_selected_hint = Vytvoriť samostatné PDF iba s vybranými stranami
+export_smaller = Exportovať menšie PDF
+export_smaller_hint = Vytvoriť úspornejšie PDF s menej detailmi vo fotkách a skenoch. Text sa nezmení.
+quality_high = Vysoká kvalita, na tlač
+quality_medium = Stredná kvalita, na čítanie na obrazovke
+quality_low = Nízka kvalita, čo najmenšie
+smaller_created = PDF vytvorené: {path}. Zaberá {size} namiesto {before}.
+file_smaller = zmenšené
 split = Rozdeliť strany
 split_hint = Vytvoriť jedno PDF na každú stranu: z vybraných alebo zo všetkých
 
