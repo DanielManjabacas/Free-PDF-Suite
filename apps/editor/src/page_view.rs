@@ -69,6 +69,18 @@ impl PageView {
         }
     }
 
+    /// The part of a picture of the page that goes in an area of the screen.
+    pub fn part_of_image(self, texture: &TextureHandle, area: Rect, color: Color32) -> Shape {
+        let corners = [area.left_top(), area.right_top(), area.right_bottom(), area.left_bottom()];
+        let mut mesh = Mesh::with_texture(texture.id());
+        mesh.vertices.extend(corners.map(|pos| {
+            let uv = (Vec2::from(self.to_page(pos)) / self.size).to_pos2();
+            Vertex { pos, uv, color }
+        }));
+        mesh.indices = vec![0, 1, 2, 0, 2, 3];
+        Shape::mesh(mesh)
+    }
+
     /// Where a mark is on the screen.
     pub fn mark(&self, mark: &Mark) -> Rect {
         let (width, height) = mark.size();
@@ -158,6 +170,8 @@ impl MarkPainter {
                     paint_ink(painter, points.collect(), stroke);
                 }
             }
+            // They are part of the picture of the page: see `Files::paint_highlights`.
+            Content::Highlight { .. } => {}
         }
     }
 
@@ -190,7 +204,7 @@ impl MarkPainter {
                 mesh.rotate(turn, rect.center());
                 painter.add(Shape::mesh(mesh));
             }
-            Content::Note(_) | Content::Drawing { .. } => {}
+            Content::Note(_) | Content::Drawing { .. } | Content::Highlight { .. } => {}
         }
     }
 

@@ -1,16 +1,17 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
-use assembler::PageOrigin;
+use assembler::{Content, Field, Mark, PageOrigin};
 use eframe::egui::{
     Align2, Color32, ColorImage, Context, FontId, Painter, Rect, TextureHandle, TextureOptions,
     Vec2, vec2,
 };
-use engine::{PageImage, PageSize};
+use engine::{PageImage, PageSize, PageText};
 use language::{fill, texts};
 use viewer::style;
 
-use crate::page_view::turned_image;
+use crate::page_view::{PageView, color_of, turned_image};
 use crate::worker::{Command, Drawing, THUMBNAIL_SIDE};
 
 /// A page of a source, by the number of the source, or a blank one.
@@ -30,11 +31,17 @@ pub struct Files {
     /// The other pictures that it needs, and how big.
     wanted_full: Vec<(PageId, u32)>,
     requested: HashSet<Drawing>,
+    /// The text of pages, or nothing while it is being read.
+    texts: HashMap<PageId, Option<PageText>>,
+    /// The pages whose text is needed for the first time.
+    wanted_texts: Vec<PageId>,
 }
 
 pub struct File {
     pub name: String,
     pub sizes: Vec<PageSize>,
+    /// The fields of each page that can be filled in.
+    pub fields: Arc<Vec<Vec<Field>>>,
     /// Whether the list of sources shows its pages.
     pub open: bool,
 }
@@ -82,6 +89,57 @@ impl Files {
         if quarter_turns % 2 == 1 { (height, width) } else { (width, height) }
     }
 
+    /// The fields of a page and of the others of its source.
+    pub fn fields(&self, page: PageId) -> Option<(usize, Arc<Vec<Vec<Field>>>)> {
+        let PageOrigin::Source { source, page } = page else { return None };
+        let fields = &self.list.get(&source)?.fields;
+        fields.get(page).is_some_and(|fields| !fields.is_empty()).then(|| (page, fields.clone()))
+    }
+
+    /// The text of a page, once it has been read.
+    pub fn text(&mut self, page: PageId) -> Option<&PageText> {
+        if let PageOrigin::Source { .. } = page
+            && !self.texts.contains_key(&page)
+        {
+            self.wanted_texts.push(page);
+            self.texts.insert(page, None);
+        }
+        self.texts.get(&page)?.as_ref()
+    }
+
+    pub fn text_read(&mut self, page: PageId, text: PageText) {
+        self.texts.insert(page, Some(text));
+    }
+
+    /// Paints the highlights of a page that has just been painted, without hiding what is there.
+    pub fn paint_highlights(
+        &self,
+        painter: &Painter,
+        page: PageId,
+        view: PageView,
+        marks: &[Mark],
+    ) {
+        let full = self.full.get(&page).and_then(|(_, texture)| texture.as_ref());
+        let texture = full.or_else(|| self.thumbnails.get(&page)?.as_ref());
+        for mark in marks {
+            let Content::Highlight { areas, color } = &mark.content else { continue };
+            for &[left, top, right, bottom] in areas.iter() {
+                let corners = [[left, top], [right, bottom]];
+                let [start, end] = corners.map(|corner| view.to_screen(mark.to_page(corner)));
+                let area = Rect::from_two_pos(start, end).intersect(view.rect);
+                if !area.is_positive() || !painter.clip_rect().intersects(area) {
+                    continue;
+                }
+                let color = color_of(*color);
+                // The same picture again, seen through the color.
+                match texture {
+                    Some(texture) => painter.add(view.part_of_image(texture, area, color)),
+                    None => painter.rect_filled(area, 0.0, color),
+                };
+            }
+        }
+    }
+
     /// Paints the thumbnail of a page as big as it fits in the middle of a square, and returns where
     /// the page is.
     pub fn paint(
@@ -127,6 +185,11 @@ impl Files {
         self.thumbnails.retain(|page, _| pages.contains(page));
         let pages: HashSet<PageId> = wanted_full.iter().map(|(page, _)| *page).collect();
         self.full.retain(|page, _| pages.contains(page));
+
+        for page in std::mem::take(&mut self.wanted_texts) {
+            let command = Command::ReadText(page);
+            commands.send(command).expect("the file thread runs as long as the editor");
+        }
 
         let side = (THUMBNAIL_SIDE * ctx.pixels_per_point()) as u32;
         let thumbnails = wanted

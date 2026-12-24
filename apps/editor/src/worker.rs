@@ -9,8 +9,8 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread;
 
-use assembler::{PageChoice, PageOrigin, Source, assemble};
-use engine::{Document, OpenError, PageImage, PageSize};
+use assembler::{Field, PageChoice, PageOrigin, Source, assemble};
+use engine::{Document, OpenError, PageImage, PageSize, PageText};
 use language::{fill, texts};
 
 use crate::files::PageId;
@@ -58,6 +58,8 @@ pub enum Command {
     Detach(Vec<usize>),
     /// Draw these pages. Replaces the previous list.
     Draw(Vec<Drawing>),
+    /// Read the text of a page.
+    ReadText(PageId),
     /// Write a project.
     SaveProject { path: PathBuf, work: Work },
     /// Write one PDF.
@@ -94,6 +96,10 @@ pub enum Event {
         drawing: Drawing,
         image: Option<PageImage>,
     },
+    TextRead {
+        page: PageId,
+        text: PageText,
+    },
     ProjectSaved {
         path: PathBuf,
         work: Work,
@@ -112,6 +118,8 @@ pub struct LoadedSource {
     pub number: usize,
     pub name: String,
     pub sizes: Vec<PageSize>,
+    /// The fields of each page that can be filled in.
+    pub fields: Arc<Vec<Vec<Field>>>,
 }
 
 /// Starts the thread. It calls `notify` after each event and ends when the sender is dropped.
@@ -144,6 +152,7 @@ struct OpenFile {
     /// Draws the pages.
     document: Box<dyn Document>,
     sizes: Vec<PageSize>,
+    fields: Arc<Vec<Vec<Field>>>,
     /// Gives the pages to new files.
     source: Source,
 }
@@ -172,7 +181,8 @@ fn run(commands: &Receiver<Command>, emit: impl Fn(Event)) {
                     let mut sources = Vec::new();
                     for file in opened {
                         let (name, sizes) = (file.name.clone(), file.sizes.clone());
-                        sources.push(LoadedSource { number: next_number, name, sizes });
+                        let fields = file.fields.clone();
+                        sources.push(LoadedSource { number: next_number, name, sizes, fields });
                         files.insert(next_number, file);
                         next_number += 1;
                     }
@@ -187,6 +197,9 @@ fn run(commands: &Receiver<Command>, emit: impl Fn(Event)) {
                 files.retain(|number, _| !sources.contains(number));
             }
             Ok(Command::Draw(drawings)) => to_draw = drawings.into(),
+            Ok(Command::ReadText(page)) => {
+                emit(Event::TextRead { page, text: read_text(&files, page) });
+            }
             Ok(Command::SaveProject { path, work }) => emit(save_project(&files, path, work)),
             Ok(Command::Export { path, pages, work }) => {
                 emit(export(&files, &path, &pages, work));
@@ -287,9 +300,15 @@ fn read_pdf(name: String, data: Arc<Vec<u8>>, keys: &mut Keys) -> Result<OpenFil
         keys.last_was_right |= index > 0 && index == keys.passwords.len();
         // The two libraries repair damaged files in their own ways. If they don't agree on the
         // pages, the user could see one page and save another.
-        return match catch_unwind(|| Source::read(&data, password)) {
-            Ok(Ok(source)) if source.page_count() == sizes.len() => {
-                Ok(OpenFile { name, path: None, data, document, sizes, source })
+        let read = || {
+            Source::read(&data, password).map(|source| {
+                let fields = Arc::new(source.fields());
+                (source, fields)
+            })
+        };
+        return match catch_unwind(read) {
+            Ok(Ok((source, fields))) if source.page_count() == sizes.len() => {
+                Ok(OpenFile { name, path: None, data, document, sizes, fields, source })
             }
             _ => Err(ReadError::Failed(fill(&texts().not_editable, &[("name", &name)]))),
         };
@@ -303,6 +322,16 @@ fn draw(file: &OpenFile, page: usize, side: u32) -> Option<PageImage> {
     let scale = side as f32 / size.width.max(size.height);
     let side = side as usize;
     catch_unwind(AssertUnwindSafe(|| file.document.render(page, scale, side))).ok()
+}
+
+/// The text of a page, which is empty if it can't be read.
+fn read_text(files: &Files, page: PageId) -> PageText {
+    let read = || {
+        let PageOrigin::Source { source, page } = page else { return None };
+        Some(files.get(&source)?.document.text(page))
+    };
+    let text = catch_unwind(AssertUnwindSafe(read)).ok().flatten();
+    text.unwrap_or_else(|| PageText::new(Vec::new()))
 }
 
 fn save_project(files: &Files, path: PathBuf, work: Work) -> Event {

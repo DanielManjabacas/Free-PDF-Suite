@@ -2,6 +2,7 @@
 
 mod column;
 mod files;
+mod form;
 mod grid;
 mod history;
 mod marking;
@@ -313,7 +314,7 @@ impl Editor {
 
     fn receive(&mut self, ctx: &Context) {
         while let Ok(event) = self.events.try_recv() {
-            if !matches!(event, Event::Drawn { .. }) {
+            if !matches!(event, Event::Drawn { .. } | Event::TextRead { .. }) {
                 self.busy -= 1;
             }
             match event {
@@ -326,7 +327,12 @@ impl Editor {
                     }
                     for source in sources {
                         let open = load == Load::Attach;
-                        let file = File { name: source.name, sizes: source.sizes, open };
+                        let file = File {
+                            name: source.name,
+                            sizes: source.sizes,
+                            fields: source.fields,
+                            open,
+                        };
                         self.files.list.insert(source.number, file);
                     }
                     if load != Load::Attach {
@@ -339,6 +345,7 @@ impl Editor {
                     self.prompts.push_front(Protected { load, path, passwords, prompt });
                 }
                 Event::Drawn { drawing, image } => self.files.drawn(ctx, drawing, image),
+                Event::TextRead { page, text } => self.files.text_read(page, text),
                 Event::ProjectSaved { path, work } => {
                     self.message = Some(Message::Done(fill(
                         &texts().project_saved,
@@ -487,10 +494,12 @@ impl Editor {
                 self.pages.any_selected()
             }
             Action::Remove => self.pages.any_selected() || self.marking.selected(),
+            Action::FillForm => self.first_form().is_some(),
             Action::Undo => self.history.can_undo(),
             Action::Redo => self.history.can_redo(),
             Action::AddText
             | Action::AddNote
+            | Action::Highlight
             | Action::Draw
             | Action::Sign
             | Action::AddImage
@@ -550,6 +559,8 @@ impl Editor {
             Action::Redo => self.go_back(ctx, History::redo),
             Action::AddText => self.choose_tool(Tool::Text),
             Action::AddNote => self.choose_tool(Tool::Note),
+            Action::Highlight => self.choose_tool(Tool::Highlight),
+            Action::FillForm => self.fill_form(),
             Action::Draw => self.choose_tool(Tool::Draw),
             Action::Sign => self.ask_signature(),
             Action::AddImage => self.choose_image(false),
@@ -638,7 +649,7 @@ impl Editor {
         with_end(ui, self, end, |ui, editor| {
             editor.button(ui, Action::OpenPdf, Icon::OpenFile, true);
             editor.button(ui, Action::Attach, Icon::Attach, true);
-            editor.button(ui, Action::BlankPage, Icon::Blank, true);
+            editor.button(ui, Action::BlankPage, Icon::Blank, false);
             editor.button(ui, Action::Save, Icon::Save, false);
             if print::AVAILABLE {
                 editor.button(ui, Action::Print, Icon::Print, false);
@@ -649,6 +660,8 @@ impl Editor {
             ui.separator();
             editor.button(ui, Action::AddText, Icon::Text, true);
             editor.button(ui, Action::AddNote, Icon::Note, false);
+            editor.button(ui, Action::Highlight, Icon::Highlight, false);
+            editor.button(ui, Action::FillForm, Icon::Form, false);
             editor.button(ui, Action::Sign, Icon::Sign, true);
             editor.button(ui, Action::Draw, Icon::Draw, false);
             editor.button(ui, Action::AddImage, Icon::Image, false);

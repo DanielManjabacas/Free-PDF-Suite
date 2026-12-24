@@ -3,6 +3,7 @@
 //! Pages are copied as they are, without drawing them again. Marks and watermarks can go on top of
 //! them. Only lopdf's object model is used, and only in this crate.
 
+mod forms;
 mod marks;
 mod watermark;
 mod write_marks;
@@ -12,7 +13,10 @@ use std::sync::Arc;
 
 use lopdf::{Dictionary, Document, LoadOptions, Object, ObjectId, SaveOptions, dictionary};
 
-pub use marks::{Color, Content, FONT, Ink, LINE_HEIGHT, Mark, NOTE_SIDE, Picture, line_width};
+pub use forms::{Field, FieldId, FieldKind, FieldValue, Filled, OFF};
+pub use marks::{
+    Area, Color, Content, FONT, Ink, LINE_HEIGHT, Mark, NOTE_SIDE, Picture, line_width,
+};
 pub use watermark::{Stamp, Watermark};
 
 use write_marks::MarkWriter;
@@ -34,6 +38,9 @@ pub struct PageChoice {
     pub marks: Arc<Vec<Mark>>,
     /// What goes between the page and its marks.
     pub watermark: Option<Arc<Watermark>>,
+    /// What the fields of its source say, if it is not what the file says. A field can be on several
+    /// pages, so all the pages of a source must have the same.
+    pub filled: Arc<Filled>,
 }
 
 /// Where a page comes from.
@@ -51,7 +58,13 @@ pub enum PageOrigin {
 
 impl From<PageOrigin> for PageChoice {
     fn from(origin: PageOrigin) -> Self {
-        Self { origin, quarter_turns: 0, marks: Arc::default(), watermark: None }
+        Self {
+            origin,
+            quarter_turns: 0,
+            marks: Arc::default(),
+            watermark: None,
+            filled: Arc::default(),
+        }
     }
 }
 
@@ -83,6 +96,20 @@ impl Source {
 
     pub fn page_count(&self) -> usize {
         self.pages.len()
+    }
+
+    /// The fields of each page that can be filled in.
+    pub fn fields(&self) -> Vec<Vec<Field>> {
+        let fields = |id: &ObjectId| {
+            let mut page = self.document.get_dictionary(*id).ok()?.clone();
+            if !page.has(b"Annots") {
+                return None;
+            }
+            complete(&mut page, &self.document);
+            let rotation = rotation(&page, &self.document);
+            Some(forms::read(&self.document, &page, rotation))
+        };
+        self.pages.iter().map(|id| fields(id).unwrap_or_default()).collect()
     }
 }
 
@@ -122,14 +149,24 @@ pub fn assemble(sources: &[&Source], pages: &[PageChoice]) -> Result<Vec<u8>, Er
         page.set("Rotate", rotation.rem_euclid(360));
         output.objects.insert(new, page.into());
     }
-    marks.finish(&mut output);
-
     let mut catalog = Dictionary::new();
     catalog.set("Type", "Catalog");
     catalog.set("Pages", tree);
     if let Some(form) = copy_forms(&mut copiers, &mut output) {
+        for (source, copier) in copiers.iter().enumerate() {
+            let is_filled = |choice: &&PageChoice| {
+                matches!(choice.origin, PageOrigin::Source { source: it, .. } if it == source)
+                    && !choice.filled.is_empty()
+            };
+            let Some(choice) = pages.iter().find(is_filled) else { continue };
+            // Fields that are only on other pages were not copied.
+            let values = choice.filled.iter();
+            let values = values.filter_map(|(id, value)| Some((*copier.ids.get(id)?, value)));
+            forms::fill(&mut output, &form, values, &mut marks);
+        }
         catalog.set("AcroForm", form);
     }
+    marks.finish(&mut output);
     let mut page_tree = Dictionary::new();
     page_tree.set("Type", "Pages");
     page_tree.set("Count", new_pages.len() as i64);
@@ -152,6 +189,38 @@ fn blank_page(width: u32, height: u32, parent: ObjectId) -> Dictionary {
         "MediaBox" => vec![0.into(), 0.into(), i64::from(width).into(), i64::from(height).into()],
         "Resources" => Dictionary::new(),
     }
+}
+
+/// Gives a page what can come from its parents, which a new page does not have.
+fn complete(page: &mut Dictionary, source: &Document) {
+    for key in [b"Resources".as_slice(), b"MediaBox", b"CropBox", b"Rotate"] {
+        if !page.has(key)
+            && let Some(value) = inherited(page, key, source)
+        {
+            page.set(key, value);
+        }
+    }
+}
+
+fn inherited(page: &Dictionary, key: &[u8], source: &Document) -> Option<Object> {
+    let mut seen = HashSet::new();
+    let mut node = page;
+    loop {
+        let parent = node.get(b"Parent").and_then(Object::as_reference).ok()?;
+        if !seen.insert(parent) {
+            return None;
+        }
+        node = source.get_dictionary(parent).ok()?;
+        if let Ok(value) = node.get(key) {
+            return Some(value.clone());
+        }
+    }
+}
+
+/// How a page is turned, clockwise.
+fn rotation(page: &Dictionary, source: &Document) -> i64 {
+    let angle = page.get_deref(b"Rotate", source).and_then(Object::as_float);
+    angle.map_or(0, |angle| angle as i64)
 }
 
 /// Copies objects of one source, each of them once.
@@ -183,43 +252,18 @@ impl<'a> Copier<'a> {
         output: &mut Document,
     ) -> Result<(Dictionary, i64), Error> {
         let mut page = self.source.get_dictionary(id).map_err(|_| Error::Unreadable)?.clone();
-        // These can come from a parent, which the new page does not have.
-        for key in [b"Resources".as_slice(), b"MediaBox", b"CropBox", b"Rotate"] {
-            if !page.has(key)
-                && let Some(value) = self.inherited(&page, key)
-            {
-                page.set(key, value);
-            }
-        }
+        complete(&mut page, self.source);
         for key in [b"Parent".as_slice(), b"StructParents", b"B"] {
             page.remove(key);
         }
         self.find_fields(&page);
 
-        let rotation = page
-            .get_deref(b"Rotate", self.source)
-            .and_then(Object::as_float)
-            .map_or(0, |angle| angle as i64);
+        let rotation = rotation(&page, self.source);
         let mut page = Object::Dictionary(page);
         self.copy_references(&mut page, output);
         let Object::Dictionary(mut page) = page else { unreachable!("it was a dictionary") };
         page.set("Parent", parent);
         Ok((page, rotation))
-    }
-
-    fn inherited(&self, page: &Dictionary, key: &[u8]) -> Option<Object> {
-        let mut seen = HashSet::new();
-        let mut node = page;
-        loop {
-            let parent = node.get(b"Parent").and_then(Object::as_reference).ok()?;
-            if !seen.insert(parent) {
-                return None;
-            }
-            node = self.source.get_dictionary(parent).ok()?;
-            if let Ok(value) = node.get(key) {
-                return Some(value.clone());
-            }
-        }
     }
 
     /// Points every reference in `object` to a copy, and copies what is not there yet.

@@ -50,7 +50,16 @@ pub enum Content {
         width: f32,
         color: Color,
     },
+    /// Colors what is below, as a marker pen.
+    Highlight {
+        areas: Arc<Vec<Area>>,
+        /// How white paper looks below it.
+        color: Color,
+    },
 }
+
+/// The left, top, right and bottom sides of something, in points.
+pub type Area = [f32; 4];
 
 /// Red, green and blue.
 pub type Color = [u8; 3];
@@ -71,6 +80,19 @@ pub struct Picture {
 }
 
 impl Mark {
+    /// Highlights some areas of a page, or nothing if there are none.
+    pub fn highlight(mut areas: Vec<Area>, color: Color) -> Option<Self> {
+        areas.retain(|[left, top, right, bottom]| left < right && top < bottom);
+        let near = |side: usize| areas.iter().map(|area| area[side]).reduce(f32::min);
+        let (x, y) = (near(0)?, near(1)?);
+        for [left, top, right, bottom] in &mut areas {
+            (*left, *right) = (*left - x, *right - x);
+            (*top, *bottom) = (*top - y, *bottom - y);
+        }
+        let content = Content::Highlight { areas: Arc::new(areas), color };
+        Some(Self { x, y, quarter_turns: 0, content })
+    }
+
     /// The width and height of the content before it is turned.
     pub fn content_size(&self) -> (f32, f32) {
         self.content.size()
@@ -127,6 +149,10 @@ impl Content {
                 (*width, width * down as f32 / across as f32)
             }
             Content::Drawing { ink, width, .. } => (*width, width * ink.height),
+            Content::Highlight { areas, .. } => {
+                let far = |side: usize| areas.iter().map(|area| area[side]).fold(0.0, f32::max);
+                (far(2), far(3))
+            }
         }
     }
 }
