@@ -39,6 +39,9 @@ print = Nyomtatás
 printing = Nyomtatás folyamatban...
 print_progress = {number}. oldal, összesen: {total}
 print_failed = Nem sikerült nyomtatni: {error}
+edit_document = Dokumentum szerkesztése
+editor_missing = A Free PDF Editor nincs ezen a számítógépen. A telepítő mindkét alkalmazást tartalmazza.
+editor_failed = A Free PDF Editor nem nyitható meg: {error}
 
 # Reader
 first_page = Első oldal
@@ -126,6 +129,13 @@ export_pdf = PDF exportálása
 export_pdf_hint = A végleges PDF létrehozása ezekkel az oldalakkal
 export_selected = Kijelölés exportálása
 export_selected_hint = Külön PDF létrehozása csak a kijelölt oldalakkal
+export_smaller = Kisebb PDF exportálása
+export_smaller_hint = Kisebb méretű PDF létrehozása, kevesebb részlettel a fényképeken és a beolvasott oldalakon. A szöveg nem változik.
+quality_high = Jó minőség, nyomtatáshoz
+quality_medium = Közepes minőség, képernyőn olvasáshoz
+quality_low = Gyenge minőség, a lehető legkisebb
+smaller_created = A PDF elkészült: {path}. Mérete {size}, {before} helyett.
+file_smaller = kisebb
 split = Oldalak szétválasztása
 split_hint = Oldalanként egy PDF létrehozása: a kijelöltekből vagy az összesből
 

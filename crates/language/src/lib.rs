@@ -55,7 +55,8 @@ texts! {
     protected_pdf password_question password_wrong cannot_read unsupported_encryption
     invalid_pdf first_page previous_page next_page last_page go_to_page_hint outline
     outline_hint no_outline untitled expand collapse zoom_in zoom_out actual_size fit_width
-    search previous next searching no_results copy page_failed print printing print_progress print_failed make_default menu_help check_updates auto_update app_version new_version
+    search previous next searching no_results copy page_failed print printing print_progress print_failed edit_document editor_missing editor_failed
+    make_default menu_help check_updates auto_update app_version new_version
     newest_version downloading_update update_ready update_available update_page update_failed
     open_pdf_hint
     attach_pdf attach_pdf_hint new_project new_project_hint open_project open_project_hint save_project save_project_hint
@@ -68,7 +69,8 @@ texts! {
     drawing images invalid_image blank_page blank_page_hint watermark watermark_hint text size
     opacity angle all_pages selected_pages choose_image apply remove_watermark empty_final
     move_back move_forward rotate rotate_hint remove remove_hint export_pdf export_pdf_hint
-    export_selected export_selected_hint split split_hint project_saved pdf_created pdfs_created
+    export_selected export_selected_hint export_smaller export_smaller_hint quality_high
+    quality_medium quality_low smaller_created file_smaller split split_hint project_saved pdf_created pdfs_created
     split_stopped cannot_save is_original not_editable invalid_project newer_project
     damaged_page file_document file_project file_edited file_pages file_page
 }

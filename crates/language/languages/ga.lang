@@ -39,6 +39,9 @@ print = Priontáil
 printing = Ag priontáil...
 print_progress = Leathanach {number} as {total}
 print_failed = Níorbh fhéidir priontáil: {error}
+edit_document = Cuir an cháipéis seo in eagar
+editor_missing = Níl Free PDF Editor ar an ríomhaire seo. Tá an dá aip sa suiteálaí.
+editor_failed = Níorbh fhéidir Free PDF Editor a oscailt: {error}
 
 # Reader
 first_page = An chéad leathanach
@@ -126,6 +129,13 @@ export_pdf = Easpórtáil PDF
 export_pdf_hint = Cruthaigh an PDF críochnaitheach leis na leathanaigh seo go léir
 export_selected = Easpórtáil an roghnú
 export_selected_hint = Cruthaigh PDF ar leith leis na leathanaigh roghnaithe amháin
+export_smaller = Easpórtáil PDF níos lú
+export_smaller_hint = Cruthaigh PDF níos éadroime, le níos lú sonraí sna grianghraif agus sna scananna. Ní athraíonn an téacs.
+quality_high = Ardchaighdeán, le priontáil
+quality_medium = Meánchaighdeán, le léamh ar scáileán
+quality_low = Caighdeán íseal, chomh beag agus is féidir
+smaller_created = PDF cruthaithe: {path}. Tógann sé {size} in ionad {before}.
+file_smaller = laghdaithe
 split = Scar na leathanaigh
 split_hint = Cruthaigh PDF amháin in aghaidh an leathanaigh: díobh siúd atá roghnaithe, nó díobh go léir
 

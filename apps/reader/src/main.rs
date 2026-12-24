@@ -3,9 +3,11 @@
 
 #[cfg(windows)]
 mod default_app;
+mod to_editor;
 
 use eframe::egui::{self, Key, KeyboardShortcut, Modifiers};
 use language::{texts, with_ctrl};
+use to_editor::ToEditor;
 use updates::Updates;
 use viewer::Viewer;
 use viewer::help_menu::HelpMenu;
@@ -16,6 +18,7 @@ use viewer::print::{self, PRINT, Print};
 
 const APP_NAME: &str = "Free PDF Reader";
 const OPEN: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::O);
+const EDIT: KeyboardShortcut = KeyboardShortcut::new(Modifiers::COMMAND, Key::E);
 
 fn main() -> eframe::Result {
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../../../assets/reader.png"))
@@ -46,6 +49,7 @@ fn main() -> eframe::Result {
                 title: String::new(),
                 chosen: Chosen::default(),
                 print: Print::default(),
+                to_editor: ToEditor::default(),
                 language: LanguageMenu::default(),
                 help,
             }))
@@ -61,15 +65,17 @@ struct Reader {
     /// What the user chose in a menu or with a button.
     chosen: Chosen<Action>,
     print: Print,
+    to_editor: ToEditor,
     language: LanguageMenu,
     help: HelpMenu,
 }
 
-/// What opens a dialog of Windows.
+/// What opens a dialog of Windows or another app.
 #[derive(Clone, Copy, PartialEq)]
 enum Action {
     Open,
     Print,
+    Edit,
 }
 
 impl eframe::App for Reader {
@@ -81,13 +87,18 @@ impl eframe::App for Reader {
         }
 
         let mut action = self.chosen.take(ui.ctx());
-        for (keys, other) in [(OPEN, Action::Open), (PRINT, Action::Print)] {
+        for (keys, other) in [(OPEN, Action::Open), (PRINT, Action::Print), (EDIT, Action::Edit)] {
             if ui.input_mut(|input| input.consume_shortcut(&keys)) {
                 action = Some(other);
             }
         }
         if action == Some(Action::Print) && !self.print.asking() {
             self.viewer.print(&mut self.print);
+        }
+        if action == Some(Action::Edit)
+            && let Some(path) = self.viewer.path()
+        {
+            self.to_editor.open(path);
         }
         if action == Some(Action::Open) {
             let dialog = rfd::FileDialog::new().add_filter("PDF", &["pdf"]);
@@ -99,6 +110,7 @@ impl eframe::App for Reader {
         self.language.update(ui.ctx());
         self.help.update(ui.ctx());
         self.print.show(ui.ctx());
+        self.to_editor.show(ui.ctx());
         self.viewer.receive(ui.ctx());
         egui::Panel::top("toolbar").show(ui, |ui| {
             ui.add_space(4.0);
@@ -111,6 +123,12 @@ impl eframe::App for Reader {
                     let print = ToolButton::new(Icon::Print, &texts().print).show(ui);
                     if print.on_hover_text(with_ctrl(&texts().print, "P")).clicked() {
                         self.chosen.set(Action::Print);
+                    }
+                }
+                if self.viewer.has_document() {
+                    let edit = ToolButton::new(Icon::Draw, &texts().menu_edit).show(ui);
+                    if edit.on_hover_text(with_ctrl(&texts().edit_document, "E")).clicked() {
+                        self.chosen.set(Action::Edit);
                     }
                 }
                 self.viewer.toolbar(ui);
@@ -130,9 +148,12 @@ impl Reader {
                 if item(ui, true, &texts().open_pdf, &ctrl("O")).clicked() {
                     self.chosen.set(Action::Open);
                 }
+                let any = self.viewer.has_document();
+                if item(ui, any, &texts().edit_document, &ctrl("E")).clicked() {
+                    self.chosen.set(Action::Edit);
+                }
                 if print::AVAILABLE {
                     ui.separator();
-                    let any = self.viewer.has_document();
                     if item(ui, any, &texts().print, &ctrl("P")).clicked() {
                         self.chosen.set(Action::Print);
                     }

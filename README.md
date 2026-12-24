@@ -20,12 +20,14 @@ Windows comes first. Both apps have the usual menus at the top, which show the k
 - Search for text, ignoring case and accents.
 - Select text with the mouse and copy it. A double click selects a word.
 - Read the notes that others left: rest the pointer on one, or on a highlighted text with a comment, to see who wrote it and what it says.
+- Open the document in the editor with one click, to change it.
 - Print all pages or some of them, on any printer of Windows.
 
 | Key | Action |
 | --- | --- |
 | Ctrl O | Open a PDF |
 | Ctrl P | Print |
+| Ctrl E | Edit this document |
 | Ctrl F | Search |
 | Ctrl G | Type a page number to go to |
 | Ctrl B | Show or hide the chapters |
@@ -51,6 +53,7 @@ Windows comes first. Both apps have the usual menus at the top, which show the k
 - Undo and redo any change to the final document.
 - Save your work as a project (`.fpdfproj`) and go on editing another day. A project has its own copy of the PDFs, so you can move it or send it alone. PDFs with a password stay protected inside it.
 - Export the final document as one PDF, export only the selected pages, or make a PDF of each page.
+- Export a smaller PDF, in one of three qualities: photos and scans get less detail, and text stays the same.
 - Print the final document, without having to export it first.
 - Originals are never changed. Pages are copied as they are, without losing quality.
 
@@ -158,12 +161,14 @@ Primero para Windows. Las dos aplicaciones tienen arriba los menús de siempre, 
 - Busca texto sin distinguir mayúsculas ni acentos.
 - Selecciona texto con el ratón y cópialo. Un doble clic selecciona una palabra.
 - Lee las notas que dejaron otros: deja el puntero sobre una, o sobre un texto resaltado con comentario, para ver quién la escribió y qué dice.
+- Abre el documento en el editor con un clic, para cambiarlo.
 - Imprime todas las páginas o algunas, en cualquier impresora de Windows.
 
 | Tecla | Acción |
 | --- | --- |
 | Ctrl O | Abrir un PDF |
 | Ctrl P | Imprimir |
+| Ctrl E | Editar este documento |
 | Ctrl F | Buscar |
 | Ctrl G | Escribir la página a la que ir |
 | Ctrl B | Mostrar u ocultar el índice |
@@ -189,6 +194,7 @@ Primero para Windows. Las dos aplicaciones tienen arriba los menús de siempre, 
 - Deshaz y rehaz cualquier cambio del documento final.
 - Guarda el trabajo como proyecto (`.fpdfproj`) y sigue editando otro día. El proyecto lleva su propia copia de los PDF, así que puedes moverlo o enviarlo solo. Los PDF con contraseña siguen protegidos dentro.
 - Exporta el documento final a un PDF, solo las páginas seleccionadas, o un PDF por página.
+- Exporta un PDF que ocupe menos, en una de tres calidades: las fotos y los escaneos pierden detalle, y el texto queda igual.
 - Imprime el documento final, sin tener que exportarlo antes.
 - Los originales nunca se modifican. Las páginas se copian tal cual, sin perder calidad.
 

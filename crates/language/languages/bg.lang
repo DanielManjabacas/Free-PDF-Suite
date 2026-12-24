@@ -39,6 +39,9 @@ print = Печат
 printing = Печатане...
 print_progress = Страница {number} от {total}
 print_failed = Неуспешен печат: {error}
+edit_document = Редактиране на този документ
+editor_missing = Free PDF Editor не е на този компютър. Инсталаторът съдържа и двете приложения.
+editor_failed = Free PDF Editor не можа да се отвори: {error}
 
 # Reader
 first_page = Първа страница
@@ -126,6 +129,13 @@ export_pdf = Експортиране на PDF
 export_pdf_hint = Създаване на крайния PDF с всички тези страници
 export_selected = Експортиране на избраното
 export_selected_hint = Създаване на отделен PDF само с избраните страници
+export_smaller = Експортиране на по-малък PDF
+export_smaller_hint = Създаване на по-лек PDF с по-малко детайли в снимките и сканираните страници. Текстът не се променя.
+quality_high = Високо качество, за печат
+quality_medium = Средно качество, за четене на екран
+quality_low = Ниско качество, възможно най-малък
+smaller_created = PDF файлът е създаден: {path}. Заема {size} вместо {before}.
+file_smaller = намален
 split = Разделяне на страниците
 split_hint = Създаване на по един PDF на страница: от избраните или от всички
 

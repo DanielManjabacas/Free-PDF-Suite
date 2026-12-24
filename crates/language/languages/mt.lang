@@ -39,6 +39,9 @@ print = Ipprintja
 printing = Qed jipprintja...
 print_progress = Paġna {number} minn {total}
 print_failed = Ma setax jiġi pprintjat: {error}
+edit_document = Editja dan id-dokument
+editor_missing = Free PDF Editor mhuwiex fuq dan il-kompjuter. L-installatur fih iż-żewġ applikazzjonijiet.
+editor_failed = Free PDF Editor ma setax jinfetaħ: {error}
 
 # Reader
 first_page = L-ewwel paġna
@@ -126,6 +129,13 @@ export_pdf = Esporta PDF
 export_pdf_hint = Oħloq il-PDF finali b'dawn il-paġni kollha
 export_selected = Esporta l-għażla
 export_selected_hint = Oħloq PDF separat bil-paġni magħżula biss
+export_smaller = Esporta PDF iżgħar
+export_smaller_hint = Oħloq PDF eħfef, b'inqas dettall fir-ritratti u fl-iskans. It-test ma jinbidilx.
+quality_high = Kwalità għolja, għall-istampar
+quality_medium = Kwalità medja, għall-qari fuq l-iskrin
+quality_low = Kwalità baxxa, l-iżgħar possibbli
+smaller_created = PDF maħluq: {path}. Jieħu {size} minflok {before}.
+file_smaller = imċekken
 split = Ifred il-paġni
 split_hint = Oħloq PDF wieħed għal kull paġna: tal-paġni magħżula, jew ta' kollha
 

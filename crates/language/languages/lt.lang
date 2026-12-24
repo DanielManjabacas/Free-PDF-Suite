@@ -39,6 +39,9 @@ print = Spausdinti
 printing = Spausdinama...
 print_progress = {number} puslapis iš {total}
 print_failed = Nepavyko išspausdinti: {error}
+edit_document = Redaguoti šį dokumentą
+editor_missing = Šiame kompiuteryje nėra „Free PDF Editor“. Diegimo programoje yra abi programos.
+editor_failed = Nepavyko atidaryti „Free PDF Editor“: {error}
 
 # Reader
 first_page = Pirmas puslapis
@@ -126,6 +129,13 @@ export_pdf = Eksportuoti PDF
 export_pdf_hint = Sukurti galutinį PDF iš visų šių puslapių
 export_selected = Eksportuoti pažymėtus
 export_selected_hint = Sukurti atskirą PDF tik iš pažymėtų puslapių
+export_smaller = Eksportuoti mažesnį PDF
+export_smaller_hint = Sukurti mažesnį PDF su mažiau detalių nuotraukose ir nuskaitytuose puslapiuose. Tekstas nesikeičia.
+quality_high = Aukšta kokybė, spausdinti
+quality_medium = Vidutinė kokybė, skaityti ekrane
+quality_low = Žema kokybė, kuo mažesnis
+smaller_created = PDF sukurtas: {path}. Jis užima {size} vietoj {before}.
+file_smaller = sumažintas
 split = Atskirti puslapius
 split_hint = Sukurti po vieną PDF kiekvienam puslapiui: iš pažymėtų arba iš visų
 

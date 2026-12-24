@@ -39,6 +39,9 @@ print = Ispis
 printing = Ispisivanje...
 print_progress = Stranica {number} od {total}
 print_failed = Ispis nije uspio: {error}
+edit_document = Uredi ovaj dokument
+editor_missing = Free PDF Editor nije na ovom računalu. Instalacijski program sadrži obje aplikacije.
+editor_failed = Free PDF Editor nije se mogao otvoriti: {error}
 
 # Reader
 first_page = Prva stranica
@@ -126,6 +129,13 @@ export_pdf = Izvezi PDF
 export_pdf_hint = Stvori završni PDF sa svim ovim stranicama
 export_selected = Izvezi odabir
 export_selected_hint = Stvori zaseban PDF samo s odabranim stranicama
+export_smaller = Izvezi manji PDF
+export_smaller_hint = Izradi lakši PDF, s manje detalja na fotografijama i skeniranim stranicama. Tekst ostaje isti.
+quality_high = Visoka kvaliteta, za ispis
+quality_medium = Srednja kvaliteta, za čitanje na zaslonu
+quality_low = Niska kvaliteta, što manji
+smaller_created = PDF je izrađen: {path}. Zauzima {size} umjesto {before}.
+file_smaller = smanjeno
 split = Razdvoji stranice
 split_hint = Stvori jedan PDF po stranici: od odabranih ili od svih
 

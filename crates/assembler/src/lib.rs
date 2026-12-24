@@ -5,6 +5,7 @@
 
 mod forms;
 mod marks;
+mod smaller;
 mod watermark;
 mod write_marks;
 
@@ -17,6 +18,7 @@ pub use forms::{Field, FieldId, FieldKind, FieldValue, Filled, OFF};
 pub use marks::{
     Area, Color, Content, FONT, Ink, LINE_HEIGHT, Mark, NOTE_SIDE, Picture, line_width,
 };
+pub use smaller::Quality;
 pub use watermark::{Stamp, Watermark};
 
 use write_marks::MarkWriter;
@@ -118,6 +120,29 @@ impl Source {
 /// Links between chosen pages and form fields are kept. Bookmarks are not, and digital signatures
 /// lose their validity because the document changes.
 pub fn assemble(sources: &[&Source], pages: &[PageChoice]) -> Result<Vec<u8>, Error> {
+    save(make(sources, pages)?.0)
+}
+
+/// Makes the same as `assemble`, but smaller, because its photos have less detail.
+pub fn assemble_smaller(
+    sources: &[&Source],
+    pages: &[PageChoice],
+    quality: Quality,
+) -> Result<Vec<u8>, Error> {
+    let (mut output, pages) = make(sources, pages)?;
+    smaller::reduce(&mut output, &pages, quality);
+    save(output)
+}
+
+fn save(mut output: Document) -> Result<Vec<u8>, Error> {
+    let mut data = Vec::new();
+    let options = SaveOptions::builder().use_object_streams(true).use_xref_streams(true).build();
+    output.save_with_options(&mut data, options).map_err(|_| Error::Unwritable)?;
+    Ok(data)
+}
+
+/// Makes the new document, and gives its pages too.
+fn make(sources: &[&Source], pages: &[PageChoice]) -> Result<(Document, Vec<ObjectId>), Error> {
     let mut output = Document::with_version("1.7");
     let tree = output.new_object_id();
 
@@ -176,10 +201,7 @@ pub fn assemble(sources: &[&Source], pages: &[PageChoice]) -> Result<Vec<u8>, Er
     let catalog = output.add_object(catalog);
     output.trailer.set("Root", catalog);
 
-    let mut data = Vec::new();
-    let options = SaveOptions::builder().use_object_streams(true).use_xref_streams(true).build();
-    output.save_with_options(&mut data, options).map_err(|_| Error::Unwritable)?;
-    Ok(data)
+    Ok((output, new_pages.into_iter().map(|(_, new)| new).collect()))
 }
 
 fn blank_page(width: u32, height: u32, parent: ObjectId) -> Dictionary {
