@@ -3,6 +3,7 @@
 use eframe::egui::{Key, KeyboardShortcut, Modifiers, Response, Ui};
 use language::texts;
 use viewer::menu::{bar, ctrl, item, toggle};
+use viewer::print;
 
 use crate::{Editor, View};
 
@@ -17,6 +18,7 @@ pub enum Action {
     Export,
     ExportSelected,
     Split,
+    Print,
     Quit,
     SelectAll,
     MoveBack,
@@ -39,12 +41,13 @@ pub enum Action {
 }
 
 /// The actions with keys. Those of the second list are for the text while the user types it.
-const KEYS: [(Action, Key); 5] = [
+const KEYS: [(Action, Key); 6] = [
     (Action::New, Key::N),
     (Action::OpenPdf, Key::O),
     (Action::Attach, Key::D),
     (Action::Save, Key::S),
     (Action::Export, Key::E),
+    (Action::Print, Key::P),
 ];
 const PAGE_KEYS: [(Action, Modifiers, Key); 5] = [
     (Action::SelectAll, Modifiers::COMMAND, Key::A),
@@ -68,6 +71,7 @@ impl Action {
             Self::Export => &texts.export_pdf,
             Self::ExportSelected => &texts.export_selected,
             Self::Split => &texts.split,
+            Self::Print => &texts.print,
             Self::Quit => &texts.quit,
             Self::SelectAll => &texts.select_all,
             Self::MoveBack => &texts.move_back,
@@ -115,6 +119,7 @@ impl Action {
             Self::Attach => ctrl("D"),
             Self::Save => ctrl("S"),
             Self::Export => ctrl("E"),
+            Self::Print => ctrl("P"),
             Self::SelectAll => ctrl("A"),
             Self::Remove => texts().delete.clone(),
             Self::Undo => ctrl("Z"),
@@ -143,6 +148,10 @@ impl Editor {
                 ui.separator();
                 self.options(ui, &[Action::Export, Action::ExportSelected]);
                 ui.separator();
+                if print::AVAILABLE {
+                    self.options(ui, &[Action::Print]);
+                    ui.separator();
+                }
                 self.options(ui, &[Action::Quit]);
             });
             ui.menu_button(&texts().menu_edit, |ui| {

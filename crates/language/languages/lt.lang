@@ -35,6 +35,10 @@ password_wrong = Slaptažodis neteisingas.
 cannot_read = Nepavyko perskaityti „{name}“: {error}
 unsupported_encryption = „{name}“ naudoja šifravimo būdą, kurio dar negalima atidaryti.
 invalid_pdf = „{name}“ nėra tinkamas PDF arba yra sugadintas.
+print = Spausdinti
+printing = Spausdinama...
+print_progress = {number} puslapis iš {total}
+print_failed = Nepavyko išspausdinti: {error}
 
 # Reader
 first_page = Pirmas puslapis

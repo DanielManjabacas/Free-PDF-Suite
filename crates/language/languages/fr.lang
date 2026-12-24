@@ -35,6 +35,10 @@ password_wrong = Le mot de passe est incorrect.
 cannot_read = Impossible de lire « {name} » : {error}
 unsupported_encryption = « {name} » utilise un type de chiffrement qui ne peut pas encore être ouvert.
 invalid_pdf = « {name} » n'est pas un PDF valide ou est endommagé.
+print = Imprimer
+printing = Impression en cours...
+print_progress = Page {number} sur {total}
+print_failed = Impossible d'imprimer : {error}
 
 # Reader
 first_page = Première page

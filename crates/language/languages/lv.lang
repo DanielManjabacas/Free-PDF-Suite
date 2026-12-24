@@ -35,6 +35,10 @@ password_wrong = Parole nav pareiza.
 cannot_read = Neizdevās nolasīt “{name}”: {error}
 unsupported_encryption = “{name}” izmanto šifrēšanas veidu, ko vēl nevar atvērt.
 invalid_pdf = “{name}” nav derīgs PDF vai ir bojāts.
+print = Drukāt
+printing = Drukā...
+print_progress = {number}. lapa no {total}
+print_failed = Neizdevās izdrukāt: {error}
 
 # Reader
 first_page = Pirmā lapa

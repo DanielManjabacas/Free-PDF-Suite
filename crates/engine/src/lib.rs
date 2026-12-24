@@ -1,11 +1,13 @@
 //! PDF access for the suite.
 //!
 //! The apps only see the types in this file. The library that parses and draws PDFs is used in
-//! `hayro_engine` and `outline` alone, so it can be replaced without touching the apps.
+//! `hayro_engine`, `notes` and `outline` alone, so it can be replaced without touching the apps.
 
 mod hayro_engine;
+mod notes;
 mod outline;
 mod text;
+mod text_string;
 
 use std::sync::Arc;
 
@@ -29,6 +31,10 @@ impl Rect {
             right: self.right.max(other.right),
             bottom: self.bottom.max(other.bottom),
         }
+    }
+
+    pub fn contains(self, x: f32, y: f32) -> bool {
+        (self.left..=self.right).contains(&x) && (self.top..=self.bottom).contains(&y)
     }
 
     pub fn height(self) -> f32 {
@@ -60,6 +66,18 @@ pub struct OutlineItem {
     pub place: Option<Place>,
 }
 
+/// A comment on a page.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Note {
+    /// The icon or the part of the page that it is on.
+    pub rect: Rect,
+    /// Empty if the file doesn't tell.
+    pub author: String,
+    pub text: String,
+    /// Whether there is nothing on the page to show where it is, so that the app has to.
+    pub invisible: bool,
+}
+
 /// A height on a page, in points from its top.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
 pub struct Place {
@@ -85,6 +103,8 @@ pub trait Document {
     fn render(&self, page: usize, scale: f32, max_side: usize) -> PageImage;
 
     fn text(&self, page: usize) -> PageText;
+
+    fn notes(&self, page: usize) -> Vec<Note>;
 
     /// The entries of the outline in reading order: each one comes before those inside it.
     fn outline(&self) -> Vec<OutlineItem>;

@@ -35,6 +35,10 @@ password_wrong = Parola nu este corectă.
 cannot_read = „{name}” nu a putut fi citit: {error}
 unsupported_encryption = „{name}” folosește un tip de criptare care nu poate fi deschis încă.
 invalid_pdf = „{name}” nu este un PDF valid sau este deteriorat.
+print = Tipărire
+printing = Se tipărește...
+print_progress = Pagina {number} din {total}
+print_failed = Nu s-a putut tipări: {error}
 
 # Reader
 first_page = Prima pagină

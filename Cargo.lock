@@ -136,7 +136,7 @@ checksum = "175571dd1d178ced59193a6fc02dde1b972eb0bc56c892cde9beeceac5bf0f6b"
 
 [[package]]
 name = "assembler"
-version = "0.8.1"
+version = "0.8.2"
 dependencies = [
  "engine",
  "image",
@@ -665,7 +665,7 @@ dependencies = [
 
 [[package]]
 name = "editor"
-version = "0.8.1"
+version = "0.8.2"
 dependencies = [
  "assembler",
  "eframe",
@@ -837,7 +837,7 @@ dependencies = [
 
 [[package]]
 name = "engine"
-version = "0.8.1"
+version = "0.8.2"
 dependencies = [
  "hayro",
 ]
@@ -1665,7 +1665,7 @@ dependencies = [
 
 [[package]]
 name = "language"
-version = "0.8.1"
+version = "0.8.2"
 dependencies = [
  "sys-locale",
 ]
@@ -2563,6 +2563,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "printing"
+version = "0.8.2"
+dependencies = [
+ "engine",
+ "language",
+ "windows",
+ "windows-core",
+]
+
+[[package]]
 name = "proc-macro-crate"
 version = "3.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2674,7 +2684,7 @@ dependencies = [
 
 [[package]]
 name = "reader"
-version = "0.8.1"
+version = "0.8.2"
 dependencies = [
  "eframe",
  "language",
@@ -3233,7 +3243,7 @@ dependencies = [
 
 [[package]]
 name = "thumbnails"
-version = "0.8.1"
+version = "0.8.2"
 dependencies = [
  "engine",
  "windows",
@@ -3437,7 +3447,7 @@ checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
 
 [[package]]
 name = "updates"
-version = "0.8.1"
+version = "0.8.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -3562,12 +3572,13 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
 name = "viewer"
-version = "0.8.1"
+version = "0.8.2"
 dependencies = [
  "egui",
  "egui_kittest",
  "engine",
  "language",
+ "printing",
  "rfd",
  "updates",
 ]

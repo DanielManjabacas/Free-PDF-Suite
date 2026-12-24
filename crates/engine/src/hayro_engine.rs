@@ -12,8 +12,8 @@ use hayro::kurbo::{BezPath, Rect as KurboRect};
 use hayro::vello_cpu::color::palette::css::WHITE;
 use hayro::{PixmapSettings, RenderCache, RenderSettings};
 
-use crate::outline;
-use crate::{Document, Glyph, OpenError, OutlineItem, PageImage, PageSize, PageText, Rect};
+use crate::{Document, Glyph, Note, OpenError, OutlineItem, PageImage, PageSize, PageText, Rect};
+use crate::{notes, outline};
 
 pub struct HayroDocument {
     pdf: Pdf,
@@ -87,6 +87,10 @@ impl Document for HayroDocument {
         let mut collector = GlyphCollector::default();
         interpret_page(page, &mut context, &mut collector);
         PageText::new(collector.glyphs)
+    }
+
+    fn notes(&self, page: usize) -> Vec<Note> {
+        notes::read(self.page(page))
     }
 
     fn outline(&self) -> Vec<OutlineItem> {

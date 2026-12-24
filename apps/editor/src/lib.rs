@@ -28,6 +28,7 @@ use viewer::help_menu::HelpMenu;
 use viewer::icons::{Icon, ToolButton, main_button};
 use viewer::language_menu::LanguageMenu;
 use viewer::menu::Chosen;
+use viewer::print::{self, Print};
 use viewer::{PasswordAnswer, PasswordPrompt, style};
 
 use column::Column;
@@ -68,6 +69,7 @@ pub struct Editor {
     chosen: Chosen<Action>,
     language: LanguageMenu,
     help: HelpMenu,
+    print: Print,
     /// A page of a source on its way to the final document.
     carried: Option<PageId>,
     view: View,
@@ -139,6 +141,7 @@ impl Editor {
             chosen: Chosen::default(),
             language: LanguageMenu::default(),
             help: HelpMenu::new(updates),
+            print: Print::default(),
             carried: None,
             view: View::Grid,
             column: Column::default(),
@@ -252,6 +255,7 @@ impl Editor {
         self.record(ui.ctx());
 
         self.files.request(ui.ctx(), &self.commands);
+        self.print.show(ui.ctx());
         self.ask_password(ui.ctx());
         self.ask_to_save(ui.ctx());
     }
@@ -270,6 +274,7 @@ impl Editor {
             || self.leaving.is_some()
             || self.language.asking()
             || self.help.asking()
+            || self.print.asking()
             || self.marking.asking()
             || self.watermark.is_some()
     }
@@ -354,6 +359,10 @@ impl Editor {
                         self.saved = work;
                     }
                 }
+                Event::ToPrint(Ok(data)) => {
+                    self.print.start(std::sync::Arc::new(data), String::new());
+                }
+                Event::ToPrint(Err(error)) => self.print.fail(&error),
                 Event::Failed(text) => {
                     self.message = Some(Message::Failed(text));
                     self.leaving.take_if(|leaving| leaving.saving);
@@ -472,6 +481,7 @@ impl Editor {
             Action::New => any || self.project.is_some(),
             Action::Save => any,
             Action::SaveAs => any && self.project.is_some(),
+            Action::Print => print::AVAILABLE && !self.pages.items().is_empty(),
             Action::Export | Action::Split | Action::SelectAll => !self.pages.items().is_empty(),
             Action::ExportSelected | Action::MoveBack | Action::MoveForward | Action::Turn => {
                 self.pages.any_selected()
@@ -523,6 +533,13 @@ impl Editor {
             }
             Action::Split => {
                 dialog().pick_folder().into_iter().for_each(|folder| self.split(folder));
+            }
+            Action::Print => {
+                let pages = self.pages.all();
+                let name = self.stem(&texts().new_document);
+                if self.print.choose(&name, pages.len()) {
+                    self.start(Command::Print(pages));
+                }
             }
             Action::Quit if self.needs_saving() => {
                 self.leaving = Some(Leaving { next: Next::Close, saving: false });
@@ -623,6 +640,9 @@ impl Editor {
             editor.button(ui, Action::Attach, Icon::Attach, true);
             editor.button(ui, Action::BlankPage, Icon::Blank, true);
             editor.button(ui, Action::Save, Icon::Save, false);
+            if print::AVAILABLE {
+                editor.button(ui, Action::Print, Icon::Print, false);
+            }
             ui.separator();
             editor.button(ui, Action::Undo, Icon::Undo, false);
             editor.button(ui, Action::Redo, Icon::Redo, false);

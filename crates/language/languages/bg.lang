@@ -35,6 +35,10 @@ password_wrong = Паролата не е вярна.
 cannot_read = „{name}“ не може да се прочете: {error}
 unsupported_encryption = „{name}“ използва вид шифроване, който още не може да се отвори.
 invalid_pdf = „{name}“ не е валиден PDF или е повреден.
+print = Печат
+printing = Печатане...
+print_progress = Страница {number} от {total}
+print_failed = Неуспешен печат: {error}
 
 # Reader
 first_page = Първа страница

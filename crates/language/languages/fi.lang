@@ -35,6 +35,10 @@ password_wrong = Salasana ei ole oikein.
 cannot_read = Tiedostoa ”{name}” ei voitu lukea: {error}
 unsupported_encryption = Tiedoston ”{name}” salaustapaa ei voi vielä avata.
 invalid_pdf = ”{name}” ei ole kelvollinen PDF tai se on vioittunut.
+print = Tulosta
+printing = Tulostetaan...
+print_progress = Sivu {number}/{total}
+print_failed = Tulostus epäonnistui: {error}
 
 # Reader
 first_page = Ensimmäinen sivu

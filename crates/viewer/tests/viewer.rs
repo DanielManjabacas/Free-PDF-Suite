@@ -183,6 +183,17 @@ fn copies_what_the_mouse_selects() {
 }
 
 #[test]
+fn shows_what_the_notes_say() {
+    let mut harness = harness(sample("notes.pdf"));
+    wait_for(&mut harness, "Nota: Muy bien");
+    assert!(harness.query_by_label("Lucía").is_none());
+    let note = harness.get_by_label_contains("Falta la fecha").rect();
+    harness.hover_at(note.center());
+    wait_for(&mut harness, "Lucía");
+    harness.get_by_label("Falta la fecha.\n¿La añades?");
+}
+
+#[test]
 fn says_when_there_are_no_matches() {
     let mut harness = harness(sample("three-pages.pdf"));
     wait_for(&mut harness, "/ 3");

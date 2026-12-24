@@ -14,6 +14,7 @@ workspace = true
 egui.workspace = true
 engine.workspace = true
 language.workspace = true
+printing.workspace = true
 rfd.workspace = true
 updates.workspace = true
 

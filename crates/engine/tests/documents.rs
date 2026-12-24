@@ -1,7 +1,8 @@
-use engine::{Document, OpenError};
+use engine::{Document, OpenError, Rect};
 
 const THREE_PAGES: &[u8] = include_bytes!("samples/three-pages.pdf");
 const CHAPTERS: &[u8] = include_bytes!("samples/chapters.pdf");
+const NOTES: &[u8] = include_bytes!("samples/notes.pdf");
 const ENCRYPTED: &[u8] = include_bytes!("samples/password-secreto.pdf");
 
 fn open(data: &[u8]) -> Box<dyn Document> {
@@ -81,4 +82,20 @@ fn reads_the_chapters_and_where_they_start() {
         assert!((title.top - place.top).abs() < 45.0, "{item:?} should lead to {title:?}");
     }
     assert!(open(THREE_PAGES).outline().is_empty());
+}
+
+#[test]
+fn reads_the_notes_and_where_they_are() {
+    let document = open(NOTES);
+    let notes = document.notes(0);
+    let found: Vec<_> =
+        notes.iter().map(|note| (note.author.as_str(), note.text.as_str())).collect();
+    assert_eq!(found, [("Lucía", "Falta la fecha.\n¿La añades?"), ("", "Muy bien")]);
+    assert_eq!(notes[0].rect, Rect { left: 100.0, top: 80.0, right: 120.0, bottom: 100.0 });
+    // The file only has a picture for the second one.
+    assert!(notes[0].invisible && !notes[1].invisible);
+
+    let turned = &document.notes(1)[0];
+    assert_eq!(turned.rect, Rect { left: 20.0, top: 10.0, right: 40.0, bottom: 30.0 });
+    assert!(open(THREE_PAGES).notes(0).is_empty());
 }
