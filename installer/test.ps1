@@ -49,18 +49,21 @@ if ($signed) { AssertSigned $setup }
 
 $install = Start-Process $setup $options -PassThru
 $null = $install.Handle # Without it there is no exit code.
-# The installer goes on from a program that it extracts, which is only there while it runs.
-$extracted = $null
+# The installer goes on from a program that it extracts, which is only there while it runs. It can't
+# be read until it is complete.
+$extracted = "it was not there"
 while (-not $install.WaitForExit(50)) {
-    if ($signed -and -not $extracted) {
-        $extracted = Get-ChildItem "$env:TEMP\is-*.tmp\*.tmp" | Select-Object -First 1
-        if ($extracted) { AssertSigned $extracted.FullName }
-    }
+    if (-not $signed -or $extracted -eq "Valid") { continue }
+    try {
+        Get-ChildItem "$env:TEMP\is-*.tmp\*.tmp" | Select-Object -First 1 | ForEach-Object {
+            $extracted = "$((Get-AuthenticodeSignature $_.FullName).Status)"
+        }
+    } catch { $extracted = "$_" }
 }
 if ($install.ExitCode -ne 0 -and (Test-Path $log)) { Get-Content $log -Tail 30 }
 Assert ($install.ExitCode -eq 0) "the installer ends well ($($install.ExitCode))"
 if ($signed) {
-    Assert $extracted "the program that the installer extracts was there"
+    Assert ($extracted -eq "Valid") "the program that the installer extracts is signed ($extracted)"
 }
 $programs = @(Get-ChildItem $folder -Recurse -Include "*.exe", "*.dll")
 Assert ($programs.Count -eq 4) "there are two apps, a library and an uninstaller"
