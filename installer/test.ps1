@@ -39,9 +39,38 @@ $classes = "HKCU:\Software\Classes"
 $log = "$env:TEMP\free-pdf-setup.log"
 $options = "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/LOG=$log"
 
-$install = Start-Process $setup $options -Wait -PassThru
+# If the installer is signed, so must be all that it runs and installs.
+$signed = (Get-AuthenticodeSignature $setup).Status -ne "NotSigned"
+function AssertSigned($file) {
+    $signature = Get-AuthenticodeSignature $file
+    Assert ($signature.Status -eq "Valid") "$(Split-Path $file -Leaf) is signed ($($signature.Status))"
+}
+if ($signed) { AssertSigned $setup }
+
+$install = Start-Process $setup $options -PassThru
+$null = $install.Handle # Without it there is no exit code.
+# The installer goes on from a program that it extracts, which is only there while it runs.
+$extracted = $null
+while (-not $install.WaitForExit(50)) {
+    if ($signed -and -not $extracted) {
+        $extracted = Get-ChildItem "$env:TEMP\is-*.tmp\*.tmp" | Select-Object -First 1
+        if ($extracted) { AssertSigned $extracted.FullName }
+    }
+}
 if ($install.ExitCode -ne 0 -and (Test-Path $log)) { Get-Content $log -Tail 30 }
 Assert ($install.ExitCode -eq 0) "the installer ends well ($($install.ExitCode))"
+if ($signed) {
+    Assert $extracted "the program that the installer extracts was there"
+}
+$programs = @(Get-ChildItem $folder -Recurse -Include "*.exe", "*.dll")
+Assert ($programs.Count -eq 4) "there are two apps, a library and an uninstaller"
+$version = (Get-Item $setup).VersionInfo.ProductVersion.Trim()
+foreach ($program in $programs) {
+    if ($signed) { AssertSigned $program.FullName }
+    $about = $program.VersionInfo
+    $names = "$($about.ProductName)".Trim(), "$($about.ProductVersion)".Trim()
+    Assert (-not (Compare-Object $names @("Free PDF Suite", $version))) "$($program.Name) says what it is ($names)"
+}
 foreach ($app in "Reader", "Editor") {
     $exe = "$folder\free-pdf-$($app.ToLower()).exe"
     Assert (Test-Path $exe) "$app is installed"
