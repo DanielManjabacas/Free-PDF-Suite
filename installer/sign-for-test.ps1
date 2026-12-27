@@ -8,7 +8,7 @@ $certificate = Get-ChildItem Cert:\CurrentUser\My | Where-Object Subject -eq $na
 if (-not $certificate) {
     $certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject $name -CertStoreLocation Cert:\CurrentUser\My
     $public = New-TemporaryFile
-    Export-Certificate $certificate -FilePath $public | Out-Null
+    Export-Certificate -Cert $certificate -FilePath $public | Out-Null
     Import-Certificate $public -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
 }
 foreach ($file in $Files) {
