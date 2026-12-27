@@ -26,5 +26,10 @@ jobs:
         continue-on-error: true
       # The apps of the tests are bigger and slower, but good enough for the installer.
       - run: cargo build --locked --package reader --package editor --package thumbnails
-      - run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DApps=..\target\debug" installer\setup.iss'
+      # Signs with a certificate that only this computer trusts, to test how the real one is used.
+      - run: |
+          $certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=Free PDF Suite test" -CertStoreLocation Cert:\CurrentUser\My
+          Export-Certificate $certificate -FilePath test.cer
+          Import-Certificate test.cer -CertStoreLocation Cert:\LocalMachine\Root
+          ./installer/build-signed.ps1 $certificate.Thumbprint -Apps target\debug
       - run: ./installer/test.ps1

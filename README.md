@@ -135,6 +135,8 @@ cargo test --workspace
 
 To publish a version, push a tag such as `v0.1.0`. GitHub Actions then builds the apps and the installer, and creates the release.
 
+With a code signing certificate in Windows, `installer/build-signed.ps1` signs the apps and makes a signed installer. The releases don't use it yet.
+
 ## License
 
 [GPL-3.0](LICENSE). The font, [IBM Plex Sans](https://github.com/IBM/plex), has the [SIL Open Font License](crates/viewer/fonts/LICENSE-IBMPlexSans.txt), and the icons of the buttons, from [Lucide](https://lucide.dev), the [ISC and MIT licenses](crates/viewer/fonts/LICENSE-Lucide.txt). The text that is added to pages uses [Liberation Sans](https://github.com/liberationfonts/liberation-fonts), also with the [SIL Open Font License](crates/assembler/fonts/LICENSE).
@@ -275,6 +277,8 @@ cargo test --workspace
 - `installer`: el guion del instalador, para [Inno Setup](https://jrsoftware.org/isinfo.php).
 
 Para publicar una versión, sube una etiqueta como `v0.1.0`. GitHub Actions compila las aplicaciones y el instalador, y crea la Release.
+
+Con un certificado de firma de código en Windows, `installer/build-signed.ps1` firma las aplicaciones y crea un instalador firmado. Las Releases todavía no lo usan.
 
 ## Licencia
 
