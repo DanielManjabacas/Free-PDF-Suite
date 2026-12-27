@@ -110,6 +110,17 @@ From version 0.8.0 on, the installed apps keep themselves up to date. Once a day
 
 To open PDFs with the reader by default, choose **File > Use as the default PDF reader**, or leave that option on at the end of the installer. The settings of Windows then open, because only you can confirm it there.
 
+## Code signing policy
+
+The releases are not signed yet. We are applying to [SignPath Foundation](https://signpath.org), which signs open source projects. If it accepts this one, these will be the terms: free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- Only what GitHub Actions builds from the code of this repository is signed.
+- Committer, reviewer and approver of each signature: [DanielManjabacas](https://github.com/DanielManjabacas).
+
+### Privacy
+
+The apps don't collect data, and your PDFs never leave your computer. The apps connect only to GitHub, to look for new versions and download them: the installed ones once a day, as [Updates](#updates) explains, and the apps alone only when you ask. **Help > Update automatically** turns it off. [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) covers those connections.
+
 ## Build
 
 You need [Rust](https://rustup.rs).
@@ -134,8 +145,6 @@ cargo test --workspace
 - `installer`: the script of the installer, for [Inno Setup](https://jrsoftware.org/isinfo.php).
 
 To publish a version, push a tag such as `v0.1.0`. GitHub Actions then builds the apps and the installer, and creates the release.
-
-With a code signing certificate in Windows, `installer/build-signed.ps1` signs the apps and makes a signed installer. The releases don't use it yet.
 
 ## License
 
@@ -253,6 +262,17 @@ Desde la versión 0.8.0, las aplicaciones instaladas se mantienen al día solas.
 
 Para abrir los PDF con el lector de forma predeterminada, elige **Archivo > Usar como lector de PDF predeterminado**, o deja marcada esa opción al final del instalador. Se abre entonces la configuración de Windows, porque solo tú puedes confirmarlo ahí.
 
+## Política de firma de código
+
+Las versiones todavía no están firmadas. Vamos a solicitarlo a [SignPath Foundation](https://signpath.org), que firma proyectos de código abierto. Si acepta este, las condiciones serán estas: firma de código gratuita de [SignPath.io](https://signpath.io), con certificado de [SignPath Foundation](https://signpath.org).
+
+- Solo se firma lo que GitHub Actions compila a partir del código de este repositorio.
+- Quien sube los cambios, los revisa y aprueba cada firma: [DanielManjabacas](https://github.com/DanielManjabacas).
+
+### Privacidad
+
+Las aplicaciones no recogen datos y tus PDF nunca salen de tu ordenador. Las aplicaciones solo se conectan a GitHub, para buscar versiones nuevas y descargarlas: las instaladas una vez al día, como explica [Actualizaciones](#actualizaciones), y las sueltas solo cuando tú lo pides. **Ayuda > Actualizar automáticamente** lo desactiva. A esas conexiones se les aplica la [declaración de privacidad de GitHub](https://docs.github.com/es/site-policy/privacy-policies/github-general-privacy-statement).
+
 ## Compilar
 
 Necesitas [Rust](https://rustup.rs).
@@ -277,8 +297,6 @@ cargo test --workspace
 - `installer`: el guion del instalador, para [Inno Setup](https://jrsoftware.org/isinfo.php).
 
 Para publicar una versión, sube una etiqueta como `v0.1.0`. GitHub Actions compila las aplicaciones y el instalador, y crea la Release.
-
-Con un certificado de firma de código en Windows, `installer/build-signed.ps1` firma las aplicaciones y crea un instalador firmado. Las Releases todavía no lo usan.
 
 ## Licencia
 

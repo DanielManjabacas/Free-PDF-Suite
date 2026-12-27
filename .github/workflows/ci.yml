@@ -26,10 +26,9 @@ jobs:
         continue-on-error: true
       # The apps of the tests are bigger and slower, but good enough for the installer.
       - run: cargo build --locked --package reader --package editor --package thumbnails
-      # Signs with a certificate that only this computer trusts, to test how the real one is used.
-      - run: |
-          $certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=Free PDF Suite test" -CertStoreLocation Cert:\CurrentUser\My
-          Export-Certificate $certificate -FilePath test.cer
-          Import-Certificate test.cer -CertStoreLocation Cert:\LocalMachine\Root
-          ./installer/build-signed.ps1 $certificate.Thumbprint -Apps target\debug
+      # The steps of a signed installer, with a certificate only for this test.
+      - run: ./installer/uninstaller.ps1 -Apps target\debug
+      - run: ./installer/sign-for-test.ps1 (Get-Item target\debug\free-pdf-reader.exe, target\debug\free-pdf-editor.exe, target\debug\free_pdf_thumbnails.dll, target\uninstaller\*)
+      - run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp /DSigned "/DApps=..\target\debug" installer\setup.iss'
+      - run: ./installer/sign-for-test.ps1 target\installer\free-pdf-suite-setup.exe
       - run: ./installer/test.ps1

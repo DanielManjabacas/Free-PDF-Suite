@@ -41,10 +41,12 @@ Compression=lzma2/max
 SolidCompression=yes
 OutputDir=..\target\installer
 OutputBaseFilename=free-pdf-suite-setup
-; Signs the installer and the uninstaller. See build-signed.ps1.
+VersionInfoVersion={#Version}
+VersionInfoProductTextVersion={#Version}
+; Takes the uninstaller already signed from that folder. See uninstaller.ps1.
 #ifdef Signed
-SignTool=sign
 SignedUninstaller=yes
+SignedUninstallerDir=..\target\uninstaller
 #endif
 
 ; The official languages of the European Union that Inno Setup has. The first one is for the rest.

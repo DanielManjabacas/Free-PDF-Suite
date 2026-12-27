@@ -61,9 +61,15 @@ if ($install.ExitCode -ne 0 -and (Test-Path $log)) { Get-Content $log -Tail 30 }
 Assert ($install.ExitCode -eq 0) "the installer ends well ($($install.ExitCode))"
 if ($signed) {
     Assert $extracted "the program that the installer extracts was there"
-    $programs = Get-ChildItem $folder -Recurse -Include "*.exe", "*.dll"
-    Assert ($programs.Count -eq 4) "there are two apps, a library and an uninstaller"
-    $programs | ForEach-Object { AssertSigned $_.FullName }
+}
+$programs = @(Get-ChildItem $folder -Recurse -Include "*.exe", "*.dll")
+Assert ($programs.Count -eq 4) "there are two apps, a library and an uninstaller"
+$version = (Get-Item $setup).VersionInfo.ProductVersion.Trim()
+foreach ($program in $programs) {
+    if ($signed) { AssertSigned $program.FullName }
+    $about = $program.VersionInfo
+    $names = "$($about.ProductName)".Trim(), "$($about.ProductVersion)".Trim()
+    Assert (-not (Compare-Object $names @("Free PDF Suite", $version))) "$($program.Name) says what it is ($names)"
 }
 foreach ($app in "Reader", "Editor") {
     $exe = "$folder\free-pdf-$($app.ToLower()).exe"
